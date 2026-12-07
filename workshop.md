@@ -161,10 +161,11 @@ credentials on purpose (used in tests).
 
 ## The public repository starts from one commit of this tree, 7 December 2026
 
-The repository published under `aws-samples` holds two commits: the organization's initial
-commit and one commit whose tree is this repository's `main` of 7 December, so the code,
-documents and tests are unchanged. The earlier development history stays private. Commit ids
-cited as labels in dated records, here and under `docs/`, name commits in that earlier history.
+The repository published under `aws-samples` starts from the organization's initial commit and
+one commit, `8c529905`, whose tree is the `main` of the earlier development repository on 7
+December, so the code, documents and tests carried over unchanged. That earlier history stays
+private. Commit ids cited as labels in dated records before 7 December, here and under `docs/`,
+name commits in that earlier history.
 
 ## Event readiness checks the string setting the SQL guard assumes, 7 December 2026
 
