@@ -187,11 +187,15 @@ The import creates a new local commit, so its hash differs from the revision you
 
 ## Deploy
 
-1. If you have repository access, clone it.
+1. Clone the repository.
 
    ```bash
    git clone https://github.com/aws-samples/sample-eval-driven-agent-skills-for-aurora-postgresql.git && cd sample-eval-driven-agent-skills-for-aurora-postgresql
    ```
+
+   The repository has been public since 7 December 2026. That day a clone made without
+   GitHub credentials matched `main` at `4f75260c`, and `deploy.py check --dry-run` from it
+   passed, including the check that the revision is readable on the remote without sign-in.
 
 2. Deploy `main` as you cloned it, or a later commit you have reviewed, and confirm that its Code
    Editor template has the SecretReader log fix of 9 November 2026. Do not deploy an earlier
