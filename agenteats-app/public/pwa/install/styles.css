@@ -1,0 +1,266 @@
+/* AgentEats install page: how to add the app to a Home Screen.
+   First-party. Black page, the brand's orange (#ff6200) for the one action. The script in
+   scripts/install-page.html puts is-phone, is-tablet or is-desktop on <html>, and ios-new or
+   ios-old for the step wording. */
+
+:root {
+  --page: #000;
+  --text: #f5f5f5;
+  --text-dim: #a1a1a6;
+  --accent: #ff6200;
+  --chip-fill: rgb(255 255 255 / 0.1);
+  --chip-line: rgb(255 255 255 / 0.22);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--page);
+  color: var(--text);
+  font: 17px/1.4 var(--font);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+}
+
+.brand {
+  text-align: center;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 340px;
+  padding-top: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.device {
+  width: 100%;
+  height: auto;
+}
+
+.device-tablet {
+  display: none;
+}
+
+/* Steps */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--chip-line);
+  border-radius: 50%;
+  background: var(--chip-fill);
+}
+
+.chip img {
+  width: 18px;
+  height: 18px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.action img {
+  width: 18px;
+  height: 18px;
+}
+
+.where-tablet {
+  display: none;
+}
+
+/* The wording follows the iOS generation: the newer Safari opens a menu before Share. */
+
+.step-new,
+.step-old {
+  display: none;
+}
+
+.is-phone.ios-new .step-new,
+.is-phone.ios-old .step-old,
+.is-phone:not(.ios-new):not(.ios-old) .step-old,
+.is-tablet .step-old {
+  display: flex;
+}
+
+/* Desktop, and the page without script: say where to open the link, and link back. */
+
+.guide-desktop {
+  display: none;
+  max-width: 420px;
+}
+
+.is-desktop .guide-mobile {
+  display: none;
+}
+
+.is-desktop .guide-desktop {
+  display: flex;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-dim);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #000;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.open:hover {
+  filter: brightness(1.08);
+}
+
+.open:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* Tablets get a wider picture and larger type. */
+
+.is-tablet .guide {
+  max-width: 634px;
+  gap: 32px;
+}
+
+.is-tablet h1 {
+  font-size: 1.5rem;
+}
+
+.is-tablet .steps {
+  font-size: 1.125rem;
+}
+
+.is-tablet .chip {
+  width: 34px;
+  height: 34px;
+}
+
+.is-tablet .chip img,
+.is-tablet .action img {
+  width: 20px;
+  height: 20px;
+}
+
+.is-tablet .device-phone {
+  display: none;
+}
+
+.is-tablet .device-tablet {
+  display: block;
+}
+
+.is-tablet .where-phone {
+  display: none;
+}
+
+.is-tablet .where-tablet {
+  display: inline;
+}
+
+/* A phone held sideways has no room for the picture; the steps stay. */
+
+@media (max-height: 520px) {
+  .device {
+    display: none !important;
+  }
+}

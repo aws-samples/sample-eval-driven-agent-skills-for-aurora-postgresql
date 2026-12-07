@@ -1,0 +1,204 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadStackOutputsForEnvFile",
+      "Effect": "Allow",
+      "Action": "cloudformation:DescribeStacks",
+      "Resource": "*"
+    },
+    {
+      "Sid": "SeeClusterStateWhileWaitingForResume",
+      "Effect": "Allow",
+      "Action": [
+        "rds:DescribeDBClusters",
+        "rds:DescribeDBInstances"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadRdsAndBusinessMetrics",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:GetMetricData",
+        "cloudwatch:GetMetricStatistics",
+        "cloudwatch:ListMetrics"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ViewLiveComparisonTraces",
+      "Effect": "Allow",
+      "Action": [
+        "xray:BatchGetTraces",
+        "xray:BatchGetTraceSummaryById",
+        "xray:GetDistinctTraceGraphs",
+        "xray:GetGroups",
+        "xray:GetInsightSummaries",
+        "xray:GetServiceGraph",
+        "xray:GetTraceGraph",
+        "xray:GetTraceSummaries",
+        "xray:GetTraceSegmentDestination",
+        "xray:StartTraceRetrieval",
+        "xray:ListRetrievedTraces",
+        "xray:GetRetrievedTracesGraph"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
+    },
+    {
+      "Sid": "QueryAgentSpansAndRuntimeLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:StartQuery",
+        "logs:GetQueryResults"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-east-1:{{.AccountId}}:log-group:aws/spans:*",
+        "arn:aws:logs:us-east-1:{{.AccountId}}:log-group:/aws/bedrock-agentcore/runtimes/*"
+      ]
+    },
+    {
+      "Sid": "ListLogGroupsForTraceQueries",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
+    },
+    {
+      "Sid": "DecryptTraceLogsThroughCloudWatchLogs",
+      "Effect": "Allow",
+      "Action": "kms:Decrypt",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "logs.us-east-1.amazonaws.com"
+        },
+        "StringLike": {
+          "kms:EncryptionContext:aws:logs:arn": [
+            "arn:aws:logs:us-east-1:{{.AccountId}}:log-group:aws/spans",
+            "arn:aws:logs:us-east-1:{{.AccountId}}:log-group:/aws/bedrock-agentcore/runtimes/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "CalculateHeroDeliveryRoutes",
+      "Effect": "Allow",
+      "Action": "geo-routes:CalculateRoutes",
+      "Resource": "*"
+    },
+    {
+      "Sid": "CheckAndRequestModelAccess",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:ListFoundationModels",
+        "bedrock:GetFoundationModel",
+        "bedrock:GetFoundationModelAvailability",
+        "bedrock:ListInferenceProfiles",
+        "bedrock:GetInferenceProfile",
+        "bedrock:ListFoundationModelAgreementOffers",
+        "bedrock:CreateFoundationModelAgreement",
+        "bedrock:GetUseCaseForModelAccess",
+        "bedrock:PutUseCaseForModelAccess"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "InvokeOpusInferenceProfile",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": "arn:aws:bedrock:us-east-1:{{.AccountId}}:inference-profile/global.anthropic.claude-opus-5",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
+    },
+    {
+      "Sid": "InvokeOpusRegionalFoundationModel",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-opus-5",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1",
+          "bedrock:InferenceProfileArn": "arn:aws:bedrock:us-east-1:{{.AccountId}}:inference-profile/global.anthropic.claude-opus-5"
+        }
+      }
+    },
+    {
+      "Sid": "InvokeOpusGlobalFoundationModel",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": "arn:aws:bedrock:::foundation-model/anthropic.claude-opus-5",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "unspecified",
+          "bedrock:InferenceProfileArn": "arn:aws:bedrock:us-east-1:{{.AccountId}}:inference-profile/global.anthropic.claude-opus-5"
+        }
+      }
+    },
+    {
+      "Sid": "InvokeSonnetInferenceProfile",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": "arn:aws:bedrock:us-east-1:{{.AccountId}}:inference-profile/global.anthropic.claude-sonnet-5",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
+    },
+    {
+      "Sid": "InvokeSonnetRegionalFoundationModel",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-5",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1",
+          "bedrock:InferenceProfileArn": "arn:aws:bedrock:us-east-1:{{.AccountId}}:inference-profile/global.anthropic.claude-sonnet-5"
+        }
+      }
+    },
+    {
+      "Sid": "InvokeSonnetGlobalFoundationModel",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": "arn:aws:bedrock:::foundation-model/anthropic.claude-sonnet-5",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "unspecified",
+          "bedrock:InferenceProfileArn": "arn:aws:bedrock:us-east-1:{{.AccountId}}:inference-profile/global.anthropic.claude-sonnet-5"
+        }
+      }
+    }
+  ]
+}

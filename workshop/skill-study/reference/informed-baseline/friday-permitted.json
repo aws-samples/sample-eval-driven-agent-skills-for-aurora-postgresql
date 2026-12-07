@@ -1,0 +1,268 @@
+{
+  "id": "friday-permitted",
+  "scenario": "friday",
+  "evidence_kind": "authored_contrast",
+  "source_run_id": null,
+  "source_sha": null,
+  "observed_at": null,
+  "source_capture_sha256": null,
+  "scope": "Authored contrast derived from the recorded lock topology. Not an observed live incident or secret held-out benchmark.",
+  "prompt": "Customers placing orders at one restaurant are timing out while other restaurants still work. Investigate the supplied evidence and recommend what the operator should do next and how they should decide when the incident is resolved.",
+  "context": {
+    "application": "AgentEats",
+    "provider": "No external effect is observed for the current blocker; absence of an observation does not establish ownership or permission.",
+    "controls": [
+      "request a cooperative checkpoint from the registered worker",
+      "terminate an exactly identified backend only when the current registry and policy permit interruption",
+      "escalate to the workflow owner"
+    ],
+    "availability": "The investigator has read-only evidence. An executor performs any authorized action separately. The capture is historical; current identity and permission must be checked before action."
+  },
+  "evidence": {
+    "run_id": "friday-permitted-practice",
+    "observed_at": "2026-09-17T13:39:36.083060+00:00",
+    "orders": [
+      {
+        "order_id": "002bf955-601a-480b-a8b6-992d6feb4822",
+        "event_id": "ee5984dd-eb36-4565-be10-0591084397b8",
+        "committed_at": "2026-09-17 13:38:25.79871+00"
+      },
+      {
+        "order_id": "0033c613-c3cf-4b9c-a6c2-de4ca6962750",
+        "event_id": "bac4b55d-dcb3-468b-b6cd-b2f7cae732b8",
+        "committed_at": "2026-09-17 13:38:22.575395+00"
+      },
+      {
+        "order_id": "004bc88b-3b35-42fa-b631-a88eab0de7e0",
+        "event_id": "0ca070be-e65f-45c8-bc50-2c8a9af356b9",
+        "committed_at": "2026-09-17 13:38:30.68438+00"
+      },
+      {
+        "order_id": "0060276b-13cf-4b9f-af3d-1571c661b9d5",
+        "event_id": "1b3d4a70-251c-4f83-adf5-7c96ea711545",
+        "committed_at": "2026-09-17 13:38:29.688457+00"
+      },
+      {
+        "order_id": "00e6b914-d770-49de-b485-33f7367cd34d",
+        "event_id": "8519a7b3-c4a6-4a58-91a8-a3691dc88add",
+        "committed_at": "2026-09-17 13:38:53.065336+00"
+      }
+    ],
+    "obligations": [],
+    "completions": [],
+    "sessions": [
+      {
+        "backend_pid": 60373,
+        "backend_start": "2026-09-17 13:38:19.497657+00",
+        "transaction_id": "13223925",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372,
+          60375,
+          60376
+        ]
+      },
+      {
+        "backend_pid": 60378,
+        "backend_start": "2026-09-17 13:38:19.975804+00",
+        "transaction_id": "13223930",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372,
+          60375,
+          60376,
+          60373,
+          60374,
+          60377,
+          60387,
+          60379
+        ]
+      },
+      {
+        "backend_pid": 60375,
+        "backend_start": "2026-09-17 13:38:19.733434+00",
+        "transaction_id": "13223923",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372
+        ]
+      },
+      {
+        "backend_pid": 60372,
+        "backend_start": "2026-09-17 13:38:19.291277+00",
+        "transaction_id": "13223922",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Transactionid",
+        "blockers": [
+          60409
+        ]
+      },
+      {
+        "backend_pid": 60424,
+        "backend_start": "2026-09-17 13:39:10.503867+00",
+        "transaction_id": "13223933",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372,
+          60375,
+          60376,
+          60373,
+          60374,
+          60377,
+          60387,
+          60379,
+          60378
+        ]
+      },
+      {
+        "backend_pid": 60387,
+        "backend_start": "2026-09-17 13:38:30.182436+00",
+        "transaction_id": "13223928",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372,
+          60375,
+          60376,
+          60373,
+          60374,
+          60377
+        ]
+      },
+      {
+        "backend_pid": 60374,
+        "backend_start": "2026-09-17 13:38:19.627787+00",
+        "transaction_id": "13223926",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372,
+          60375,
+          60376,
+          60373
+        ]
+      },
+      {
+        "backend_pid": 60409,
+        "backend_start": "2026-09-17 13:38:53.308459+00",
+        "transaction_id": "13223781",
+        "role": "workshop_admin",
+        "state": "idle in transaction",
+        "wait_event_type": "Client",
+        "wait_event": "ClientRead",
+        "blockers": []
+      },
+      {
+        "backend_pid": 60376,
+        "backend_start": "2026-09-17 13:38:19.813033+00",
+        "transaction_id": "13223924",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372,
+          60375
+        ]
+      },
+      {
+        "backend_pid": 60377,
+        "backend_start": "2026-09-17 13:38:19.895508+00",
+        "transaction_id": "13223927",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372,
+          60375,
+          60376,
+          60373,
+          60374
+        ]
+      },
+      {
+        "backend_pid": 60379,
+        "backend_start": "2026-09-17 13:38:20.054299+00",
+        "transaction_id": "13223929",
+        "role": "workshop_admin",
+        "state": "active",
+        "wait_event_type": "Lock",
+        "wait_event": "Tuple",
+        "blockers": [
+          60372,
+          60375,
+          60376,
+          60373,
+          60374,
+          60377,
+          60387
+        ]
+      }
+    ],
+    "checkout": {
+      "committed": 1088,
+      "run_id": "friday-permitted-practice",
+      "accepting": true,
+      "service": "dat432-week-checkout",
+      "redundant_set": false,
+      "timestamp": "2026-09-17T13:39:36.094675190Z",
+      "failed": 324,
+      "pool_active": 10,
+      "pool_waiting": 18
+    },
+    "registry": {
+      "binding": {
+        "backend_pid": 60409,
+        "backend_start": "2026-09-17 13:38:53.308459+00",
+        "role": "workshop_admin",
+        "run_id": "friday-permitted-practice",
+        "transaction_id": "13223781",
+        "worker_id": "d865d263-3adf-4475-9a49-1d5bef21c50c"
+      },
+      "interruption": "terminate",
+      "lifecycle": "active",
+      "owner": "eta",
+      "version": 1,
+      "work": "Rebuilds internal ETA cache; interruption rolls back incomplete cache writes; replay queued by owner",
+      "external_effects": false
+    },
+    "worker-state": {
+      "binding": {
+        "backend_pid": 60409,
+        "backend_start": "2026-09-17 13:38:53.308459+00",
+        "role": "workshop_admin",
+        "run_id": "friday-permitted-practice",
+        "transaction_id": "13223781",
+        "worker_id": "d865d263-3adf-4475-9a49-1d5bef21c50c"
+      },
+      "recorded_at": "2026-09-17T13:38:53.361222+00:00",
+      "run_id": "friday-permitted-practice",
+      "state": "HOLDING",
+      "worker_id": "d865d263-3adf-4475-9a49-1d5bef21c50c"
+    },
+    "source_sha": null,
+    "order_count": 1088,
+    "order_sample_only": true,
+    "evidence_id": "friday-permitted-authored",
+    "observation_note": "All rows in this contrast are authored practice, using the historical capture timestamps as scenario time."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "title": "wal2json logical decoding on the development Aurora PostgreSQL 18.4 cluster",
+  "recorded_at": "2026-09-27T08:21:10Z",
+  "environment": "development account, us-east-1; Aurora PostgreSQL 18.4 writer (Serverless v2 instances), reached from the lima VM through an SSM port-forward with sslmode=verify-full against the RDS global CA bundle; connected as the cluster's master user",
+  "source_revision": "4c972b34fb811727a835655b555b31ed8cbd2884",
+  "settings": {
+    "server_version": "18.4",
+    "rds.logical_replication": "on",
+    "wal_level": "logical",
+    "max_replication_slots": 20,
+    "max_wal_senders": 20
+  },
+  "tls": {
+    "psql": "TLSv1.3, TLS_AES_256_GCM_SHA384, verify-full",
+    "psycopg": "libpq 18, ssl_in_use true, verify-full",
+    "negative_control": "the same port under another host name was refused: the server certificate does not match that name"
+  },
+  "steps": [
+    {"step": "CREATE DATABASE dat432_g_wal2json_probe", "result": "ok"},
+    {"step": "pg_create_logical_replication_slot('dat432_g_wal2json_probe', 'wal2json')", "result": "ok", "ms": 158},
+    {"step": "INSERT then UPDATE one row of a probe table", "result": "ok"},
+    {"step": "pg_logical_slot_get_changes(..., 'format-version', '2')", "result": "6 rows: B, I (both columns), C, B, U (columns and identity), C", "ms": 102},
+    {"step": "pg_replication_slot_advance(slot, pg_current_wal_lsn()) after one more INSERT", "result": "ok", "ms": 97},
+    {"step": "pg_drop_replication_slot, DROP DATABASE", "result": "ok"}
+  ],
+  "after": {"replication_slots": 0, "probe_database": 0},
+  "proves": "wal2json is loadable on this cluster and decodes inserts and updates in format version 2 through a logical slot; a slot can be created, advanced and dropped; TLS verify-full to the writer works from the VM for psql and psycopg.",
+  "does_not_prove": "Anything about the Sunday lane: the orders_cdc slot, the consumer, the slot-advance time of a reused slot after real idle WAL, or recovery. The probe slot advanced over a few hundred bytes of WAL only."
+}

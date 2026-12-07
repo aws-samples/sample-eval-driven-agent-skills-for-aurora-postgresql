@@ -1,0 +1,57 @@
+{
+  "title": "Package G development-account resources: created, deleted and left behind",
+  "recorded_at": "2026-09-27T11:55:00Z",
+  "environment": "development account, us-east-1; package G parts 1 and 2 (27 September 2026)",
+  "created_and_deleted": {
+    "cloudformation_stacks": [
+      {"stack": "agenteats-agentcore-dev", "attempts": "reviewed template (rolled back, deleted); policy-free copy (created); updated in place to the corrected template", "deleted_at": "2026-09-27T11:48Z",
+       "resources": "PolicyEngine and its 16 policies (5 executor permits, 10 diagnostics permits, forbid_agent_executor); Gateway agenteats-gproof-<id> with targets AgentEatsExecutor and AgentEatsDiagnostics; Lambdas agenteats-gproof-executor, -diagnostics (with version 2, the code check) and -transaction-search; IAM roles GatewayRole, ExecutorRole, DiagnosticsRole, TransactionSearchRole; log groups /aws/lambda/agenteats-gproof-{executor,diagnostics,transaction-search} and the Gateway's vended APPLICATION_LOGS group; delivery sources, destinations and deliveries agenteats-gproof-gateway-{logs,traces}; Custom::TransactionSearch (retained by design, a no-op: Transaction Search was already on and an account policy already let X-Ray write spans, so nothing was written); KMS LogsKey (retained by the template, scheduled for deletion)"},
+      {"stack": "agenteats-live-agent-dev", "attempts": "reviewed template (rolled back on RuntimeLogs, deleted); corrected template (created)", "deleted_at": "2026-09-27T11:45Z",
+       "resources": "CodeBuild project agenteats-live-agent-dev; BuildFunction and its roles; BuildRole; Runtime agenteats_gproof_dba-<id> and its role eval-skills-gproof-agent; log groups /agenteats/agenteats-live-agent-dev/{build,build-helper} and /aws/bedrock-agentcore/runtimes/<runtime-id>-DEFAULT; ECR repository and KMS LogsKey (both retained by the template, deleted or scheduled below)"},
+      {"stack": "agenteats-participants-dev", "attempts": "created (development-only Cognito template); updated once to allow ADMIN_USER_PASSWORD_AUTH", "deleted_at": "2026-09-27T11:48Z",
+       "resources": "Cognito user pool, app client, hosted domain agenteats-participants-dev-<account>"}
+    ],
+    "outside_stacks": [
+      {"type": "S3 bucket", "name": "agenteats-g-proof-<account>-us-east-1", "notes": "versioned, public access blocked; 9 object versions (executor, diagnostics and two source archives, five template uploads) deleted, then the bucket"},
+      {"type": "ECR repository", "name": "agenteats-live-agent-dev-images-0drqhmrey1wp", "notes": "left by the first live-agent rollback (image from source 4c972b3); deleted with its image in part 1"},
+      {"type": "ECR repository", "name": "agenteats-live-agent-dev-images-<suffix>", "notes": "image sha256:75476ccf... tagged sha256-997de02e... and latest (source 5e892ed); deleted with --force"},
+      {"type": "CloudWatch log group", "name": "/aws/bedrock-agentcore/runtimes/<first-runtime-id>-DEFAULT", "notes": "created by AgentCore outside the stack during the first live-agent attempt; deleted in part 1"},
+      {"type": "Secrets Manager secret", "name": "agenteats-live/executor", "notes": "created by scripts/provision-executor-login.py; deleted without recovery window"},
+      {"type": "Cognito user", "name": "g-proof-participant", "notes": "deleted before its pool"},
+      {"type": "AgentCore test policies", "name": "gchk_* (45)", "notes": "created and deleted one by one on the dev engine in part 1's validation check"},
+      {"type": "IAM trust statement", "name": "GProofTemporaryProbe on eval-skills-gproof-agent", "notes": "added four times between 10:57 and 11:01 UTC (twice conditioned on sts:RoleSessionName for about a minute each, refused by STS; once unconditioned to test; once for the probe itself, about 20 s) and removed each time; the original trust document was verified equal after each; the role itself went with its stack"},
+      {"type": "SSM sessions", "name": "port-forward to the writer through the in-VPC runner", "notes": "7 sessions over the run (a supervised restart loop); the supervisor was stopped and the last session terminated; 0 active sessions remain on the runner"}
+    ],
+    "database": [
+      {"object": "login agenteats_executor", "existed_before": false, "action": "grants revoked, role dropped"},
+      {"object": "logins dat432_week_checkout_superbowl and dat432_week_checkout_friday", "existed_before": false, "action": "revoked and dropped after every run"},
+      {"object": "logical slot orders_cdc", "existed_before": false, "action": "dropped after the second Sunday run"},
+      {"object": "database dat432_g_wal2json_probe and its probe slot", "existed_before": false, "action": "dropped in part 1"},
+      {"object": "dat432_v2_week.checkout_orders.schema_version default", "existed_before": "no default", "action": "restored to no default after the Sunday runs"}
+    ],
+    "lima_vm": [
+      {"object": "/etc/hosts line mapping the writer endpoint to host.lima.internal", "action": "removed"},
+      {"object": "RDS global CA bundle in the guest home directory", "action": "removed"}
+    ]
+  },
+  "left_in_place": {
+    "kms_keys_pending_deletion": [
+      {"key": "62515577-88c8-4385-ab6f-f09d8259159a", "from": "agentcore stack, first attempt", "deletion_date": "2026-10-04"},
+      {"key": "7e25a280-5dba-4639-a406-f0d29059540c", "from": "live-agent stack, first attempt", "deletion_date": "2026-10-04"},
+      {"key": "4d493781-3058-4b13-9c68-751b7af07b0f", "from": "agentcore stack", "deletion_date": "2026-10-04"},
+      {"key": "35d97a30-a832-4e8d-9824-be12176e00e8", "from": "live-agent stack", "deletion_date": "2026-10-04"}
+    ],
+    "database_kept_by_design": [
+      "login agenteats_live_reader and its secret agenteats-live/reader (existed before; now also holds USAGE on dat432_v2_week and SELECT on worker_registry, from the executor provisioning)",
+      "dat432_v2_week tables owned by the lanes: worker_registry and authorizations (created by the executor provisioning), user_sessions (created by the Sunday lane), and the Friday and Sunday runs' tagged rows in the week tables"
+    ],
+    "account_level": [
+      "CloudWatch Transaction Search stays ACTIVE with its existing TransactionSearchXRayAccess policy, as before the run",
+      "Trace spans in aws/spans (30-day retention) and X-Ray, including the Runtime's tool arguments and results for the comparison's two traces",
+      "CloudTrail events"
+    ]
+  },
+  "verified_absent_after_teardown": "No stack, Runtime, Gateway, policy engine, workload identity, Lambda, IAM role, log group, delivery source, delivery destination or delivery, ECR repository, S3 bucket, CodeBuild project or Cognito pool whose name contains gproof, g-proof, agenteats-agentcore-dev, agenteats-live-agent-dev or agenteats-participants-dev; no agenteats-live/executor secret; 0 replication slots, 0 dat432_week_checkout_* roles, no agenteats_executor role; 0 active SSM sessions on the runner; port 15432 closed on the laptop; no lane processes in the VM.",
+  "proves": "What package G created in the development account and that, apart from the four KMS keys pending deletion and the listed by-design leftovers, it was removed.",
+  "does_not_prove": "Cost; Cost Explorer lags by about a day."
+}

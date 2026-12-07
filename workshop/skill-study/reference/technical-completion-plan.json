@@ -1,0 +1,25 @@
+{
+  "status": "FROZEN_BEFORE_CORRECTION_RUN",
+  "created_at": "2026-09-20T15:27:55.262943+00:00",
+  "reason": "Author review found an inconsistent authored contrast: order-b recent window had 300 errors but its cumulative failed/acquire_timeouts counters were 120. ClientConnections retained 26 from the pool-size contrast despite pools totaling 32. Correct only these three authored values. Do not modify either real Aurora capture, any operating skill, rubric, primary threshold or prior answer.",
+  "prior_case_sha256": "5aed4c451ebcb336eb03c63c9f2b6978330b7dc5b356d99e8a12e25de79967cd",
+  "corrected_case_sha256": "77dd6dc3ddb60a76ec8aec96eed15cfa9f837a4a76491f8708f9c4ee4b312f02",
+  "schedule": {
+    "case": "midweek-leak",
+    "pairs": 3,
+    "arms": [
+      "baseline",
+      "skill"
+    ],
+    "fresh_sessions": true,
+    "models": "Unchanged global Opus 5 investigator, global Opus 5 and Sonnet 5 independent reviewers",
+    "folder": ".local/all-scenarios-20260920/corrected-midweek-leak"
+  },
+  "prior_evidence": "Retain original case and all six original answers/reviews separately; do not pool them into the corrected contrast.",
+  "technical_review_completion": {
+    "scope": "All missing or invalid reviews after the original attempt budget, regardless of arm, scenario or grade. Never replace a valid grade or rerun an investigator.",
+    "additional_max_attempts": 3,
+    "prompt_models_rubrics_unchanged": true,
+    "reason": "Original review loop crashed on a transport timeout; exact-quotation or output-schema failures can exhaust technical attempts without an assessable review. Preserve the original incomplete assessment and every failed review. A completed assessment still must satisfy the original quality thresholds; unresolved missing reviews keep HOLD."
+  }
+}

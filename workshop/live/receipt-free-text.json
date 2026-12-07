@@ -1,0 +1,317 @@
+{
+  "schema_version": "receipt-free-text-v1",
+  "about": "The AgentEats importer's rules for free text in a live-receipt-v1 receipt (contract C1). agenteats-app/src/lib/workshop/live-receipt.ts compiles these classes as JavaScript regular expressions without the u flag and refuses a receipt when any of them matches a check detail, the participant gate error or the scope. The samples are the shared corpus the app's tests and the lane's tests both run. A sample with parts is the concatenation of its parts, so no key-shaped literal is stored. refused_although_harmless lists benign text the rules still refuse, so writers avoid it; accepted_although_forbidden lists forbidden text the rules miss, so writers never rely on the importer to catch it.",
+  "fields": [
+    "mechanical.checks[].detail",
+    "participant_gate.error",
+    "scope"
+  ],
+  "classes": [
+    {
+      "label": "an account ID",
+      "pattern": "(?<![A-Za-z0-9])\\d{12}(?![A-Za-z0-9])",
+      "flags": ""
+    },
+    {
+      "label": "an ARN",
+      "pattern": "\\barn:aws",
+      "flags": "i"
+    },
+    {
+      "label": "an AWS endpoint",
+      "pattern": "amazonaws\\.com",
+      "flags": "i"
+    },
+    {
+      "label": "an AWS access key ID",
+      "pattern": "\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b",
+      "flags": ""
+    },
+    {
+      "label": "a credential",
+      "pattern": "(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key)(?:_[a-z_]*)?\\s*[=:]\\s*\\S",
+      "flags": "i"
+    },
+    {
+      "label": "a URL or DSN",
+      "pattern": "\\b[a-z][a-z0-9+.-]*:\\/\\/\\S",
+      "flags": "i"
+    },
+    {
+      "label": "a connection string",
+      "pattern": "\\bhost(?:addr)?\\s*=\\s*\\S",
+      "flags": "i"
+    },
+    {
+      "label": "an IP address",
+      "pattern": "(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?![\\d.])",
+      "flags": ""
+    },
+    {
+      "label": "a host and port",
+      "pattern": "\\b(?:[a-z0-9-]+\\.)+[a-z0-9-]+:\\d{2,5}\\b",
+      "flags": "i"
+    },
+    {
+      "label": "a hostname",
+      "pattern": "(?<![\\w.-])[a-z0-9-]+(?:\\.[a-z0-9-]+)+\\.[a-z][a-z0-9-]*(?![\\w-])",
+      "flags": ""
+    },
+    {
+      "label": "a hostname",
+      "pattern": "(?<![\\w.-])[a-z0-9-]+\\.(?:internal|local|localdomain|lan|com|net|org|io)(?![\\w-])",
+      "flags": "i"
+    },
+    {
+      "label": "a hostname",
+      "pattern": "\\blocalhost\\b",
+      "flags": "i"
+    },
+    {
+      "label": "a file path",
+      "pattern": "(?:^|[\\s\\\"'(=:,[])(?:~|\\.{1,2})?\\/[\\w.-]+",
+      "flags": ""
+    },
+    {
+      "label": "a file path",
+      "pattern": "(?:^|[\\s\\\"'(=:,[])\\.[\\w-]+\\/[\\w.-]",
+      "flags": ""
+    },
+    {
+      "label": "a file path",
+      "pattern": "[\\w.-]+\\/(?:[\\w.-]+\\/)*[\\w-]+\\.[A-Za-z][A-Za-z0-9]{0,7}\\b",
+      "flags": ""
+    }
+  ],
+  "refused": [
+    {
+      "label": "an account ID",
+      "text": "cluster 123456789012 recovered"
+    },
+    {
+      "label": "an ARN",
+      "text": "role arn:aws:iam::role/x assumed"
+    },
+    {
+      "label": "an ARN",
+      "text": "arn:aws-us-gov:rds:us-gov-west-1:cluster:x"
+    },
+    {
+      "label": "an AWS endpoint",
+      "text": "x.cluster-abc.us-east-1.rds.amazonaws.com answered"
+    },
+    {
+      "label": "an IP address",
+      "text": "connection to server at \"10.0.3.17\", port 5432 failed"
+    },
+    {
+      "label": "an IP address",
+      "text": "connected to 127.0.0.1:55418 as postgres"
+    },
+    {
+      "label": "a host and port",
+      "text": "db.internal:5432 refused the connection"
+    },
+    {
+      "label": "a connection string",
+      "text": "host=writer port=5432 dbname=dat432"
+    },
+    {
+      "label": "a URL or DSN",
+      "text": "probe https://proxy.example.com/health/check failed"
+    },
+    {
+      "label": "a URL or DSN",
+      "text": "postgresql://postgres@db:5432/dat432 refused"
+    },
+    {
+      "label": "a URL or DSN",
+      "text": "jdbc:postgresql://writer/dat432 timed out"
+    },
+    {
+      "label": "a hostname",
+      "text": "writer ip-10-0-1-5.ec2.internal refused"
+    },
+    {
+      "label": "a hostname",
+      "text": "could not translate host name \"db.internal\" to address"
+    },
+    {
+      "label": "a hostname",
+      "text": "proxy example.com is slow"
+    },
+    {
+      "label": "a hostname",
+      "text": "server on localhost refused the connection"
+    },
+    {
+      "label": "an AWS access key ID",
+      "parts": [
+        "key ",
+        "AK",
+        "IA",
+        "IOSFODNN7",
+        "EXAMPLE",
+        " used"
+      ]
+    },
+    {
+      "label": "an AWS access key ID",
+      "parts": [
+        "AS",
+        "IA",
+        "IOSFODNN7",
+        "EXAMPLE",
+        " expired"
+      ]
+    },
+    {
+      "label": "a credential",
+      "text": "password=hunter2 rejected"
+    },
+    {
+      "label": "a credential",
+      "text": "PGPASSWORD=hunter2 was set"
+    },
+    {
+      "label": "a credential",
+      "text": "aws_secret_access_key = abc123"
+    },
+    {
+      "label": "a credential",
+      "text": "token: abc.def.ghi"
+    },
+    {
+      "label": "a file path",
+      "text": "saved /home/participant/workshop/live-receipt.json"
+    },
+    {
+      "label": "a file path",
+      "text": "read ~/workshop/.env first"
+    },
+    {
+      "label": "a file path",
+      "text": "./scripts/workshop.py failed"
+    },
+    {
+      "label": "a file path",
+      "text": "../agent-pkg-a/evaluator.py raised"
+    },
+    {
+      "label": "a file path",
+      "text": "wrote .local/participant/midweek"
+    },
+    {
+      "label": "a file path",
+      "text": "my-work/01-midweek-munch/evaluator.py raised"
+    },
+    {
+      "label": "a file path",
+      "text": "midweek/evaluator.py raised"
+    },
+    {
+      "label": "a file path",
+      "text": "File \"/workshop/x.py\", line 3, in recovered"
+    },
+    {
+      "label": "a credential",
+      "text": "token = abc"
+    }
+  ],
+  "accepted": [
+    "latency p50/p95/p99 within budget",
+    "2026/09/26 run",
+    "412/412 committed; p95 2000 ms",
+    "generation 2 after restart at 2026-09-26T20:15:00Z",
+    "PostgreSQL 18.4, driver v1.2.3, ratio 2.5",
+    "committed:412 accepted:412",
+    "Refused by policy: DENIED: owner settlement is protected",
+    "psycopg.errors.UndefinedTable: relation missing",
+    "12000 output tokens; Secrets Manager read once",
+    "evaluator.py returned False"
+  ],
+  "refused_although_harmless": [
+    {
+      "label": "a hostname",
+      "text": "public.orders.status mismatched"
+    },
+    {
+      "label": "a credential",
+      "text": "authorization token: consumed once"
+    },
+    {
+      "label": "a credential",
+      "text": "max_token=4096"
+    },
+    {
+      "label": "a credential",
+      "text": "password_encryption = scram-sha-256"
+    },
+    {
+      "label": "a host and port",
+      "text": "ratio 1.5:10"
+    },
+    {
+      "label": "a hostname",
+      "text": "app.config.json reloaded"
+    },
+    {
+      "label": "a hostname",
+      "text": "settings.local ignored"
+    },
+    {
+      "label": "a hostname",
+      "text": "check live.midweek.finish ok"
+    }
+  ],
+  "accepted_although_forbidden": [
+    {
+      "label": "a host and port",
+      "text": "writer:5432 refused"
+    },
+    {
+      "label": "an IP address",
+      "text": "fe80::1 answered"
+    },
+    {
+      "label": "a file path",
+      "text": "workshop/live/lane changed"
+    },
+    {
+      "label": "a file path",
+      "text": "wrote my-work/01-midweek-munch"
+    },
+    {
+      "label": "a hostname",
+      "text": "Proxy.Example.COM answered"
+    },
+    {
+      "label": "a file path",
+      "text": "C:\\workshop\\receipt.json saved"
+    },
+    {
+      "label": "a credential",
+      "parts": [
+        "secret key ",
+        "wJalrXUtnFEMI",
+        "K7MDENG",
+        "bPxRfiCY",
+        "EXAMPLEKEY",
+        "ab",
+        " leaked"
+      ]
+    },
+    {
+      "label": "a credential",
+      "parts": [
+        "bearer ",
+        "eyJhbGciOiJIUzI1NiJ9",
+        ".",
+        "eyJzdWIiOiJ4In0",
+        ".",
+        "c2lnbmF0dXJl",
+        " leaked"
+      ]
+    }
+  ]
+}

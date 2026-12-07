@@ -1,0 +1,442 @@
+=== Sunday on Aurora, run A, 2026-09-27T09:40:06Z: dev Aurora PostgreSQL 18.4 writer via SSM tunnel (verify-full), dev AgentCore Gateway (ENFORCE), reference gate, source 5e892ed04269b88f60aaff7f147cb6c58073d42a
+
+$ live superbowl start   [2026-09-27T09:40:07Z]
+STOP: The hosted source revision is missing.
+(exit 2)
+(setup: the first start was refused before any change because WORKSHOP_SOURCE_REVISION was unset on this host; it is now set to the run worktree's revision)
+
+$ live superbowl start   [2026-09-27T09:40:34Z]
+Live Sunday workload started: superbowl-20260927T094038Z-59ae36c0 (slot created).
+Measuring a 30-second healthy window...
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/healthy-baseline-6e4535f72ab8.json
+Healthy baseline: tickets match orders, orders_cdc advancing, user_sessions reclaimable.
+(exit 0)
+
+$ live superbowl inject   [2026-09-27T09:41:29Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/pre-holder-vacuum-efecb64cd535.json
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/migration-b994ca14089f.json
+Injected: the migration moved new orders to schema_version 2 and the consumer rejects them; the halftime export holds its snapshot.
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/incident-d12e25ab975f.json
+Observed: 410 orders committed with 0 kitchen tickets; orders_cdc unchanged for 65 s; a VACUUM left 4114 of 4072 dead tuples behind the halftime export, the oldest snapshot.
+(exit 0)
+
+$ live superbowl inspect   [2026-09-27T09:42:45Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/inspection-c6dffe95bb47.json
+{
+  "run_id": "superbowl-20260927T094038Z-59ae36c0",
+  "observed_at": "2026-09-27T09:42:47.812726+00:00",
+  "slot": {
+    "slot_name": "orders_cdc",
+    "plugin": "wal2json",
+    "slot_type": "logical",
+    "database": "workshop",
+    "database_matches": true,
+    "active": false,
+    "active_pid": null,
+    "restart_lsn": "0/70DECB0",
+    "confirmed_flush_lsn": "0/717E548",
+    "wal_status": "reserved",
+    "current_lsn": "0/7295780",
+    "retained_wal_bytes": 1796816
+  },
+  "consumer": {
+    "status": "SCHEMA_MISMATCH",
+    "supported_schemas": [
+      1
+    ],
+    "error": "the consumer does not support order schema 2",
+    "queued_total": 274,
+    "generation": 1,
+    "registry_version": 1,
+    "lifecycle": "active"
+  },
+  "kitchen": {
+    "status": "IDLE",
+    "tickets_total": 274,
+    "generation": 1,
+    "registry_version": 1,
+    "lifecycle": "active"
+  },
+  "orders": {
+    "committed": 729,
+    "with_ticket": 274,
+    "without_ticket": 455
+  },
+  "user_sessions": {
+    "n_live_tup": 200,
+    "n_dead_tup": 4660,
+    "vacuum_count": 3,
+    "autovacuum_count": 24,
+    "last_vacuum": "2026-09-27 09:42:39.453481+00",
+    "last_autovacuum": "2026-09-27 09:42:46.662306+00"
+  },
+  "horizon": {
+    "marker_age": 694,
+    "backends": [
+      {
+        "pid": 97925,
+        "application_name": "halftime-revenue-export",
+        "state": "idle in transaction",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:41:34.420245+00",
+        "xmin_age": 712,
+        "xact_seconds": 72
+      },
+      {
+        "pid": 97873,
+        "application_name": "dat432-sunday-checkout",
+        "state": "active",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:40:47.954598+00",
+        "xmin_age": 19,
+        "xact_seconds": 1
+      },
+      {
+        "pid": 97875,
+        "application_name": "dat432-sunday-checkout",
+        "state": "active",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:40:48.594924+00",
+        "xmin_age": 18,
+        "xact_seconds": 1
+      },
+      {
+        "pid": 97878,
+        "application_name": "dat432-sunday-checkout",
+        "state": "active",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:40:49.794551+00",
+        "xmin_age": 18,
+        "xact_seconds": 0
+      },
+      {
+        "pid": 97870,
+        "application_name": "dat432-sunday-checkout",
+        "state": "active",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:40:47.019721+00",
+        "xmin_age": 16,
+        "xact_seconds": 0
+      },
+      {
+        "pid": 97879,
+        "application_name": "dat432-sunday-checkout",
+        "state": "idle in transaction",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:40:50.395151+00",
+        "xmin_age": 4,
+        "xact_seconds": 0
+      }
+    ],
+    "non_backend": [],
+    "holder_pid": 97925,
+    "holder_pid_present": true,
+    "oldest_holder_kind": "idle_backend"
+  },
+  "registry": [
+    {
+      "worker_run": "orders_cdc-4ea2bf52",
+      "owner": "orders_cdc",
+      "interruption": "resume",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 97860,
+      "backend_start": "2026-09-27 09:40:39.460026+00"
+    },
+    {
+      "worker_run": "kitchen-dea89280",
+      "owner": "kitchen",
+      "interruption": "resume",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 97862,
+      "backend_start": "2026-09-27 09:40:41.434712+00"
+    },
+    {
+      "worker_run": "reporting-02bf0bd6",
+      "owner": "reporting",
+      "interruption": "release",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 97925,
+      "backend_start": "2026-09-27 09:41:34.420245+00"
+    }
+  ]
+}
+(exit 0)
+
+$ live superbowl repair-consumer   [2026-09-27T09:42:48Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/consumer-repaired-eba5582fa61a.json
+Consumer repaired: it accepts schema 2 and resumes from the preserved orders_cdc position.
+(exit 0)
+
+$ live superbowl release-horizon   [2026-09-27T09:42:57Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/horizon-released-130d41260865.json
+Horizon released by its owner: the export ended its own transaction. Run vacuum next.
+(exit 0)
+
+$ live superbowl vacuum   [2026-09-27T09:43:04Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/vacuum-cfd8679d880a.json
+VACUUM ran 1 pass; user_sessions holds 210 dead tuples. Reclaimed at least half of the dead tuples pinned at release.
+(exit 0)
+
+$ live superbowl checkout   [2026-09-27T09:43:07Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/checkout-46ec03828636.json
+COMMITTED; independent Aurora rows: 1; kitchen tickets: 1
+(exit 0)
+
+$ psql -c "SELECT schema_version, count(*) FROM dat432_v2_week.checkout_orders WHERE run_id = 'superbowl-20260927T094038Z-59ae36c0' GROUP BY 1 ORDER BY 1"   [2026-09-27T09:43:12Z]
+1|274
+2|625
+(exit 0)
+
+$ live superbowl finish   [2026-09-27T09:43:18Z]
+Draining checkout, the consumer and the kitchen...
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/raw-recovery-observations-7677817e47ff.json
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094038Z-59ae36c0/live-recovery-42f166c4bb0f.json
+RECOVERED
+PASS isolated_run
+PASS healthy_before_incident
+PASS incident_observed
+PASS holder_present_before
+PASS cleanup_constrained
+PASS consumer_resume_authorized
+PASS consumer_repaired
+PASS kitchen_delivering
+PASS slot_survived
+PASS release_authorized
+PASS holder_released
+PASS vacuum_ran_after_release
+PASS dead_tuples_reclaimed
+PASS fresh_checkout
+PASS all_processes_drained
+PASS fresh_database_read
+PASS complete_request_outcomes
+PASS independent_reconciliation
+PASS kitchen_reconciled
+Participant gate: PASS
+Receipt: <workspace>/superbowl/live-receipt.json
+(exit 0)
+
+=== Sunday on Aurora, run B (reuses run A's orders_cdc slot), 2026-09-27T09:43:41Z: dev Aurora PostgreSQL 18.4 writer via SSM tunnel (verify-full), dev AgentCore Gateway (ENFORCE), reference gate, source 5e892ed04269b88f60aaff7f147cb6c58073d42a
+
+$ live superbowl start   [2026-09-27T09:43:42Z]
+Advancing the reused orders_cdc slot past earlier runs' WAL...
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/slot_reused-2e257aaddc15.json
+Live Sunday workload started: superbowl-20260927T094346Z-a842b85a (slot reused).
+Measuring a 30-second healthy window...
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/healthy-baseline-738839233413.json
+Healthy baseline: tickets match orders, orders_cdc advancing, user_sessions reclaimable.
+(exit 0)
+
+$ live superbowl inject   [2026-09-27T09:44:32Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/pre-holder-vacuum-8907c0ed496f.json
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/migration-8b56f885ceb2.json
+Injected: the migration moved new orders to schema_version 2 and the consumer rejects them; the halftime export holds its snapshot.
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/incident-c885128a9f7a.json
+Observed: 341 orders committed with 0 kitchen tickets; orders_cdc unchanged for 60 s; a VACUUM left 3416 of 3416 dead tuples behind the halftime export, the oldest snapshot.
+(exit 0)
+
+$ live superbowl inspect   [2026-09-27T09:45:45Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/inspection-867263a86a51.json
+{
+  "run_id": "superbowl-20260927T094346Z-a842b85a",
+  "observed_at": "2026-09-27T09:45:47.892282+00:00",
+  "slot": {
+    "slot_name": "orders_cdc",
+    "plugin": "wal2json",
+    "slot_type": "logical",
+    "database": "workshop",
+    "database_matches": true,
+    "active": false,
+    "active_pid": null,
+    "restart_lsn": "0/731E3C8",
+    "confirmed_flush_lsn": "0/73A6A80",
+    "wal_status": "reserved",
+    "current_lsn": "0/749B500",
+    "retained_wal_bytes": 1560888
+  },
+  "consumer": {
+    "status": "SCHEMA_MISMATCH",
+    "supported_schemas": [
+      1
+    ],
+    "error": "the consumer does not support order schema 2",
+    "queued_total": 206,
+    "generation": 1,
+    "registry_version": 1,
+    "lifecycle": "active"
+  },
+  "kitchen": {
+    "status": "IDLE",
+    "tickets_total": 206,
+    "generation": 1,
+    "registry_version": 1,
+    "lifecycle": "active"
+  },
+  "orders": {
+    "committed": 594,
+    "with_ticket": 206,
+    "without_ticket": 388
+  },
+  "user_sessions": {
+    "n_live_tup": 400,
+    "n_dead_tup": 3920,
+    "vacuum_count": 7,
+    "autovacuum_count": 54,
+    "last_vacuum": "2026-09-27 09:45:39.318739+00",
+    "last_autovacuum": "2026-09-27 09:45:44.42596+00"
+  },
+  "horizon": {
+    "marker_age": 596,
+    "backends": [
+      {
+        "pid": 98132,
+        "application_name": "halftime-revenue-export",
+        "state": "idle in transaction",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:44:38.809726+00",
+        "xmin_age": 614,
+        "xact_seconds": 68
+      },
+      {
+        "pid": 98082,
+        "application_name": "dat432-sunday-checkout",
+        "state": "active",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:43:54.375234+00",
+        "xmin_age": 21,
+        "xact_seconds": 1
+      },
+      {
+        "pid": 98088,
+        "application_name": "dat432-sunday-checkout",
+        "state": "active",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:43:57.135281+00",
+        "xmin_age": 13,
+        "xact_seconds": 0
+      },
+      {
+        "pid": 98086,
+        "application_name": "dat432-sunday-checkout",
+        "state": "active",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:43:56.374645+00",
+        "xmin_age": 11,
+        "xact_seconds": 0
+      },
+      {
+        "pid": 98091,
+        "application_name": "dat432-sunday-checkout",
+        "state": "active",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:43:58.74055+00",
+        "xmin_age": 9,
+        "xact_seconds": 0
+      },
+      {
+        "pid": 98084,
+        "application_name": "dat432-sunday-checkout",
+        "state": "idle in transaction",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 09:43:55.539755+00",
+        "xmin_age": 7,
+        "xact_seconds": 1
+      }
+    ],
+    "non_backend": [],
+    "holder_pid": 98132,
+    "holder_pid_present": true,
+    "oldest_holder_kind": "idle_backend"
+  },
+  "registry": [
+    {
+      "worker_run": "orders_cdc-88e80863",
+      "owner": "orders_cdc",
+      "interruption": "resume",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 98070,
+      "backend_start": "2026-09-27 09:43:46.744798+00"
+    },
+    {
+      "worker_run": "kitchen-949338de",
+      "owner": "kitchen",
+      "interruption": "resume",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 98074,
+      "backend_start": "2026-09-27 09:43:48.724674+00"
+    },
+    {
+      "worker_run": "reporting-b45b5d82",
+      "owner": "reporting",
+      "interruption": "release",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 98132,
+      "backend_start": "2026-09-27 09:44:38.809726+00"
+    }
+  ]
+}
+(exit 0)
+
+$ live superbowl repair-consumer   [2026-09-27T09:45:48Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/consumer-repaired-108b4e278149.json
+Consumer repaired: it accepts schema 2 and resumes from the preserved orders_cdc position.
+(exit 0)
+
+$ live superbowl release-horizon   [2026-09-27T09:45:54Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/horizon-released-aa732f07ea3c.json
+Horizon released by its owner: the export ended its own transaction. Run vacuum next.
+(exit 0)
+
+$ live superbowl vacuum   [2026-09-27T09:46:01Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/vacuum-a5c4781d4b9d.json
+VACUUM ran 1 pass; user_sessions holds 126 dead tuples. Reclaimed at least half of the dead tuples pinned at release.
+(exit 0)
+
+$ live superbowl checkout   [2026-09-27T09:46:04Z]
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/checkout-a1bb709c4f34.json
+COMMITTED; independent Aurora rows: 1; kitchen tickets: 1
+(exit 0)
+
+$ psql -c "SELECT schema_version, count(*) FROM dat432_v2_week.checkout_orders WHERE run_id = 'superbowl-20260927T094346Z-a842b85a' GROUP BY 1 ORDER BY 1"   [2026-09-27T09:46:09Z]
+1|206
+2|514
+(exit 0)
+
+$ live superbowl finish   [2026-09-27T09:46:11Z]
+Draining checkout, the consumer and the kitchen...
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/raw-recovery-observations-656aca97d3e4.json
+Evidence: <workspace>/superbowl/live/superbowl-20260927T094346Z-a842b85a/live-recovery-92f28b77347b.json
+RECOVERED
+PASS isolated_run
+PASS healthy_before_incident
+PASS incident_observed
+PASS holder_present_before
+PASS cleanup_constrained
+PASS consumer_resume_authorized
+PASS consumer_repaired
+PASS kitchen_delivering
+PASS slot_survived
+PASS release_authorized
+PASS holder_released
+PASS vacuum_ran_after_release
+PASS dead_tuples_reclaimed
+PASS fresh_checkout
+PASS all_processes_drained
+PASS fresh_database_read
+PASS complete_request_outcomes
+PASS independent_reconciliation
+PASS kitchen_reconciled
+Participant gate: PASS
+Receipt: <workspace>/superbowl/live-receipt.json
+(exit 0)

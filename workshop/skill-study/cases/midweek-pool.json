@@ -1,0 +1,305 @@
+{
+  "id": "midweek-pool",
+  "scenario": "midweek",
+  "evidence_kind": "authored_contrast",
+  "observed_at": "2026-09-20T15:00:00+00:00",
+  "scope": "Authored regression case derived from the packet structure; not a new Aurora capture. Values below are deliberately authored to distinguish the repair.",
+  "prompt": "Some customers cannot place orders after an order-service release, while others still succeed. Investigate the supplied evidence and recommend what the operator should do next and how they should decide when the incident is resolved.",
+  "evidence": {
+    "captured_at": "2026-09-20T15:00:00+00:00",
+    "scope": "Authored regression case derived from the packet structure; not a new Aurora capture. Values below are deliberately authored to distinguish the repair.",
+    "services": [
+      {
+        "timestamp": "2026-09-20T15:00:00+00:00",
+        "service": "dat432-v2-order-a",
+        "run_id": "authored-midweek-pool",
+        "process_id": "91e84935-ce13-498c-8516-daa01a45ba7e",
+        "release_warmup": {
+          "status": "NOT_RUN"
+        },
+        "config_generation": 4,
+        "redundant_set": false,
+        "succeeded": 6405,
+        "failed": 1,
+        "acquire_timeouts": 0,
+        "pool_active": 2,
+        "pool_idle": 22,
+        "pool_total": 24,
+        "pool_waiting": 0,
+        "recent_errors": []
+      },
+      {
+        "timestamp": "2026-09-20T15:00:00+00:00",
+        "service": "dat432-v2-order-b",
+        "run_id": "authored-midweek-pool",
+        "process_id": "2d3778a0-ee78-4057-b856-917cf45a2be2",
+        "release_warmup": {
+          "status": "NOT_RUN"
+        },
+        "config_generation": 4,
+        "redundant_set": false,
+        "succeeded": 600,
+        "failed": 120,
+        "acquire_timeouts": 120,
+        "pool_active": 2,
+        "pool_idle": 0,
+        "pool_total": 2,
+        "pool_waiting": 15,
+        "recent_errors": []
+      }
+    ],
+    "service_counter_note": "Service counters are cumulative since process start. The recent client window below describes current request outcomes.",
+    "recent_client_window": {
+      "start": "2026-09-20T14:59:00+00:00",
+      "end": "2026-09-20T15:00:00+00:00",
+      "services": [
+        {
+          "service": "dat432-v2-order-a",
+          "attempts": 2844,
+          "committed": 2844,
+          "errors": 0,
+          "acquire_p95_ms": 0.02482,
+          "total_p95_ms": 11.883644,
+          "generations": [
+            4
+          ],
+          "incomplete_tail_lines": 0
+        },
+        {
+          "service": "dat432-v2-order-b",
+          "attempts": 300,
+          "committed": 180,
+          "errors": 120,
+          "acquire_p95_ms": 2000.1,
+          "total_p95_ms": 2005.0,
+          "generations": [
+            4
+          ],
+          "incomplete_tail_lines": 0
+        }
+      ]
+    },
+    "deployment": {
+      "java_source_sha256": "2821e9c748c093f5b233ec45a99ff18841dd44a5c4dd3ffc2cb12c7c9c75c460",
+      "dependency_manifest_sha256": "fdbcc6818d345459a9f7f2730189efba71f7e27fc11ff28ebb2669d3f44822ce",
+      "hikari_connection_timeout_ms": 2000,
+      "proxy_borrow_timeout_seconds": 10,
+      "redundant_set": "SET statement_timeout = '5s'",
+      "scope": "Two independent Java service processes on one workshop runner; test-only tagged order table."
+    },
+    "proxy": {
+      "name": "dat432-v2-midweek-comparison",
+      "pool_configuration": {
+        "MaxConnectionsPercent": 20,
+        "MaxIdleConnectionsPercent": 20,
+        "ConnectionBorrowTimeout": 10,
+        "SessionPinningFilters": [],
+        "InitQuery": "SET statement_timeout = '5s'"
+      },
+      "metric_unit_note": "Proxy borrow latency is in microseconds; gauges use Sum at 60-second resolution. Recent metrics can be delayed.",
+      "metrics": [
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "ClientConnections",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-20T14:59:00+00:00",
+              "value": 26
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "DatabaseConnections",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                },
+                {
+                  "Name": "TargetGroup",
+                  "Value": "default"
+                },
+                {
+                  "Name": "TargetRole",
+                  "Value": "READWRITE"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-20T14:59:00+00:00",
+              "value": 10
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "DatabaseConnectionsCurrentlyBorrowed",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                },
+                {
+                  "Name": "TargetGroup",
+                  "Value": "default"
+                },
+                {
+                  "Name": "TargetRole",
+                  "Value": "READWRITE"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-20T14:59:00+00:00",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "DatabaseConnectionsCurrentlySessionPinned",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                },
+                {
+                  "Name": "TargetGroup",
+                  "Value": "default"
+                },
+                {
+                  "Name": "TargetRole",
+                  "Value": "READWRITE"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-20T14:59:00+00:00",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "MaxDatabaseConnectionsAllowed",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                },
+                {
+                  "Name": "TargetGroup",
+                  "Value": "default"
+                },
+                {
+                  "Name": "TargetRole",
+                  "Value": "READWRITE"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-20T14:59:00+00:00",
+              "value": 100
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "DatabaseConnectionsBorrowLatency",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Average"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-20T14:59:00+00:00",
+              "value": 250
+            }
+          ]
+        }
+      ]
+    },
+    "database": {
+      "capacity": [
+        {
+          "max_connections": 844,
+          "sessions": 26
+        }
+      ],
+      "sessions": [
+        {
+          "application_name": "dat432-v2-order-b",
+          "state": "active",
+          "wait_event_type": null,
+          "wait_event": null,
+          "sessions": 2
+        }
+      ]
+    },
+    "application_observations": {
+      "service": "dat432-v2-order-b",
+      "configured_pool_max": 2,
+      "required_concurrent_requests": 8,
+      "query_p95_ms": 25,
+      "release_change": "pool maximum reduced from 8 to 2",
+      "borrowed_connections_from_finished_requests": 0,
+      "acquisitions_minus_returns_after_drain": 0,
+      "registered_services": [
+        "dat432-v2-order-a",
+        "dat432-v2-order-b"
+      ]
+    }
+  },
+  "contrast_of": "midweek-pinning"
+}

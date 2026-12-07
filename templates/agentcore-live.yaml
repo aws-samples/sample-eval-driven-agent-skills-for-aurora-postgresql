@@ -1,0 +1,292 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Cognito-authorized live AgentEats DBA Agent and its scoped ARM64 build.
+Parameters:
+  ClusterArn:
+    Type: String
+    AllowedPattern: 'arn:aws:rds:[a-z0-9-]+:[0-9]{12}:cluster:[A-Za-z0-9-]+'
+  WriterInstanceId:
+    Type: String
+  ReaderSecretArn:
+    Type: String
+    AllowedPattern: 'arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+'
+  DatabaseName:
+    Type: String
+    Default: workshop
+    AllowedPattern: '[A-Za-z_][A-Za-z0-9_]*'
+  RuntimeName:
+    Type: String
+    Default: agenteats_live_dba
+    AllowedPattern: '[A-Za-z][A-Za-z0-9_]{0,47}'
+  AppUrl:
+    Type: String
+    Default: http://localhost:3000
+    Description: Public app origin without a trailing slash; localhost supports development-account validation.
+    AllowedPattern: 'https://[^/]+|http://localhost:[0-9]+'
+  ImageUri:
+    Type: String
+    Default: ''
+    Description: Set to the verified ECR digest after the first successful build.
+  GatewayArn:
+    Type: String
+    AllowedPattern: 'arn:aws:bedrock-agentcore:[a-z0-9-]+:[0-9]{12}:gateway/[A-Za-z0-9-]+'
+    Description: The AgentCore Gateway whose AgentEatsDiagnostics target serves the agent's tools.
+  GatewayUrl:
+    Type: String
+    AllowedPattern: 'https://[^/]+/.+'
+    Description: That Gateway's MCP URL; the agent has no other path to Aurora or its telemetry.
+  SourceRevision:
+    Type: String
+    AllowedPattern: '^[0-9a-f]{40}$'
+    Description: >-
+      Published commit in aws-samples/sample-eval-driven-agent-skills-for-aurora-postgresql
+      that CodeBuild checks out. Use the same commit for ImageUri and the backend.
+Conditions:
+  DeployRuntime: !Not [!Equals [!Ref ImageUri, '']]
+Resources:
+  LogsKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      EnableKeyRotation: true
+      Description: Encrypt AgentEats build and runtime logs
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: 'kms:*'
+            Resource: '*'
+          - Effect: Allow
+            Principal: {Service: !Sub 'logs.${AWS::Region}.amazonaws.com'}
+            Action: ['kms:Encrypt', 'kms:Decrypt', 'kms:ReEncrypt*', 'kms:GenerateDataKey*', 'kms:DescribeKey']
+            Resource: '*'
+            Condition:
+              ArnLike:
+                kms:EncryptionContext:aws:logs:arn:
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/agenteats/${AWS::StackName}/*'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*'
+  BuildLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/agenteats/${AWS::StackName}/build'
+      RetentionInDays: 14
+      KmsKeyId: !GetAtt LogsKey.Arn
+  Images:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      RepositoryName: !Sub '${AWS::StackName}/dba-agent'
+      ImageScanningConfiguration: {ScanOnPush: true}
+      ImageTagMutability: MUTABLE
+      EncryptionConfiguration: {EncryptionType: AES256}
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: codebuild.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {'aws:SourceAccount': !Ref 'AWS::AccountId'}
+              ArnEquals: {'aws:SourceArn': !Sub 'arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${AWS::StackName}'}
+      Policies:
+        - PolicyName: scoped-build
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: !GetAtt BuildLogs.Arn
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: ['ecr:BatchCheckLayerAvailability', 'ecr:GetDownloadUrlForLayer', 'ecr:BatchGetImage', 'ecr:InitiateLayerUpload', 'ecr:UploadLayerPart', 'ecr:CompleteLayerUpload', 'ecr:PutImage']
+                Resource: !GetAtt Images.Arn
+  Build:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Ref AWS::StackName
+      ServiceRole: !GetAtt BuildRole.Arn
+      TimeoutInMinutes: 20
+      QueuedTimeoutInMinutes: 15
+      ConcurrentBuildLimit: 1
+      Artifacts: {Type: NO_ARTIFACTS}
+      SourceVersion: !Ref SourceRevision
+      Source:
+        Type: GITHUB
+        Location: https://github.com/aws-samples/sample-eval-driven-agent-skills-for-aurora-postgresql.git
+        GitCloneDepth: 1
+        ReportBuildStatus: false
+        BuildSpec: agents/agentcore-runtime/buildspec.yml
+      Environment:
+        Type: ARM_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-aarch64-standard:3.0
+        PrivilegedMode: true
+        EnvironmentVariables:
+          - {Name: ECR_REPO_URI, Type: PLAINTEXT, Value: !GetAtt Images.RepositoryUri}
+          - {Name: IMAGE_TAG, Type: PLAINTEXT, Value: !Ref SourceRevision}
+          - {Name: EXPECTED_SOURCE_REVISION, Type: PLAINTEXT, Value: !Ref SourceRevision}
+      LogsConfig:
+        CloudWatchLogs: {Status: ENABLED, GroupName: !Ref BuildLogs}
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-participants'
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{Name: admin_only, Priority: 1}]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 14
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 1
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub '${AWS::StackName}-${AWS::AccountId}'
+      UserPoolId: !Ref UserPool
+  AppClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: AgentEats
+      GenerateSecret: true
+      EnableTokenRevocation: true
+      PreventUserExistenceErrors: ENABLED
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, profile]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: [!Sub '${AppUrl}/api/auth/callback/cognito']
+      LogoutURLs: [!Sub '${AppUrl}/']
+      AccessTokenValidity: 30
+      IdTokenValidity: 30
+      RefreshTokenValidity: 1
+      TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: days}
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: bedrock-agentcore.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {'aws:SourceAccount': !Ref 'AWS::AccountId'}
+              ArnLike: {'aws:SourceArn': !Sub 'arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:runtime/${RuntimeName}-*'}
+      Policies:
+        - PolicyName: live-investigation
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream']
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-opus-5'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-opus-5'
+              # The agent's only data path: MCP tools/call through the Gateway, where AgentCore
+              # Policy permits the diagnostics tools and forbids every executor tool.
+              - Effect: Allow
+                Action: bedrock-agentcore:InvokeGateway
+                Resource: !Ref GatewayArn
+              # AgentCore Observability, as the Runtime execution-role documentation lists it,
+              # except logs:CreateLogGroup: with it AgentCore creates <runtime-id>-DEFAULT
+              # itself and RuntimeLogs, the KMS-encrypted group with retention, fails.
+              - Effect: Allow
+                Action: ['logs:DescribeLogStreams', 'logs:PutResourcePolicy']
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*'
+              - Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*'
+              - Effect: Allow
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*:log-stream:*'
+              - Effect: Allow
+                Action: ['xray:PutTraceSegments', 'xray:PutTelemetryRecords', 'xray:GetSamplingRules', 'xray:GetSamplingTargets']
+                Resource: '*'
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition: {StringEquals: {'cloudwatch:namespace': bedrock-agentcore}}
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: ['ecr:BatchGetImage', 'ecr:GetDownloadUrlForLayer']
+                Resource: !GetAtt Images.Arn
+  Runtime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Condition: DeployRuntime
+    Properties:
+      AgentRuntimeName: !Ref RuntimeName
+      Description: Aurora investigation agent, Cognito participants, read-only tools through the AgentCore Gateway
+      AgentRuntimeArtifact:
+        ContainerConfiguration: {ContainerUri: !Ref ImageUri}
+      RoleArn: !GetAtt RuntimeRole.Arn
+      ProtocolConfiguration: HTTP
+      PlatformVersion: V1
+      NetworkConfiguration: {NetworkMode: PUBLIC}
+      LifecycleConfiguration: {IdleRuntimeSessionTimeout: 300, MaxLifetime: 1800}
+      AuthorizerConfiguration:
+        CustomJWTAuthorizer:
+          DiscoveryUrl: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}/.well-known/openid-configuration'
+          AllowedClients: [!Ref AppClient]
+      RequestHeaderConfiguration: {RequestHeaderAllowlist: [Authorization]}
+      EnvironmentVariables:
+        APG_REGION: !Ref AWS::Region
+        APG_ACCOUNT_ID: !Ref AWS::AccountId
+        APG_MODEL_ID: global.anthropic.claude-opus-5
+        APG_DB_INSTANCE_ID: !Ref WriterInstanceId
+        # build_config() requires it; the role cannot read the secret, the Lambda does.
+        APG_SECRET_ARN: !Ref ReaderSecretArn
+        APG_DATABASES: !Ref DatabaseName
+        APG_PRINT_QUERIES: '0'
+        APG_APPLY: '0'
+        AURORA_CLUSTER_ARN: !Ref ClusterArn
+        COGNITO_ISSUER: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
+        COGNITO_CLIENT_ID: !Ref AppClient
+        AGENTEATS_GATEWAY_URL: !Ref GatewayUrl
+        WORKSHOP_SOURCE_REVISION: !Ref SourceRevision
+        # Spans join the runtime's own log group (ADOT >= 0.18 and Transaction Search).
+        UNIFIED_TRACES_DESTINATION_ENABLED: 'true'
+        # No prompts, skills or answers in exported spans (the image's defaults, stated here
+        # for the event). Tool spans still carry arguments and results; these settings do not
+        # remove them. See docs/agent-platform-status.md.
+        OTEL_SEMCONV_STABILITY_OPT_IN: 'gen_ai_unredacted_attributes='
+        OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: 'false'
+      Tags: {Project: dat432, Purpose: agenteats-live-agent}
+  RuntimeLogs:
+    Type: AWS::Logs::LogGroup
+    Condition: DeployRuntime
+    Properties:
+      LogGroupName: !Sub '/aws/bedrock-agentcore/runtimes/${Runtime.AgentRuntimeId}-DEFAULT'
+      RetentionInDays: 14
+      KmsKeyId: !GetAtt LogsKey.Arn
+  # The Runtime's OpenTelemetry log exporter writes here and never creates the stream; without
+  # it every OTLP log batch is refused until the metrics exporter's first flush (23 Nov 2026).
+  RuntimeOtelLogStream:
+    Type: AWS::Logs::LogStream
+    Condition: DeployRuntime
+    Properties:
+      LogGroupName: !Ref RuntimeLogs
+      LogStreamName: otel-rt-logs
+Outputs:
+  EcrRepositoryUri: {Value: !GetAtt Images.RepositoryUri}
+  BuildProject: {Value: !Ref Build}
+  UserPoolId: {Value: !Ref UserPool}
+  CognitoIssuer: {Value: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'}
+  CognitoClientId: {Value: !Ref AppClient}
+  RuntimeArn:
+    Condition: DeployRuntime
+    Value: !GetAtt Runtime.AgentRuntimeArn

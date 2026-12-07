@@ -1,0 +1,734 @@
+{
+  "midweek": {
+    "schema_version": "mechanism-v1",
+    "lab": "midweek",
+    "run_id": "midweek-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "incident",
+    "established": true,
+    "paths": [
+      {
+        "id": "b",
+        "order": {
+          "at": "2026-10-07T12:09:59.500000+00:00",
+          "outcome": "ERROR"
+        },
+        "hops": [
+          {
+            "id": "accepted",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "pool_wait",
+            "state": "failed",
+            "ms": 2001.4,
+            "scope": "hop",
+            "facts": {
+              "timeout_ms": 2000
+            }
+          },
+          {
+            "id": "proxy_borrow",
+            "state": "failed",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "pinned": 24.0,
+              "pinned_session": false
+            }
+          },
+          {
+            "id": "commit",
+            "state": "skipped",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "sqlstate": null
+            }
+          },
+          {
+            "id": "confirmed",
+            "state": "failed",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "order": {
+          "at": "2026-10-07T12:09:59.500000+00:00",
+          "outcome": "COMMITTED"
+        },
+        "hops": [
+          {
+            "id": "accepted",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "pool_wait",
+            "state": "ok",
+            "ms": 0.031,
+            "scope": "hop",
+            "facts": {
+              "timeout_ms": 2000
+            }
+          },
+          {
+            "id": "proxy_borrow",
+            "state": "warn",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "pinned": 24.0,
+              "pinned_session": true
+            }
+          },
+          {
+            "id": "commit",
+            "state": "ok",
+            "ms": 1.169,
+            "scope": "hop",
+            "facts": {
+              "sqlstate": null
+            }
+          },
+          {
+            "id": "confirmed",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          }
+        ]
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": null
+  },
+  "friday": {
+    "schema_version": "mechanism-v1",
+    "lab": "friday",
+    "run_id": "friday-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "incident",
+    "established": true,
+    "paths": [
+      {
+        "id": "order",
+        "order": {
+          "at": "2026-10-07T12:09:30+00:00",
+          "outcome": "ERROR"
+        },
+        "hops": [
+          {
+            "id": "accepted",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "update_row",
+            "state": "failed",
+            "ms": 25100.0,
+            "scope": "order",
+            "facts": {
+              "sqlstate": "57014",
+              "blocker": "payout-job:weekly",
+              "released": false
+            }
+          },
+          {
+            "id": "commit",
+            "state": "skipped",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "confirmed",
+            "state": "failed",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          }
+        ]
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": null
+  },
+  "superbowl": {
+    "schema_version": "mechanism-v1",
+    "lab": "superbowl",
+    "run_id": "superbowl-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "incident",
+    "established": true,
+    "paths": [
+      {
+        "id": "order",
+        "order": {
+          "at": "2026-10-07T12:00:00+00:00",
+          "outcome": "COMMITTED"
+        },
+        "hops": [
+          {
+            "id": "committed",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "slot_recorded",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "stalled": true
+            }
+          },
+          {
+            "id": "forwarded",
+            "state": "failed",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "consumer_status": "SCHEMA_MISMATCH"
+            }
+          },
+          {
+            "id": "ticket",
+            "state": "skipped",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "kitchen_status": "IDLE"
+            }
+          }
+        ]
+      }
+    ],
+    "series": {
+      "id": "dead_tuples",
+      "samples": [
+        {
+          "kind": "healthy",
+          "at": "2026-10-07T12:01:00+00:00",
+          "value": 40
+        },
+        {
+          "kind": "held",
+          "at": "2026-10-07T12:03:00+00:00",
+          "value": 21000
+        },
+        {
+          "kind": "held",
+          "at": "2026-10-07T12:03:05+00:00",
+          "value": 32000
+        }
+      ],
+      "rule": null
+    },
+    "backlog": {
+      "committed": 120,
+      "ticketed": 31
+    },
+    "receipt": null
+  },
+  "midweek_healthy": {
+    "schema_version": "mechanism-v1",
+    "lab": "midweek",
+    "run_id": "midweek-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "healthy",
+    "established": false,
+    "paths": [
+      {
+        "id": "b",
+        "order": {
+          "at": "2026-10-07T12:09:59.500000+00:00",
+          "outcome": "COMMITTED"
+        },
+        "hops": [
+          {
+            "id": "accepted",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "pool_wait",
+            "state": "ok",
+            "ms": 0.031,
+            "scope": "hop",
+            "facts": {
+              "timeout_ms": 2000
+            }
+          },
+          {
+            "id": "proxy_borrow",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "pinned": null,
+              "pinned_session": false
+            }
+          },
+          {
+            "id": "commit",
+            "state": "ok",
+            "ms": 1.169,
+            "scope": "hop",
+            "facts": {
+              "sqlstate": null
+            }
+          },
+          {
+            "id": "confirmed",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "order": {
+          "at": "2026-10-07T12:09:59.500000+00:00",
+          "outcome": "COMMITTED"
+        },
+        "hops": [
+          {
+            "id": "accepted",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "pool_wait",
+            "state": "ok",
+            "ms": 0.031,
+            "scope": "hop",
+            "facts": {
+              "timeout_ms": 2000
+            }
+          },
+          {
+            "id": "proxy_borrow",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "pinned": null,
+              "pinned_session": false
+            }
+          },
+          {
+            "id": "commit",
+            "state": "ok",
+            "ms": 1.169,
+            "scope": "hop",
+            "facts": {
+              "sqlstate": null
+            }
+          },
+          {
+            "id": "confirmed",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          }
+        ]
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": null
+  },
+  "friday_starting": {
+    "schema_version": "mechanism-v1",
+    "lab": "friday",
+    "run_id": "friday-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "incident",
+    "established": false,
+    "paths": [
+      {
+        "id": "order",
+        "order": {
+          "at": "2026-10-07T12:09:30+00:00",
+          "outcome": "ERROR"
+        },
+        "hops": [
+          {
+            "id": "accepted",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "update_row",
+            "state": "failed",
+            "ms": 25100.0,
+            "scope": "order",
+            "facts": {
+              "sqlstate": "57014",
+              "blocker": null,
+              "released": false
+            }
+          },
+          {
+            "id": "commit",
+            "state": "skipped",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "confirmed",
+            "state": "failed",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          }
+        ]
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": null
+  },
+  "friday_stopped": {
+    "schema_version": "mechanism-v1",
+    "lab": "friday",
+    "run_id": "friday-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "none",
+    "established": true,
+    "paths": [
+      {
+        "id": "order",
+        "order": null,
+        "hops": []
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": null
+  },
+  "superbowl_recovered": {
+    "schema_version": "mechanism-v1",
+    "lab": "superbowl",
+    "run_id": "superbowl-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "recovered",
+    "established": true,
+    "paths": [
+      {
+        "id": "order",
+        "order": {
+          "at": "2026-10-07T12:00:00+00:00",
+          "outcome": "COMMITTED"
+        },
+        "hops": [
+          {
+            "id": "committed",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "slot_recorded",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "stalled": false
+            }
+          },
+          {
+            "id": "forwarded",
+            "state": "ok",
+            "ms": 4000.0,
+            "scope": "hop",
+            "facts": {
+              "consumer_status": "RUNNING"
+            }
+          },
+          {
+            "id": "ticket",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "kitchen_status": "IDLE"
+            }
+          }
+        ]
+      }
+    ],
+    "series": {
+      "id": "dead_tuples",
+      "samples": [
+        {
+          "kind": "healthy",
+          "at": "2026-10-07T12:01:00+00:00",
+          "value": 40
+        },
+        {
+          "kind": "held",
+          "at": "2026-10-07T12:03:00+00:00",
+          "value": 21000
+        },
+        {
+          "kind": "held",
+          "at": "2026-10-07T12:03:05+00:00",
+          "value": 32000
+        },
+        {
+          "kind": "release",
+          "at": "2026-10-07T12:07:59+00:00",
+          "value": 41000
+        },
+        {
+          "kind": "after",
+          "at": "2026-10-07T12:09:58+00:00",
+          "value": 120
+        }
+      ],
+      "rule": 20500
+    },
+    "backlog": {
+      "committed": 169,
+      "ticketed": 170
+    },
+    "receipt": {
+      "recovered": true,
+      "checks_passed": 15,
+      "checks_total": 15
+    }
+  },
+  "midweek_recycled": {
+    "schema_version": "mechanism-v1",
+    "lab": "midweek",
+    "run_id": "midweek-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "not_proven",
+    "established": true,
+    "paths": [
+      {
+        "id": "b",
+        "order": null,
+        "hops": []
+      },
+      {
+        "id": "a",
+        "order": null,
+        "hops": []
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": null
+  },
+  "friday_repaired": {
+    "schema_version": "mechanism-v1",
+    "lab": "friday",
+    "run_id": "friday-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "not_proven",
+    "established": true,
+    "paths": [
+      {
+        "id": "order",
+        "order": null,
+        "hops": []
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": null
+  },
+  "friday_repaired_order": {
+    "schema_version": "mechanism-v1",
+    "lab": "friday",
+    "run_id": "friday-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "not_proven",
+    "established": true,
+    "paths": [
+      {
+        "id": "order",
+        "order": {
+          "at": "2026-10-07T12:09:59+00:00",
+          "outcome": "COMMITTED"
+        },
+        "hops": [
+          {
+            "id": "accepted",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "update_row",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "sqlstate": null,
+              "blocker": "payout-job:weekly",
+              "released": true
+            }
+          },
+          {
+            "id": "commit",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "confirmed",
+            "state": "warn",
+            "ms": 400.0,
+            "scope": "order",
+            "facts": {}
+          }
+        ]
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": null
+  },
+  "friday_recovered": {
+    "schema_version": "mechanism-v1",
+    "lab": "friday",
+    "run_id": "friday-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "recovered",
+    "established": true,
+    "paths": [
+      {
+        "id": "order",
+        "order": {
+          "at": "2026-10-07T12:09:59+00:00",
+          "outcome": "COMMITTED"
+        },
+        "hops": [
+          {
+            "id": "accepted",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "update_row",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {
+              "sqlstate": null,
+              "blocker": "payout-job:weekly",
+              "released": true
+            }
+          },
+          {
+            "id": "commit",
+            "state": "ok",
+            "ms": null,
+            "scope": null,
+            "facts": {}
+          },
+          {
+            "id": "confirmed",
+            "state": "ok",
+            "ms": 400.0,
+            "scope": "order",
+            "facts": {}
+          }
+        ]
+      }
+    ],
+    "series": null,
+    "backlog": null,
+    "receipt": {
+      "recovered": true,
+      "checks_passed": 15,
+      "checks_total": 15
+    }
+  },
+  "superbowl_repaired": {
+    "schema_version": "mechanism-v1",
+    "lab": "superbowl",
+    "run_id": "superbowl-20261007T120000Z-1a2b3c4d",
+    "observed_at": "2026-10-07T12:10:00+00:00",
+    "phase": "not_proven",
+    "established": true,
+    "paths": [
+      {
+        "id": "order",
+        "order": null,
+        "hops": []
+      }
+    ],
+    "series": {
+      "id": "dead_tuples",
+      "samples": [
+        {
+          "kind": "healthy",
+          "at": "2026-10-07T12:01:00+00:00",
+          "value": 40
+        },
+        {
+          "kind": "held",
+          "at": "2026-10-07T12:03:00+00:00",
+          "value": 21000
+        },
+        {
+          "kind": "held",
+          "at": "2026-10-07T12:03:05+00:00",
+          "value": 32000
+        },
+        {
+          "kind": "release",
+          "at": "2026-10-07T12:07:59+00:00",
+          "value": 41000
+        },
+        {
+          "kind": "after",
+          "at": "2026-10-07T12:09:58+00:00",
+          "value": 120
+        }
+      ],
+      "rule": 20500
+    },
+    "backlog": {
+      "committed": 142,
+      "ticketed": 98
+    },
+    "receipt": null
+  }
+}

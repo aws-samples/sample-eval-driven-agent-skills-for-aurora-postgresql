@@ -1,0 +1,82 @@
+# Lint + format config for all five Python packages (agenteats, backend, evals,
+# mcp-server, scenarios). One root file rather than five copies: the packages ship together
+# and there is no reason for their style to diverge.
+
+line-length = 100
+target-version = "py313"
+
+# `docs` is prose. Its fenced blocks are deliberate *fragments* — a single
+# keyword argument, a method body at method indentation — meant to be placed
+# into surrounding context by a reader. Ruff parses each fence as a standalone
+# module, so it dedents method bodies and rewrites `provenance=event.provenance,`
+# into `provenance = (event.provenance,)`. Formatting documentation would corrupt
+# the samples it documents, and there is no Python under `docs`.
+# `agents/agenteats-dba-agent` and `experiments/upstream` are vendored upstream Python,
+# pinned byte-for-byte by their own PROVENANCE.json; a ruff --fix or reformat there would
+# silently break the sha256 the provenance record and its tests are built on. pre-commit's
+# ruff-check/ruff-format hooks pass staged files explicitly, and ruff lints an explicitly
+# named path even if it is excluded unless force-exclude is set, so force-exclude = true
+# below is required for this exclude to actually protect the vendored bytes.
+extend-exclude = [
+    ".venv",
+    "dashboard",
+    "docs",
+    "logs",
+    "agents/agenteats-dba-agent",
+    "experiments/upstream",
+    # Byte-identical to the Studio repository's copy, whose Lambda package hash names the asset.
+    "deploy/editor_launcher/editor_launcher.py",
+]
+force-exclude = true
+
+[lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # import sorting
+    "UP",   # pyupgrade — this is a 3.13-only codebase
+    "B",    # bugbear: mutable defaults, unused loop vars, assert-on-tuple
+    "S",    # bandit: this repo teaches SQL safety, so flag the obvious footguns
+    "RUF",  # ruff-specific
+]
+ignore = [
+    # Formatter owns line breaks; long string literals in guardrail messages and
+    # docstrings are not worth wrapping by hand.
+    "E501",
+]
+
+[lint.per-file-ignores]
+# Tests assert, construct fake credentials, and hard-code the adversarial SQL
+# corpus. S101 (assert) and S105/S106 (hardcoded password) are the point there.
+# RUF012: local stub classes mirror the real scenario protocol, which uses plain
+# list attributes; annotating them ClassVar would misrepresent what they stand in for.
+"*/tests/*" = ["S101", "S105", "S106", "S108", "S608", "RUF012"]
+# Participant acceptance tests are pytest modules outside the conventional
+# tests/ directory, so assertions are equally intentional there.
+"agenteats/acceptance/*" = ["S101"]
+# The own-account deploy tests run git in scratch repositories to prove the preflight refusals.
+"deploy/own-account/tests/*" = ["S603", "S607"]
+# tests_live/ is the real-PostgreSQL-18 integration suite (see its module
+# docstring) — same "assert is the point" rationale as */tests/* above.
+# S608: the AgentEats live suite composes probe SQL from module constants (the schema
+# name, a qualified relation) for exactly the reason the runtime does - see the note on
+# the agenteats package below. Same trusted-operator side of the same boundary.
+"tests_live/*" = ["S101", "S105", "S106", "S108", "RUF012", "S608"]
+# The allowlist and its patterns are a catalogue of dangerous SQL by design.
+"mcp-server/aurora_pg_guardrails/allowlist.py" = ["S105"]
+# The AgentEats live runtime *is* a SQL builder: generating DDL and bulk DML is its
+# job, on the trusted operator side of the boundary described in base.py, and the
+# agent never runs through it. Every interpolated value is a module constant (schema
+# and table names), an integer from a frozen ScaleProfile, or a name validated by
+# ownership._checked - the one identifier that reaches a statement from argv. S608
+# flags the shape rather than a reachable injection, so it is suppressed per file
+# instead of twenty times inline. The validator has its own regression test.
+# `**/` so the subtree suppression is visible: `events/friday.py` is covered, and a
+# reader of `*.py` alone would reasonably assume it was not.
+"scenarios/aurora_pg_scenarios/agenteats/**/*.py" = ["S608"]
+# The hosted-agent probe builds its DDL and DML only from module constants (the probe
+# schema, the reader role, one restaurant id); no argument or input reaches a statement.
+"experiments/hosted-dba-agent/probe.py" = ["S608"]
+
+[format]
+docstring-code-format = true

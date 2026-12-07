@@ -1,0 +1,282 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: AgentEats lab reviewers run through AgentCore Evaluations; one retained result per reviewer.
+Parameters:
+  WorkshopId:
+    Type: String
+    AllowedPattern: '[a-zA-Z0-9-]{1,32}'
+  AssetsBucketName:
+    Type: String
+  AssetsBucketPrefix:
+    Type: String
+  SourceRevision:
+    Type: String
+    AllowedPattern: '[a-f0-9]{40}'
+Resources:
+  # Kept when the stack is deleted, with ResultsBucket below: it decrypts the reviewers' retained
+  # evidence, so deleting it would make that evidence unreadable.
+  ResultsKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      EnableKeyRotation: true
+      PendingWindowInDays: 7
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: 'kms:*'
+            Resource: '*'
+          - Sid: EncryptedReviewerLogs
+            Effect: Allow
+            Principal:
+              Service: !Sub logs.${AWS::Region}.${AWS::URLSuffix}
+            Action: [kms:Encrypt, kms:Decrypt, kms:ReEncrypt*, kms:GenerateDataKey*, kms:DescribeKey]
+            Resource: '*'
+            Condition:
+              ArnLike:
+                kms:EncryptionContext:aws:logs:arn: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/ae-${WorkshopId}-eval-*
+  # Kept when the stack is deleted: it holds each reviewer's full evidence for a comparison, to
+  # review after the event; its lifecycle rule expires objects after 14 days.
+  ResultsBucket:
+    Type: AWS::S3::Bucket
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: >-
+              ResultsBucket has no log target bucket in the stack; each reviewer run is already
+              logged in OpusLogs and SonnetLogs, and the bucket is TLS-only with all four public
+              access blocks.
+          - id: CKV_AWS_21
+            comment: >-
+              ResultsBucket expires every object after 14 days with no NoncurrentVersionExpiration
+              rule; versioning would keep replaced and deleted versions past that retention.
+      guard:
+        SuppressedRules:
+          # ResultsBucket expires every object after 14 days (ExpireReviews); a default Object Lock
+          # retention needs versioning and would hold objects against that expiry.
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+          # ResultsBucket has no log target bucket in the stack; each reviewer run is already logged
+          # in OpusLogs and SonnetLogs (14 days, KMS-encrypted), and the bucket is TLS-only with all
+          # four public access blocks.
+          - S3_BUCKET_LOGGING_ENABLED
+          # ResultsBucket sets no AccessControl, uses ObjectOwnership BucketOwnerEnforced (ACLs
+          # disabled) and all four PublicAccessBlock flags.
+          - S3_BUCKET_NO_PUBLIC_RW_ACL
+          # ResultsBucket expires every object after 14 days with no NoncurrentVersionExpiration
+          # rule; versioning would keep replaced and deleted versions past that retention.
+          - S3_BUCKET_VERSIONING_ENABLED
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt ResultsKey.Arn
+            BucketKeyEnabled: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireReviews
+            Status: Enabled
+            ExpirationInDays: 14
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+  ResultsPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ResultsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TLSOnly
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt ResultsBucket.Arn, !Sub '${ResultsBucket.Arn}/*']
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+  ReviewerRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # ReviewerRole carries its inline policy ReviewOnly, which belongs to this role alone and
+          # is created and deleted with it; a managed policy would be a second resource granting the
+          # same permissions, and moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ReviewOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-opus-5
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-5
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-opus-5
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-sonnet-5
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub '${ResultsBucket.Arn}/reviews/*'
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt ResultsBucket.Arn
+              - Effect: Allow
+                Action: [kms:GenerateDataKey, kms:Decrypt]
+                Resource: !GetAtt ResultsKey.Arn
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub s3.${AWS::Region}.${AWS::URLSuffix}
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/ae-${WorkshopId}-eval-*:log-stream:*
+  OpusLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/ae-${WorkshopId}-eval-opus
+      RetentionInDays: 14
+      KmsKeyId: !GetAtt ResultsKey.Arn
+  SonnetLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/ae-${WorkshopId}-eval-sonnet
+      RetentionInDays: 14
+      KmsKeyId: !GetAtt ResultsKey.Arn
+  OpusFunction:
+    Type: AWS::Lambda::Function
+    Metadata:
+      guard:
+        SuppressedRules:
+          # OpusFunction is a code-based AgentCore evaluator that AgentCore Evaluations invokes and
+          # waits on (LambdaTimeoutInSeconds 300); a reserved concurrency value can fail stack
+          # creation in an event account with a low concurrency quota (the reason recorded beside
+          # ExecutorFunction in the AgentCore template).
+          - LAMBDA_CONCURRENCY_CHECK
+          # OpusFunction is a code-based AgentCore evaluator that AgentCore Evaluations invokes and
+          # waits on (LambdaTimeoutInSeconds 300); it is invoked synchronously, so a dead-letter
+          # target would never receive an event, and a failure is returned to AgentCore Evaluations.
+          - LAMBDA_DLQ_CHECK
+          # OpusFunction is a code-based AgentCore evaluator that AgentCore Evaluations invokes and
+          # waits on (LambdaTimeoutInSeconds 300); it calls Bedrock, S3 and KMS APIs. Its stack has
+          # no subnet or security group input and the workshop has no VPC endpoints, so a VPC
+          # placement would need new parameters and NAT egress.
+          - LAMBDA_INSIDE_VPC
+    DependsOn: OpusLogs
+    Properties:
+      FunctionName: !Sub ae-${WorkshopId}-eval-opus
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: handler.handler
+      Timeout: 300
+      MemorySize: 512
+      Role: !GetAtt ReviewerRole.Arn
+      Code:
+        S3Bucket: !Ref AssetsBucketName
+        S3Key: !Sub '${AssetsBucketPrefix}agentcore-evaluator-${SourceRevision}.zip'
+      Environment:
+        Variables:
+          SOURCE_REVISION: !Ref SourceRevision
+          JUDGE_MODEL_ID: global.anthropic.claude-opus-5
+          RESULTS_BUCKET: !Ref ResultsBucket
+          RESULTS_KEY_ARN: !GetAtt ResultsKey.Arn
+  SonnetFunction:
+    Type: AWS::Lambda::Function
+    Metadata:
+      guard:
+        SuppressedRules:
+          # SonnetFunction is a code-based AgentCore evaluator that AgentCore Evaluations invokes
+          # and waits on (LambdaTimeoutInSeconds 300); a reserved concurrency value can fail stack
+          # creation in an event account with a low concurrency quota (the reason recorded beside
+          # ExecutorFunction in the AgentCore template).
+          - LAMBDA_CONCURRENCY_CHECK
+          # SonnetFunction is a code-based AgentCore evaluator that AgentCore Evaluations invokes
+          # and waits on (LambdaTimeoutInSeconds 300); it is invoked synchronously, so a dead-letter
+          # target would never receive an event, and a failure is returned to AgentCore Evaluations.
+          - LAMBDA_DLQ_CHECK
+          # SonnetFunction is a code-based AgentCore evaluator that AgentCore Evaluations invokes
+          # and waits on (LambdaTimeoutInSeconds 300); it calls Bedrock, S3 and KMS APIs. Its stack
+          # has no subnet or security group input and the workshop has no VPC endpoints, so a VPC
+          # placement would need new parameters and NAT egress.
+          - LAMBDA_INSIDE_VPC
+    DependsOn: SonnetLogs
+    Properties:
+      FunctionName: !Sub ae-${WorkshopId}-eval-sonnet
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: handler.handler
+      Timeout: 300
+      MemorySize: 512
+      Role: !GetAtt ReviewerRole.Arn
+      Code:
+        S3Bucket: !Ref AssetsBucketName
+        S3Key: !Sub '${AssetsBucketPrefix}agentcore-evaluator-${SourceRevision}.zip'
+      Environment:
+        Variables:
+          SOURCE_REVISION: !Ref SourceRevision
+          JUDGE_MODEL_ID: global.anthropic.claude-sonnet-5
+          RESULTS_BUCKET: !Ref ResultsBucket
+          RESULTS_KEY_ARN: !GetAtt ResultsKey.Arn
+  OpusEvaluator:
+    Type: AWS::BedrockAgentCore::Evaluator
+    Properties:
+      EvaluatorName: !Join ['_', [ae, !Join ['_', !Split ['-', !Ref WorkshopId]], opus]]
+      Description: AgentEats lab checks, Opus reviewer; full evidence retained in the workshop result bucket.
+      Level: SESSION
+      EvaluatorConfig:
+        CodeBased:
+          LambdaConfig:
+            LambdaArn: !GetAtt OpusFunction.Arn
+            LambdaTimeoutInSeconds: 300
+  SonnetEvaluator:
+    Type: AWS::BedrockAgentCore::Evaluator
+    Properties:
+      EvaluatorName: !Join ['_', [ae, !Join ['_', !Split ['-', !Ref WorkshopId]], sonnet]]
+      Description: AgentEats lab checks, Sonnet reviewer; full evidence retained in the workshop result bucket.
+      Level: SESSION
+      EvaluatorConfig:
+        CodeBased:
+          LambdaConfig:
+            LambdaArn: !GetAtt SonnetFunction.Arn
+            LambdaTimeoutInSeconds: 300
+Outputs:
+  OpusEvaluatorId:
+    Value: !GetAtt OpusEvaluator.EvaluatorId
+  SonnetEvaluatorId:
+    Value: !GetAtt SonnetEvaluator.EvaluatorId
+  OpusEvaluatorArn:
+    Value: !GetAtt OpusEvaluator.EvaluatorArn
+  SonnetEvaluatorArn:
+    Value: !GetAtt SonnetEvaluator.EvaluatorArn
+  OpusFunctionArn:
+    Value: !GetAtt OpusFunction.Arn
+  SonnetFunctionArn:
+    Value: !GetAtt SonnetFunction.Arn
+  ResultsBucket:
+    Value: !Ref ResultsBucket
+  ResultsBucketArn:
+    Value: !GetAtt ResultsBucket.Arn
+  ResultsKeyArn:
+    Value: !GetAtt ResultsKey.Arn

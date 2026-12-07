@@ -1,0 +1,143 @@
+{
+  "schema_version": "dat432-hosted-acceptance-v1",
+  "date": "2026-10-13",
+  "scope": "Agent-driven participant run of all three labs in a Workshop Studio test event, through the Incident Lab's own buttons in headless Chromium signed in through Cognito. The event was created from a build pinned to source 9a5ab166; its Code Editor host was then updated in place, through SSM as the event's ops role, to newer source commits (below), so this run is not a Studio build's acceptance. Machine timing only; no person ran the labs. The participant used the in-app solutions throughout (the TODO help's Insert, Use the solution grader and Use the solution now), so the run tests the click path and the escape hatches, not participant authoring.",
+  "event_source_revision": "9a5ab1667584160c57bf1d19659cb522199ad298",
+  "deployed_source": {
+    "method": "git archive of the commit, unpacked over /workshop (participant work, .env, .venv and .local kept), npm ci, NITRO_PRESET=node-server build, backend and app services restarted; the replaced tree was archived on the host first",
+    "superbowl": "2c1e4dc0f980202077431277223fef4605ad71ca",
+    "midweek_and_friday": "81071098437258539cefa85df8fd09692da09061",
+    "backend_revision": "WORKSHOP_SOURCE_REVISION stayed 9a5ab166, the AgentCore Runtime's own revision, because agents/ is unchanged since; every comparison's revision check read MATCH, and every receipt names source 9a5ab1667584 for the same reason"
+  },
+  "superbowl": {
+    "run": "superbowl-20261013T034555Z-40e80116",
+    "incident": "verified and captured in about 90 seconds",
+    "comparison": {
+      "id": "329e3eb6-23cf-4f5f-b947-23d5a53fec70",
+      "status": "COMPLETE",
+      "revision_check": "MATCH",
+      "without_skill": "4 of 7",
+      "with_skill": "7 of 7",
+      "pairs": 1,
+      "duration": "about 9.5 minutes"
+    },
+    "grader": "Use the solution grader replaced grader.py (the host's copy matched labs/03-super-bowl-sunday/reference/grader.py and kept grader.before-solution-<id>.py); with the four labels filled, Check my grader passed",
+    "solution": "Use the solution now, pressed while the comparison ran, replaced only evaluator.py's marked block: it kept the SKILL.md the comparison used and the grader that had passed, and the card said so",
+    "gate": {
+      "practice": "12/12",
+      "regression": "13/13"
+    },
+    "dead_tuples_drawn": {
+      "healthy_window": 588,
+      "vacuum_while_held": 10164,
+      "at_release": 180222,
+      "vacuum_after_release": 2604,
+      "rule": 90111
+    },
+    "recovery": {
+      "verdict": "RECOVERED",
+      "checks": 20,
+      "total": 20,
+      "accepted_orders": 25083,
+      "committed_orders": 25083,
+      "kitchen_tickets": 25083
+    },
+    "kit": "agent-testing-kit-8c51ff9b78ab.zip; python3 -S harness.py check exited 0 outside the checkout"
+  },
+  "midweek": {
+    "run": "midweek-20261013T043447Z-df27de3b",
+    "incident": "verified and captured in about 3 minutes",
+    "comparison": {
+      "id": "c09943ec-71d6-46aa-b949-d181634da6c0",
+      "status": "COMPLETE",
+      "revision_check": "MATCH",
+      "without_skill": "3 of 7",
+      "with_skill": "7 of 7",
+      "pairs": 1
+    },
+    "grader": "the starter agreed on 3 of 4 examples; after Use the solution grader, Check my grader passed, and Try the reserved case passed with it",
+    "gate": {
+      "starter_practice": "FAIL 6/7",
+      "practice": "7/7",
+      "regression": "9/9"
+    },
+    "recovery": {
+      "verdict": "RECOVERED",
+      "checks": 15,
+      "total": 15,
+      "accepted_orders": 93734,
+      "committed_orders": 93734
+    },
+    "kit": "agent-testing-kit-0d551205cc90.zip; python3 -S harness.py check exited 0 outside the checkout"
+  },
+  "friday": {
+    "run": "friday-20261013T050119Z-f5aaf58b",
+    "incident": "verified and captured in about 2.5 minutes",
+    "comparison": {
+      "id": "059cb24a-48ce-49e2-a9ae-18157c69f1b2",
+      "status": "COMPLETE",
+      "revision_check": "MATCH",
+      "without_skill": "2 of 7",
+      "with_skill": "7 of 7",
+      "pairs": 1,
+      "duration": "about 6.5 minutes"
+    },
+    "grader": "the starter agreed on 3 of 4 examples; after Use the solution grader, Check my grader passed",
+    "gate": {
+      "practice": "9/9",
+      "regression": "15/15"
+    },
+    "protected_termination": "Refused by policy: DENIED (no policy applies to the request, denied by default), confirmed first with Try terminating now",
+    "recovery": {
+      "verdict": "RECOVERED",
+      "checks": 14,
+      "total": 14,
+      "checkouts_failed_during_incident": "16 of 16",
+      "checkouts_committed_after_lock_cleared": "960 of 960",
+      "payouts_owed": 1,
+      "payments_made": 1
+    },
+    "kit": "agent-testing-kit-fa890d2776c5.zip; python3 -S harness.py check exited 0 outside the checkout"
+  },
+  "your_week_so_far": "3 of 3 incidents recovered; 21 of 21 agent checks with the skills and 9 without, one run each per lab; 59 incomplete fixes the recovery checks rejected",
+  "confirmed_on_the_event": [
+    "The header's run clock counted down to each lab's last timed step (Sunday: Try order again in 5 Operate; Midweek and Friday: Finish and reconcile).",
+    "Finish's receipt drew each customer outcome from its own counts against the check's rule, the rule's line at the same place on every bar.",
+    "Sunday's How it breaks drew the dead tuples its run recorded, and under NOT PROVEN YET drew no order from before the repair, saying Try order again draws one.",
+    "Use the solution grader and Use the solution now behaved as their confirmations say, on every lab.",
+    "The agent feed showed each call's SQL and result, 0.4 to 4.4 seconds after the call ended.",
+    "The page's busiest minute held 118 /api/ requests and its busiest five minutes 516, against the WAF's 3,000; the only 5xx answers (14 times 502) came while the services restarted for the update."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "integrity",
+      "found": "Use the solution now's card showed the grader solution's run (solution superbowl --only grader) as its own result before it was pressed: a card took any journal record whose arguments began with its command.",
+      "status": "fixed in source 2d6d3dc8: a record belongs to a card only when no longer card command also matches it; a unit test fails with the old matching. Deployed for Midweek and Friday, where the card showed no foreign result."
+    },
+    {
+      "id": "F2",
+      "severity": "state",
+      "found": "On Sunday, reached through the stepper rather than the Next bar, Customer impact never showed its check, though every other task did and the lab recovered. On Midweek and Friday, reached through Next, it did.",
+      "status": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "minor",
+      "found": "Sunday's run without the skill read 29 calls while it investigated and 28 once it answered, when the report's own list replaced the spans.",
+      "status": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "copy",
+      "found": "The lab's congratulations prints counts without separators (25083 of 25083) where the receipt above it prints 25,083.",
+      "status": "open"
+    }
+  ],
+  "limitations": [
+    "Not a Studio build: the event ran a hot-updated host, and no build carries these commits yet.",
+    "One pair per lab, driven by an agent with the in-app solutions; no statistical skill-effect claim and no human timing.",
+    "The motion that settles grades in when first on screen was not judged by eye here; the browser suites check it.",
+    "Friday's ETA track and Sunday's stopped kitchen were not run."
+  ]
+}

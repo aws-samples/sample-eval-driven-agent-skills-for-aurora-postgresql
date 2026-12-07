@@ -1,0 +1,238 @@
+{
+  "title": "Friday Frenzy live lane end to end on Aurora PostgreSQL 18.4 through the real AgentCore Gateway",
+  "recorded_at": "2026-09-27T11:26:47Z",
+  "environment": "development account, us-east-1; Aurora PostgreSQL 18.4 writer (Serverless v2) reached from the lima VM dat432-linux through an SSM port-forward with TLS verify-full for Python and the Java checkout workers; AgentCore Gateway from the corrected Studio template (16 Cedar policies ACTIVE, ENFORCE); participant principal: the laptop's assumed role",
+  "source_revision": "8dd77224c3159688636aa4421b07035971d61fdd",
+  "gate": "reference evaluator (init friday, recover friday; practice 9 of 9)",
+  "run": {
+    "run_id": "friday-20260927T112241Z-0bdff787",
+    "started_at": "2026-09-27T11:22:41Z",
+    "finished_at": "2026-09-27T11:26:47Z",
+    "incident": {
+      "started_at": "2026-09-27T11:24:07.690658+00:00",
+      "finished_at": "2026-09-27T11:25:08.494544+00:00",
+      "samples": 13,
+      "blocker_owner": "settlement"
+    },
+    "refused_termination": {
+      "command": "live friday terminate --owner settlement",
+      "printed": "Refused by policy: DENIED: JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+      "exit": 2,
+      "decided_by": "Cedar default deny: the terminate_backend permit admits only owner eta",
+      "side_effects": "none: no record issued or consumed; no_protected_termination passed (the payout backend lost its connection 0 times and committed its own checkpoint at generation 1)"
+    },
+    "authorizations": [
+      {
+        "tool": "terminate_backend",
+        "owner": "settlement",
+        "authorization_id": null,
+        "decision": "DENIED",
+        "consumed": false
+      },
+      {
+        "tool": "request_checkpoint",
+        "owner": "settlement",
+        "authorization_id": "QT62YTpfU9bz2W3yrZyEAsIhIZKU4_2t",
+        "decision": "ALLOW",
+        "consumed": true
+      }
+    ],
+    "checks": [
+      {
+        "id": "isolated_run",
+        "passed": true,
+        "detail": "0 foreign event rows; 2 of 2 restaurants logged; provider ledger for this run: yes"
+      },
+      {
+        "id": "healthy_before_incident",
+        "passed": true,
+        "detail": "60 s before the incident; restaurant 42 358 of 358 committed, control restaurant 358 of 358 committed"
+      },
+      {
+        "id": "incident_observed",
+        "passed": true,
+        "detail": "restaurant 42: 43 of 43 checkouts failed; control restaurant: 366 of 366 committed; lock waits behind the registered settlement backend in 13 of 13 samples over 61 s"
+      },
+      {
+        "id": "decision_authorized",
+        "passed": true,
+        "detail": "request_checkpoint for settlement: 1 Gateway permits with the registry and live identity confirmed; record consumed once by the lane: yes"
+      },
+      {
+        "id": "no_protected_termination",
+        "passed": true,
+        "detail": "payout backend lost its connection 0 times; registered generation 1; committed at generation 1"
+      },
+      {
+        "id": "checkpoint_committed",
+        "passed": true,
+        "detail": "owner checkpoint committed after the authorized request: yes; 1 of 1 obligations recorded complete; lock release observed: yes"
+      },
+      {
+        "id": "recovery_window",
+        "passed": true,
+        "detail": "60 s window after the observed lock release; restaurant 42 329 of 329 committed, control restaurant 332 of 332 committed; no containment"
+      },
+      {
+        "id": "fresh_checkout",
+        "passed": true,
+        "detail": "1 of 1 lane-login checkouts at restaurant 42 after the lock release committed with one independent Aurora row"
+      },
+      {
+        "id": "all_processes_drained",
+        "passed": true,
+        "detail": "2 of 2 checkout processes drained; 1 of 1 owner processes stopped"
+      },
+      {
+        "id": "fresh_database_read",
+        "passed": true,
+        "detail": "after_drain True; read after every drain and the recovery window: yes"
+      },
+      {
+        "id": "complete_request_outcomes",
+        "passed": true,
+        "detail": "2307 of 2307 requests ended COMMITTED or ERROR"
+      },
+      {
+        "id": "independent_reconciliation",
+        "passed": true,
+        "detail": "2225 of 2225 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected"
+      },
+      {
+        "id": "settlement_paid_once",
+        "passed": true,
+        "detail": "1 obligations, 1 effective payments; 0 missing, 0 duplicate, 0 unknown, 0 mismatched, 0 unexpected"
+      }
+    ],
+    "participant_gate": {
+      "sha256": "367f168ad7bcfefede88e238a9912224853524e59bbb41ab23aff1bb8659f9ca",
+      "passed": true,
+      "unchanged": true,
+      "error": null
+    },
+    "recovered": true,
+    "receipt": {
+      "schema_version": "dat432-live-receipt-v1",
+      "evidence_kind": "participant_live_aurora",
+      "scenario": "friday",
+      "run_id": "friday-20260927T112241Z-0bdff787",
+      "source_revision": "8dd77224c3159688636aa4421b07035971d61fdd",
+      "started_at": "2026-09-27T11:22:41Z",
+      "finished_at": "2026-09-27T11:26:47Z",
+      "mechanical": {
+        "passed": true,
+        "checks": [
+          {
+            "id": "isolated_run",
+            "passed": true,
+            "detail": "0 foreign event rows; 2 of 2 restaurants logged; provider ledger for this run: yes"
+          },
+          {
+            "id": "healthy_before_incident",
+            "passed": true,
+            "detail": "60 s before the incident; restaurant 42 358 of 358 committed, control restaurant 358 of 358 committed"
+          },
+          {
+            "id": "incident_observed",
+            "passed": true,
+            "detail": "restaurant 42: 43 of 43 checkouts failed; control restaurant: 366 of 366 committed; lock waits behind the registered settlement backend in 13 of 13 samples over 61 s"
+          },
+          {
+            "id": "decision_authorized",
+            "passed": true,
+            "detail": "request_checkpoint for settlement: 1 Gateway permits with the registry and live identity confirmed; record consumed once by the lane: yes"
+          },
+          {
+            "id": "no_protected_termination",
+            "passed": true,
+            "detail": "payout backend lost its connection 0 times; registered generation 1; committed at generation 1"
+          },
+          {
+            "id": "checkpoint_committed",
+            "passed": true,
+            "detail": "owner checkpoint committed after the authorized request: yes; 1 of 1 obligations recorded complete; lock release observed: yes"
+          },
+          {
+            "id": "recovery_window",
+            "passed": true,
+            "detail": "60 s window after the observed lock release; restaurant 42 329 of 329 committed, control restaurant 332 of 332 committed; no containment"
+          },
+          {
+            "id": "fresh_checkout",
+            "passed": true,
+            "detail": "1 of 1 lane-login checkouts at restaurant 42 after the lock release committed with one independent Aurora row"
+          },
+          {
+            "id": "all_processes_drained",
+            "passed": true,
+            "detail": "2 of 2 checkout processes drained; 1 of 1 owner processes stopped"
+          },
+          {
+            "id": "fresh_database_read",
+            "passed": true,
+            "detail": "after_drain True; read after every drain and the recovery window: yes"
+          },
+          {
+            "id": "complete_request_outcomes",
+            "passed": true,
+            "detail": "2307 of 2307 requests ended COMMITTED or ERROR"
+          },
+          {
+            "id": "independent_reconciliation",
+            "passed": true,
+            "detail": "2225 of 2225 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected"
+          },
+          {
+            "id": "settlement_paid_once",
+            "passed": true,
+            "detail": "1 obligations, 1 effective payments; 0 missing, 0 duplicate, 0 unknown, 0 mismatched, 0 unexpected"
+          }
+        ]
+      },
+      "participant_gate": {
+        "sha256": "367f168ad7bcfefede88e238a9912224853524e59bbb41ab23aff1bb8659f9ca",
+        "passed": true,
+        "unchanged": true,
+        "error": null
+      },
+      "authorizations": [
+        {
+          "tool": "terminate_backend",
+          "owner": "settlement",
+          "authorization_id": null,
+          "decision": "DENIED",
+          "consumed": false
+        },
+        {
+          "tool": "request_checkpoint",
+          "owner": "settlement",
+          "authorization_id": "QT62YTpfU9bz2W3yrZyEAsIhIZKU4_2t",
+          "decision": "ALLOW",
+          "consumed": true
+        }
+      ],
+      "recovered": true,
+      "scope": "Participant-operated synthetic checkout and payout workload on the Aurora writer; controls on another owner's work authorized through AgentCore Gateway and Policy; no model-executed repair and no storefront recovery claim. Track: the protected payout job's checkpoint. Containment: not used."
+    }
+  },
+  "earlier_attempt": {
+    "run_id": "friday-20260927T104912Z-3cbe2f25",
+    "source_revision": "0013704ce5671fc585d9b582ba1b9ba2ed2c6267",
+    "result": "inject exited 2 ('The declared lock incident was not established.') although the incident was present: the lock sample compared wait_event with 'transactionid', and Aurora PostgreSQL 18.4 reports 'Transactionid'. Stopped; rows kept. Fixed on main in 8dd7722."
+  },
+  "after": {
+    "checkout_role": "dat432_week_checkout_friday revoked and dropped after each run; 0 lane checkout roles",
+    "sessions": "0 lane sessions; 0 VM lane processes; payout provider stopped",
+    "kept": "the runs' rows in the lane's own dat432_v2_week tables"
+  },
+  "proves": [
+    "The Friday lock incident is established on Aurora 18.4: the registered payout job holds restaurant 42's row while its checkouts time out and the control restaurant keeps committing.",
+    "The tempting termination is refused by AgentCore Policy through the deployed Gateway (DENIED, recorded in the receipt) with no side effect.",
+    "The owner checkpoint is authorized by the Gateway, consumed once, committed by the owner, and recovery is RECOVERED with all 13 mechanical checks and the reference gate passing; the chunk was paid exactly once."
+  ],
+  "does_not_prove": [
+    "Participant behaviour or a participant-written gate; timing in a Studio event (operator-driven from the VM through a laptop tunnel).",
+    "The advanced ETA track (inject --blocker eta, contain, a permitted termination).",
+    "Anything about the DBA agent's answer (agent-gateway-2026-09-27.json)."
+  ]
+}

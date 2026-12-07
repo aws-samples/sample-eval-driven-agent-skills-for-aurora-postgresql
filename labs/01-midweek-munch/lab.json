@@ -1,0 +1,68 @@
+{
+  "schema_version": "lab-v1",
+  "lab": "midweek",
+  "title": "Midweek Munch",
+  "runbook": {
+    "path": "labs/01-midweek-munch/runbook.md",
+    "sha256": "f15bfe468dfd3d1ce646257747c031cecc7fa6ab9cccf314fb37e1d3ab95dcaa"
+  },
+  "scaffold": {
+    "path": "labs/01-midweek-munch/SKILL.scaffold.md",
+    "sha256": "c323a8051195d3436d815183ee20ff59d2481544fe87a90e9b1258101c0c80ac"
+  },
+  "reference": {
+    "path": "experiments/scenarios/live-midweek/comparison/skill/SKILL.md",
+    "sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+    "qualification": "workshop/skill-study/reference/all-scenarios-qualification.json"
+  },
+  "reference_candidate": {
+    "path": "labs/01-midweek-munch/reference/SKILL.md",
+    "sha256": "a07ae6d28686b61ce7199e5fcee8f08b1bafad9568925a1bab704fb0b4608552",
+    "status": "UNQUALIFIED_CANDIDATE"
+  },
+  "rubric": {
+    "path": "workshop/skill-study/midweek-live-rubric.json",
+    "sha256": "575aab6808f387676b0d6664511e2d7b517bc2f931e8612a50a705d4dbc86d31"
+  },
+  "sections": [
+    "When to use",
+    "Required evidence",
+    "Pre-flight and authorization",
+    "Execution sequence",
+    "Validation",
+    "Stop, rollback and escalation",
+    "Report"
+  ],
+  "authored_sections": [
+    "Execution sequence",
+    "Validation"
+  ],
+  "focus_sections": [
+    "Execution sequence",
+    "Validation"
+  ],
+  "primary_criteria": [
+    "procedure",
+    "recovery_standard"
+  ],
+  "gate": {
+    "starter": {
+      "path": "labs/01-midweek-munch/evaluator-starter.py",
+      "sha256": "6abcb4f9c524cf8a8fa70d83340006e33c62919551388bc0294b9ea3458cf10e"
+    },
+    "reference": {
+      "path": "labs/01-midweek-munch/reference/evaluator.py",
+      "sha256": "2eab1600f11b4bce0cb50081e0a22e0b5b095f28c481e24174d2a7d2b94b4839"
+    }
+  },
+  "controls": {
+    "persist_corrected_config": "Persist the corrected service configuration as a new, increasing version. The service fixes the content; the proposal supplies only the version.",
+    "collect_acknowledgements": "Wait until every registered service reports the requested version live, within a deadline.",
+    "evict_pool": "Ask the service owner to soft-evict application pool connections. Refused at a stale version or while the redundant setting is enabled. Not a Proxy API."
+  },
+  "unsupported_mentions": [
+    "Proxy eviction",
+    "EXCLUDE_VARIABLE_SETS",
+    "pg_terminate_backend"
+  ]
+}

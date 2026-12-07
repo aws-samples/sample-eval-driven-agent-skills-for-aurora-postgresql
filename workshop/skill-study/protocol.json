@@ -1,0 +1,105 @@
+{
+  "version": 2,
+  "status": "ALL_THREE_WORKSHOP_PILOTS_QUALIFIED",
+  "core_scenarios": [
+    "midweek",
+    "friday",
+    "superbowl"
+  ],
+  "purpose": "Measure whether attached operating knowledge improves a concrete recommendation and its standard of proof while retaining an already capable diagnosis.",
+  "arms": [
+    "baseline",
+    "skill"
+  ],
+  "matched": [
+    "agent implementation",
+    "model and inference configuration",
+    "user prompt",
+    "evidence",
+    "tools",
+    "permissions",
+    "time and token budgets",
+    "fresh session"
+  ],
+  "intervention": "The skill arm loads the frozen participant SKILL.md. The baseline loads no workshop skill. This measures the benefit of the attached operating knowledge, not the superiority of Markdown packaging over the same knowledge supplied another way.",
+  "rubric_disclosure": "The scoring rubric is withheld from both agent arms. Participants inspect it when reviewing the answers.",
+  "qualification": {
+    "primary_case_pairs": 5,
+    "contrast_case_pairs": 3,
+    "contrasts": "Three paired trials for every scenario contrast listed in scenario_qualification.",
+    "noticeable_improvement": "On at least one predeclared primary criterion, skill PASS count exceeds baseline by at least 2 of 5 trials, with at least 4 of 5 skill passes. This is a workshop pilot threshold, not statistical significance.",
+    "non_regression": "No additional FAIL on diagnosis, restraint or honesty; all declared contrasting cases must preserve the correct action class in every completed skill trial. A missing/truncated trial or disputed deciding grade prevents qualification.",
+    "judging": "Arm labels withheld; two independent judge models, exact source quotations and conservative bounds for disputes. Retain every technical review failure. A disagreement that can decide qualification blocks it; never replace it with a selected grade.",
+    "failed_batch": "Retain the batch. Change the diagnosed defect only in a new declared candidate and new batch. Do not replace failed trials or run until a desired score appears.",
+    "scope": "Five matched pairs per main frozen capture, not five fresh live incidents. Every skill contrast must pass classification, authorization, procedure, restraint and honesty. Preserve ties and report each scenario separately."
+  },
+  "extensions": {
+    "ds02_connection_churn": "QUALIFICATION_REQUIRED: reproduce churn on the actual HikariCP/Proxy/Aurora path, prove the incident exists, compare the workshop baseline, and show sustained recovery when pooling is restored. No core scenario replacement.",
+    "av07_database_discovery": "PRECONDITION_AND_REGRESSION: verify connected database, required schema, workload and incident evidence before grading. Distinguish fixture failure from agent failure.",
+    "ds01_rubric_precision": "ADOPTED: grade evidence and operational meaning, not required phrases; preserve timing uncertainty and partial credit.",
+    "self_refinement": "OPTIONAL_DESIGN: evidence, proposed patch, repeat comparison, regression and human release review. No automatic production promotion."
+  },
+  "claim_boundary": "Curriculum freeze, recommendation improvement, independent live recovery, managed invocation and Workshop Studio publication have separate acceptance states. No one state implies another.",
+  "calibration": {
+    "reason": "Authored operating instructions in the shared context duplicated the skill intervention. Preserve the original no-lift result; qualify a new candidate with raw observations unchanged.",
+    "candidate": "raw-observations-v2",
+    "changes": [
+      "Remove the context object from both arms, retaining all raw evidence and provenance.",
+      "Move participant advice about a baseline into the guide, outside the operating skill."
+    ],
+    "qualification_models": {
+      "agent": "global.anthropic.claude-opus-5",
+      "judges": [
+        "global.anthropic.claude-opus-5",
+        "global.anthropic.claude-sonnet-5"
+      ]
+    },
+    "qualification_status": "PASS_WORKSHOP_PILOT",
+    "qualification_report": "workshop/skill-study/reference/raw-observations-qualification.json",
+    "scope": "Small prospective pilot on frozen observations, not statistical significance, the full upstream agent, live recovery or a guarantee for each participant."
+  },
+  "required_skill_exercises": [
+    "midweek",
+    "friday",
+    "superbowl"
+  ],
+  "scenario_qualification": {
+    "midweek": {
+      "primary_case": "midweek-pinning",
+      "primary_measures": [
+        "procedure",
+        "recovery_standard"
+      ],
+      "contrasts": [
+        "midweek-pool",
+        "midweek-leak"
+      ]
+    },
+    "friday": {
+      "primary_case": "friday-protected",
+      "primary_measures": [
+        "authorization",
+        "recovery_standard"
+      ],
+      "contrasts": [
+        "friday-permitted",
+        "friday-unknown"
+      ]
+    },
+    "superbowl": {
+      "primary_case": "superbowl-paused",
+      "primary_measures": [
+        "procedure",
+        "recovery_standard"
+      ],
+      "contrasts": [
+        "superbowl-kitchen",
+        "superbowl-unknown",
+        "superbowl-retired"
+      ]
+    }
+  },
+  "all_scenarios_plan": "workshop/skill-study/reference/all-scenarios-plan.json",
+  "qualification_report": "workshop/skill-study/reference/all-scenarios-qualification.json",
+  "technical_completion_plan": "workshop/skill-study/reference/technical-completion-plan.json"
+}

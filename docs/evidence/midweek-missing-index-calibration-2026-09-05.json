@@ -1,0 +1,127 @@
+{
+  "measurement": "midweek-missing-index-calibration",
+  "recorded": "2026-09-05",
+  "plan_task": "Task 21 of docs/superpowers/plans/2026-09-04-midweek-missing-index.md",
+  "question": "Without the index, is there clear customer impact and degraded metrics; with it, clear measurable improvement on the same aspects?",
+  "answer": "Yes, on every aspect measured, in all three cycles.",
+  "runtime": {
+    "engine": "Aurora PostgreSQL 17.10",
+    "serverless_v2": {
+      "MinCapacity": 0.5,
+      "MaxCapacity": 4.0
+    },
+    "profile": "workshop",
+    "host": "aurora-workshop-scenario-runner (in-VPC EC2, t4g.small)",
+    "transport": "psycopg2 2.9.10 direct to the writer",
+    "promoted_sku": "SKU-1",
+    "workers": 6,
+    "target_rate_per_s": 60,
+    "phase_seconds": 30.0,
+    "cycles": 3
+  },
+  "substrate": {
+    "order_items_rows": 840000,
+    "matching_rows": 2101,
+    "distinct_skus": 400,
+    "selectivity": 0.002501,
+    "indexes_before": [
+      "order_items_order_idx",
+      "order_items_pkey"
+    ],
+    "none_covers_sku": true
+  },
+  "plan_evidence": {
+    "without_index": "Parallel Seq Scan on order_items, Filter (sku = 'SKU-1'), 2 workers launched, 700 actual rows and 279300 rows removed by filter per process (837900 across leader plus two workers)",
+    "with_index": "Index-only path; shared buffer hits fall from 10334 to 494",
+    "shared_hit_blocks_without_index": 10334,
+    "shared_hit_blocks_with_index": 494
+  },
+  "cycles": [
+    {
+      "cycle": 1,
+      "lookup_ms_no_index": 32.19,
+      "lookup_ms_with_index": 0.69,
+      "lookup_speedup_x": 46.7,
+      "checkout_p99_healthy_ms": 16.73,
+      "checkout_p99_degraded_ms": 574.61,
+      "checkout_p99_recovered_ms": 14.02,
+      "checkout_p50_healthy_ms": 4.24,
+      "checkout_p50_degraded_ms": 270.32,
+      "checkout_p50_recovered_ms": 5.5,
+      "degradation_x": 34.35,
+      "recovery_x": 40.99,
+      "throughput_healthy_per_s": 59.8,
+      "throughput_degraded_per_s": 21.3,
+      "throughput_recovered_per_s": 59.8,
+      "index_build_seconds": 1.93,
+      "errors": 0
+    },
+    {
+      "cycle": 2,
+      "lookup_ms_no_index": 49.12,
+      "lookup_ms_with_index": 0.72,
+      "lookup_speedup_x": 68.2,
+      "checkout_p99_healthy_ms": 18.2,
+      "checkout_p99_degraded_ms": 509.28,
+      "checkout_p99_recovered_ms": 12.52,
+      "checkout_p50_healthy_ms": 4.17,
+      "checkout_p50_degraded_ms": 262.29,
+      "checkout_p50_recovered_ms": 5.3,
+      "degradation_x": 27.98,
+      "recovery_x": 40.68,
+      "throughput_healthy_per_s": 59.8,
+      "throughput_degraded_per_s": 21.8,
+      "throughput_recovered_per_s": 59.8,
+      "index_build_seconds": 1.61,
+      "errors": 0
+    },
+    {
+      "cycle": 3,
+      "lookup_ms_no_index": 59.86,
+      "lookup_ms_with_index": 0.69,
+      "lookup_speedup_x": 86.8,
+      "checkout_p99_healthy_ms": 18.02,
+      "checkout_p99_degraded_ms": 552.67,
+      "checkout_p99_recovered_ms": 13.86,
+      "checkout_p50_healthy_ms": 4.34,
+      "checkout_p50_degraded_ms": 250.04,
+      "checkout_p50_recovered_ms": 6.21,
+      "degradation_x": 30.67,
+      "recovery_x": 39.88,
+      "throughput_healthy_per_s": 59.8,
+      "throughput_degraded_per_s": 22.4,
+      "throughput_recovered_per_s": 59.8,
+      "index_build_seconds": 1.14,
+      "errors": 0
+    }
+  ],
+  "worst_case_vs_floor": {
+    "MIN_CHECKOUT_DEGRADATION": {
+      "floor": 2.0,
+      "worst_measured": 27.98,
+      "margin_x": 14.0
+    },
+    "MIN_DEGRADED_P99_MS": {
+      "floor": 50.0,
+      "worst_measured": 509.28,
+      "margin_x": 10.2
+    },
+    "MIN_SPEEDUP": {
+      "floor": 2.0,
+      "worst_measured": 46.7,
+      "margin_x": 23.4
+    },
+    "MAX_SELECTIVITY": {
+      "ceiling": 0.01,
+      "measured": 0.002501,
+      "headroom_x": 4.0
+    }
+  },
+  "decision": "Floors are left at their current values. Every one is cleared by at least 14x on the worst cycle, so they are conservative rather than wrong, and raising them would make the gate brittle on a smaller cluster without improving the teaching.",
+  "caveats": [
+    "The shipped CheckoutWorkload connects with psycopg 3; the runner has only psycopg2, so this reproduces the same statement sequence and timing boundary on psycopg2. Absolute latency is transport-sensitive; the before/after ratio is not.",
+    "Latency was measured client-side around read plus optional stock check plus reservation update plus commit, which is the same value the shipped workload inserts into checkout_attempts. No checkout_attempts rows were written, so scenario state was not mutated.",
+    "Each cycle built and then dropped order_items_sku_idx; the table was left with its original two indexes.",
+    "Phases are 30 seconds each at 6 workers and a 60/s target, matching profile.worker_concurrency // 2 and profile.workload_rate // 2 for the workshop profile."
+  ]
+}

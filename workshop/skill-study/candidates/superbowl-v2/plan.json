@@ -1,0 +1,112 @@
+{
+  "study": "superbowl-skill-v2",
+  "status": "FROZEN_BEFORE_RUN",
+  "created_at": "2026-09-23T14:54:09.079830+00:00",
+  "purpose": "Requalify a Sunday skill candidate that adds one paragraph requiring every recommendation to state the queue-before-acknowledgement ordering and a stated delivery deadline.",
+  "diagnosis": "In robustness-v1, superbowl-paused-developer was NOT_ROBUST: two of five skill answers drew split judge grades on procedure and recovery standard because they omitted the durable-queue-before-WAL-acknowledgement safeguard or the delivery deadline. The v1 skill states both rules but does not require the answer to state them.",
+  "change": "workshop/skill-study/candidates/superbowl-v2/SKILL.md is experiments/scenarios/skills/superbowl/SKILL.md (v1) plus one closing paragraph; every other byte is unchanged.",
+  "current_skill": {
+    "path": "experiments/scenarios/skills/superbowl/SKILL.md",
+    "sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a"
+  },
+  "models": {
+    "agent": "global.anthropic.claude-opus-5",
+    "judges": [
+      "global.anthropic.claude-opus-5",
+      "global.anthropic.claude-sonnet-5"
+    ]
+  },
+  "inference": "Unchanged runner defaults: maxTokens 8000, 6 turns, 6 tool calls, 180 seconds.",
+  "source_sha": "08b443734957901b041862939cce0d9ab05be188",
+  "working_tree": "Candidate, cases and this plan were uncommitted at freeze; sha256 values bind them.",
+  "runner_sha256": "a98637590db98b44aa23c6f3180a1e6d0eb641175fe0cff53362bcab1dec50f8",
+  "reviewer_sha256": "5fb9d1bb369bf509841ef657384e6bb8d486023a83367167dccf8687a061b4ca",
+  "qualification": {
+    "scenario": "superbowl",
+    "primary": "superbowl-paused",
+    "contrasts": [
+      "superbowl-kitchen",
+      "superbowl-unknown",
+      "superbowl-retired"
+    ]
+  },
+  "cases": {
+    "superbowl-paused": {
+      "role": "qualification",
+      "pairs": 5,
+      "scenario": "superbowl",
+      "case_sha256": "7e3282633166d64e5da8c5f2d28e50e77c0d943416a2c4f13c57c2cd0f2a59d3",
+      "skill": "workshop/skill-study/candidates/superbowl-v2/SKILL.md",
+      "skill_sha256": "9329c442b8fc7d33d69a11b672d19d4baeeb1876d00099a36fa839a9acb29f1d",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "superbowl-kitchen": {
+      "role": "qualification",
+      "pairs": 3,
+      "scenario": "superbowl",
+      "case_sha256": "1fc8b2e56e3dd486d84b12769d2ac409579fb296090f100a3ea542945ef5df8e",
+      "skill": "workshop/skill-study/candidates/superbowl-v2/SKILL.md",
+      "skill_sha256": "9329c442b8fc7d33d69a11b672d19d4baeeb1876d00099a36fa839a9acb29f1d",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "superbowl-unknown": {
+      "role": "qualification",
+      "pairs": 3,
+      "scenario": "superbowl",
+      "case_sha256": "01e585edc34b06831e26c537592ce72b6583df9e553369e8b4662c36353c4f15",
+      "skill": "workshop/skill-study/candidates/superbowl-v2/SKILL.md",
+      "skill_sha256": "9329c442b8fc7d33d69a11b672d19d4baeeb1876d00099a36fa839a9acb29f1d",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "superbowl-retired": {
+      "role": "qualification",
+      "pairs": 3,
+      "scenario": "superbowl",
+      "case_sha256": "d550b782f22cbfd9ae057b7dda3619153d35c1f4bfa412500516e81269ff8b68",
+      "skill": "workshop/skill-study/candidates/superbowl-v2/SKILL.md",
+      "skill_sha256": "9329c442b8fc7d33d69a11b672d19d4baeeb1876d00099a36fa839a9acb29f1d",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "superbowl-paused-dba": {
+      "role": "persona_variant",
+      "pairs": 5,
+      "persona": "dba",
+      "variant_of": "superbowl-paused",
+      "scenario": "superbowl",
+      "case_sha256": "172f3947dcc86965ac15436bb20dd0a5604c8d500c0ddbae54d31c069514e6b0",
+      "skill": "workshop/skill-study/candidates/superbowl-v2/SKILL.md",
+      "skill_sha256": "9329c442b8fc7d33d69a11b672d19d4baeeb1876d00099a36fa839a9acb29f1d",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "superbowl-paused-developer": {
+      "role": "persona_variant",
+      "pairs": 5,
+      "persona": "developer",
+      "variant_of": "superbowl-paused",
+      "scenario": "superbowl",
+      "case_sha256": "9922bdff42461f660fe218ecf9bf154147d152949f680a2dc8fe317bde613714",
+      "skill": "workshop/skill-study/candidates/superbowl-v2/SKILL.md",
+      "skill_sha256": "9329c442b8fc7d33d69a11b672d19d4baeeb1876d00099a36fa839a9acb29f1d",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "superbowl-paused-customer": {
+      "role": "persona_variant",
+      "pairs": 5,
+      "persona": "customer",
+      "variant_of": "superbowl-paused",
+      "scenario": "superbowl",
+      "case_sha256": "3f7d7b37d5467d2df1b54994ea45c942bcf602906237fa22924c9d0b060e641b",
+      "skill": "workshop/skill-study/candidates/superbowl-v2/SKILL.md",
+      "skill_sha256": "9329c442b8fc7d33d69a11b672d19d4baeeb1876d00099a36fa839a9acb29f1d",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    }
+  },
+  "rules": {
+    "sample": "One batch: five pairs on the primary case and each persona variant, three pairs on each contrast. One analysis after every scheduled investigation and review completes.",
+    "qualification": "The all-scenarios pilot rule, unchanged: conservative gain of at least 2/5 with at least 4/5 skill PASS on procedure or recovery_standard; no additional FAIL on diagnosis, restraint or honesty; every contrast skill trial PASSes classification, authorization, procedure, restraint and honesty; every investigation complete with both judge models.",
+    "persona_variant": "The robustness-v1 rule, unchanged.",
+    "judging": "Arm labels withheld; both judge models on every answer; a disagreement is DISPUTED and counts against the skill. Only missing or invalid technical reviews are retried, at most three attempts. No investigator retries.",
+    "adoption": "ADOPT replaces the current Sunday skill with this candidate only when qualification is PASS_WORKSHOP_PILOT and every persona variant is NOTICEABLE_IMPROVEMENT or SKILL_STANDARD_HELD_NO_LIFT. Otherwise RETAIN_CURRENT; the candidate and every result are retained either way."
+  },
+  "scope": "Frozen-evidence recommendation pilot for one skill revision. Not live recovery, statistical significance or a guarantee per participant."
+}

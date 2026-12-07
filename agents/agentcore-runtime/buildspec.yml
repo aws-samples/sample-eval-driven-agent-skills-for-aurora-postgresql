@@ -1,0 +1,29 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - ': "${IMAGE_TAG:?Set a source-hash image tag}"'
+      # The dev GitHub source must resolve to the requested commit, never a moving branch.
+      # S3 callers retain their archive flow and do not set EXPECTED_SOURCE_REVISION.
+      - 'if [ -n "${EXPECTED_SOURCE_REVISION:-}" ]; then test "$CODEBUILD_RESOLVED_SOURCE_VERSION" = "$EXPECTED_SOURCE_REVISION"; fi'
+      - 'aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$ECR_REPO_URI"'
+  build:
+    commands:
+      - 'docker build --platform linux/arm64 -f agents/agentcore-runtime/Dockerfile -t "$ECR_REPO_URI:$IMAGE_TAG" .'
+      - 'test "$(docker inspect "$ECR_REPO_URI:$IMAGE_TAG" --format "{{.Architecture}}")" = arm64'
+      # Without AGENTEATS_GATEWAY_URL the adapter must exit; 124 means it kept running.
+      - 'status=0; timeout 60 docker run --rm "$ECR_REPO_URI:$IMAGE_TAG" || status=$?; test "$status" -ne 0 && test "$status" -ne 124'
+      - 'docker run -d --name agenteats-runtime-check -e AGENTEATS_GATEWAY_URL=https://smoke-test.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp -p 127.0.0.1:8080:8080 "$ECR_REPO_URI:$IMAGE_TAG"'
+      - 'for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/ping && break; sleep 1; done'
+      - 'curl --fail --silent http://127.0.0.1:8080/ping || { docker logs agenteats-runtime-check; exit 1; }'
+      - >-
+        test "$(curl --silent --output /tmp/unauthorized.json --write-out '%{http_code}'
+        -H 'Content-Type: application/json' -d '{"scenario":"friday","arm":"baseline"}'
+        http://127.0.0.1:8080/invocations)" = 401
+      - 'docker stop agenteats-runtime-check'
+  post_build:
+    commands:
+      - 'test "$CODEBUILD_BUILD_SUCCEEDING" = 1'
+      - 'docker tag "$ECR_REPO_URI:$IMAGE_TAG" "$ECR_REPO_URI:latest"'
+      - 'docker push "$ECR_REPO_URI:$IMAGE_TAG"'
+      - 'docker push "$ECR_REPO_URI:latest"'

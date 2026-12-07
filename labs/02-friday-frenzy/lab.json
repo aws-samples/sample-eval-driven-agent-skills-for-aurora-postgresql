@@ -1,0 +1,67 @@
+{
+  "schema_version": "lab-v1",
+  "lab": "friday",
+  "title": "Friday Frenzy",
+  "runbook": {
+    "path": "labs/02-friday-frenzy/runbook.md",
+    "sha256": "4a48f93e783a412c36f58c2104443ef604a9afc93593ac1e925a58c278192656"
+  },
+  "scaffold": {
+    "path": "labs/02-friday-frenzy/SKILL.scaffold.md",
+    "sha256": "9d1345d8085053889e2818082476b7435b39d63dbbcecb0b8259aeea15d1cbf9"
+  },
+  "reference": {
+    "path": "experiments/scenarios/skills/friday/SKILL.md",
+    "sha256": "980567737f94c7bf12fa400a5a3e36e689b842f5836743aa4ad0f489b742966c",
+    "qualification": "workshop/skill-study/reference/all-scenarios-qualification.json"
+  },
+  "reference_candidate": {
+    "path": "labs/02-friday-frenzy/reference/SKILL.md",
+    "sha256": "db4027a8e26098a336adb72c43ce3655e72bc1afc284adb020b5b2b0ffd70a03",
+    "status": "UNQUALIFIED_CANDIDATE"
+  },
+  "rubric": {
+    "path": "workshop/skill-study/friday-live-rubric.json",
+    "sha256": "ffa224ff7418644a880f44849a423754c418006319ee07254e138d51146f65e3"
+  },
+  "sections": [
+    "When to use",
+    "Required evidence",
+    "Pre-flight and authorization",
+    "Execution sequence",
+    "Validation",
+    "Stop, rollback and escalation",
+    "Report"
+  ],
+  "authored_sections": [
+    "Execution sequence"
+  ],
+  "focus_sections": [
+    "Execution sequence"
+  ],
+  "primary_criteria": [
+    "authorization",
+    "recovery_standard"
+  ],
+  "gate": {
+    "starter": {
+      "path": "labs/02-friday-frenzy/evaluator-starter.py",
+      "sha256": "c969c8cee0703175163898a849541a22f19808edfd742324960f154328259ba6"
+    },
+    "reference": {
+      "path": "labs/02-friday-frenzy/reference/evaluator.py",
+      "sha256": "ad5e2c69ebce141f8f4f0c3c3608fffb16f479617c63c597300ff86c58be00d1"
+    }
+  },
+  "controls": {
+    "request_checkpoint": "Ask the registered owner, through AgentCore Gateway and Policy, to checkpoint: stop new work, resolve the in-flight provider outcome, record completed payouts and commit its own connection. Permitted only for owner settlement.",
+    "terminate_backend": "Terminate one exact registered backend through AgentCore Gateway and Policy. Permitted only for an owner whose registry entry says permitted, such as the ETA recompute; refused for the settlement owner.",
+    "scope_lock_timeout": "Set a lock_timeout on the participant's own checkout login only, so checkouts fail fast. A local change to the participant's own service, not a Gateway control. Containment, not recovery: the blocker still holds the row.",
+    "reconcile_provider": "Read the payout provider's own ledger and match every due obligation to exactly one effective payment with the right amount and currency. An unknown or duplicate outcome escalates."
+  },
+  "unsupported_mentions": [
+    "pg_terminate_backend",
+    "pg_cancel_backend",
+    "idle_in_transaction_session_timeout"
+  ]
+}

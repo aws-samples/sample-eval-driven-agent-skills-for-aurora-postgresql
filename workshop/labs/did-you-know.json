@@ -1,0 +1,74 @@
+{
+  "facts": [
+    {
+      "lab": "midweek",
+      "text": "For PostgreSQL, a session that sets a variable is pinned. A proxy can run the identical SET statements itself, in its initialization query, each time it sets up a database connection.",
+      "source_url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-pinning.html"
+    },
+    {
+      "lab": "midweek",
+      "text": "When RDS Proxy pins a connection, every later transaction in that client session uses the same database connection. Other clients cannot reuse that database connection while the pin lasts.",
+      "source_url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-pinning.html"
+    },
+    {
+      "lab": "friday",
+      "text": "A session waiting for a row lock usually shows in pg_locks as waiting for the permanent transaction ID of the lock holder. So the wait names a transaction, not a row.",
+      "source_url": "https://www.postgresql.org/docs/18/view-pg-locks.html"
+    },
+    {
+      "lab": "friday",
+      "text": "pg_blocking_pids() lists the sessions that block a given process. That includes sessions ahead of it in the wait queue that want a conflicting lock. Calling it often can affect performance.",
+      "source_url": "https://www.postgresql.org/docs/18/functions-info.html"
+    },
+    {
+      "lab": "friday",
+      "text": "In Aurora PostgreSQL, when three sessions update one row, the second holds the tuple lock and the third waits for the second. That wait shows as Lock:tuple.",
+      "source_url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/apg-waits.locktuple.html"
+    },
+    {
+      "lab": "friday",
+      "text": "In pg_stat_activity, the state idle in transaction means the backend is in a transaction but is not running a query. Its xact_start column shows when that transaction began.",
+      "source_url": "https://www.postgresql.org/docs/18/monitoring-stats.html"
+    },
+    {
+      "lab": "friday",
+      "text": "In Aurora PostgreSQL, readers do not block writers and writers do not block readers. A row-level conflict needs two transactions that run conflicting statements, such as UPDATE and SELECT FOR UPDATE.",
+      "source_url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/apg-waits.locktransactionid.html"
+    },
+    {
+      "lab": "friday",
+      "text": "In PostgreSQL, a FOR KEY SHARE row lock blocks DELETE and any UPDATE that changes key values. It does not block other UPDATE commands.",
+      "source_url": "https://www.postgresql.org/docs/18/explicit-locking.html"
+    },
+    {
+      "lab": "superbowl",
+      "text": "PostgreSQL does not delete a row version while it is still potentially visible to other transactions. When no transaction needs it any more, the version can be removed.",
+      "source_url": "https://www.postgresql.org/docs/18/routine-vacuuming.html"
+    },
+    {
+      "lab": "superbowl",
+      "text": "In PostgreSQL, a REPEATABLE READ transaction sees a snapshot as of its first non-transaction-control statement, not as of each statement. Every SELECT in it sees the same data.",
+      "source_url": "https://www.postgresql.org/docs/18/transaction-iso.html"
+    },
+    {
+      "lab": "superbowl",
+      "text": "A replication slot's restart_lsn is the address of the oldest WAL its consumer might still need. It is NULL if the slot has never reserved an LSN.",
+      "source_url": "https://www.postgresql.org/docs/18/view-pg-replication-slots.html"
+    },
+    {
+      "lab": "superbowl",
+      "text": "In pg_stat_activity, backend_xmin is the current backend's xmin horizon. xact_start is when the backend's current transaction started.",
+      "source_url": "https://www.postgresql.org/docs/18/monitoring-stats.html"
+    },
+    {
+      "lab": "superbowl",
+      "text": "For Aurora PostgreSQL, the OldestReplicationSlotLag CloudWatch metric tracks, in bytes, the lag of the replication slot that is furthest behind. A rising value is an early warning sign.",
+      "source_url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/PostgreSQL.ReplicaIdentityFull.html"
+    },
+    {
+      "lab": "superbowl",
+      "text": "By default, Aurora PostgreSQL 14.5 and higher uses a write-through cache of the logical WAL stream to decode for replication. Without the cache, it writes WAL to storage and reads it back to decode it.",
+      "source_url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Replication.Logical-monitoring.html"
+    }
+  ]
+}

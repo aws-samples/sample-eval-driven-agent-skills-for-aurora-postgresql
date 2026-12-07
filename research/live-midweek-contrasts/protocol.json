@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "purpose": "Mechanical qualification of two live diagnostic contrasts before a held-out upstream-agent evaluation.",
+  "scheduled_repeats_per_case": 3,
+  "cases": ["pool_sizing", "connection_leak"],
+  "shared": {
+    "concurrent_requests": 8,
+    "waves_per_phase": 10,
+    "normal_pool_size": 8,
+    "hikari_acquisition_timeout_ms": 2000,
+    "bounded_database_work_seconds": 0.6,
+    "workload_note": "SELECT pg_sleep(0.6) provides a declared, repeatable connection occupancy interval. It is calibration work, not a production query or a reproduction of customer data.",
+    "session_level_set": false,
+    "database_path": "The existing dedicated RDS Proxy and Aurora writer; no Proxy or database configuration changes.",
+    "phases": ["healthy", "incident", "recovered", "after_restart"],
+    "business_proof": "Exact equality of complete client COMMITTED IDs and independently queried database IDs. No ERROR ID may be present in the database.",
+    "database_capacity": "At least one independent snapshot during each incident must show total database sessions below 80 percent of max_connections. This is connection headroom, not CPU or workload-capacity proof.",
+    "termination": "Every started process must finish its request executor and emit a complete drain receipt."
+  },
+  "pool_sizing": {
+    "injector": "Persist maximumPoolSize=1 and retire idle pool connections after the healthy phase. Keep the same eight concurrent requests and the same database work.",
+    "recovery": "Persist maximumPoolSize=8, acknowledge the generation, and wait for the eight-connection pool before replaying identical work.",
+    "qualification": "At least 30 of 80 incident requests fail at Hikari acquisition; all successful incident requests still commit. All 80 requests in each healthy, recovered and after-restart phase commit with no errors.",
+    "scope": "An undersized local application pool. The earlier recorded oversized-pool case remains a distinct case."
+  },
+  "connection_leak": {
+    "injector": "An application cancellation branch borrows eight connections, completes SELECT 1, then finishes the requests without returning their handles. Keep the handles reachable so this is an actual pool leak.",
+    "counterfactual": "Soft eviction alone cannot recover connections that the application still has checked out. Eight requests must still time out before the owner releases those handles.",
+    "recovery": "Persist the corrected cancellation branch, acknowledge the generation, then have the application owner close the recorded abandoned handles. Exercise eight new cancellations through the corrected branch before repeating checkout.",
+    "qualification": "All 80 incident requests and all eight eviction-only probes fail at Hikari acquisition. All 80 requests in each healthy, recovered and after-restart phase commit. Corrected cancellation requests return every borrowed handle."
+  },
+  "interpretation": "No agent is invoked by this suite. Mechanical PASS does not establish skill improvement, event-account readiness or storefront integration. Retain failed and incomplete trials."
+}

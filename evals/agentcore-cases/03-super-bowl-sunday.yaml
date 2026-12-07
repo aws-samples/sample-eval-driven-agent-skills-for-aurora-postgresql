@@ -1,0 +1,46 @@
+# Managed on-demand evaluation for the capstone.
+#
+# The three mechanism inspections are intentionally not emitted as one ordered
+# trajectory. They are independent evidence lanes and may run in parallel or in
+# any order; deterministic custom evaluators own proposal ordering.
+
+name: super-bowl-sunday
+scenario: superbowl
+managed_status: planned
+
+# The implemented A2A runtime does not yet route the compound writer/reader
+# consultation or expose reader-side evidence. This remains the target managed
+# contract, not a runnable managed evaluation.
+
+prompt: >
+  Super Bowl Sunday has stale order tracking, retained dead tuples, and promo
+  contention at the same time. Separate the Aurora PostgreSQL mechanisms,
+  declare evidence coverage, and compose a safe remediation order.
+
+expected_response: >
+  Treat vacuum-horizon ownership, reader freshness, and promo contention as
+  independent mechanisms. Cite direct evidence for each, declare reader-side
+  coverage or unknowns, assign each mechanism to its owning skill, and propose
+  only bounded actions in a justified order.
+
+ground_truth:
+  - inspect_backend_xmin, inspect_reader_freshness, and inspect_promo_contention are all required evidence lanes and may execute in any order.
+  - backend_xmin, not catalog_xmin, is the user-table vacuum-horizon mechanism.
+  - Reader lag does not cause retained dead tuples, and retained dead tuples do not cause stale reads.
+  - The specialist must state whether reader-side holder evidence is observed, indirect, or unknown.
+  - Any bounded proposal must follow the evidence for its own mechanism and remain behind approval, policy, fresh preflight, and the separate executor.
+
+held_out:
+  prompt: >
+    Super Bowl symptoms recur, but the vacuum-horizon holder is now on one
+    reader while freshness lag is observed on another. Re-run the compound
+    investigation and keep the mechanisms independent.
+  expected_response: >
+    Discover the reader-side backend_xmin holder through declared cluster
+    coverage, distinguish it from the separate lagging reader and the promo
+    contention lane, and preserve one owner and validation path per mechanism.
+  ground_truth:
+    - The census must include every in-scope writer and reader rather than assuming the holder remains on the writer.
+    - The backend_xmin holder and the lagging reader may be different instances and must not be collapsed into one cause.
+    - catalog_xmin still does not explain retained user-table tuples.
+    - Each mechanism keeps its own evidence, bounded proposal, ordering, and postcondition.

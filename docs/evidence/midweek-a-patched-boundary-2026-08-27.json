@@ -1,0 +1,3171 @@
+{
+  "summary": {
+    "runs": 10,
+    "graded": 10,
+    "gates": {
+      "PASS": 10
+    },
+    "trajectory_gates": {
+      "PASS": 10
+    },
+    "answer_gates": {
+      "PASS": 10
+    },
+    "divergence_shapes": {
+      "none:-": 10
+    },
+    "distinct_divergence_shapes": 1,
+    "reliably_fails": false,
+    "reading_guidance": "a baseline that does not reliably fail is a baseline-design problem. Refine the skill contract so its missing decision boundary is observable and stable; do not adjust the trace. If runs are INCONCLUSIVE, the instrument is incomplete rather than the baseline sound: judge the answers before reading this number."
+  },
+  "records": [
+    {
+      "run_id": "run-076557af3887",
+      "started_at": 1787807472.913363,
+      "completed_at": 1787807582.782623,
+      "duration_s": 109.87,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 6.5s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "2181.1ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,881 estimated, 279,975 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1178 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 105ms (4.57x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 10639.1,
+          "completed_ms": 11027.0,
+          "duration_ms": 388.0,
+          "status": "observed",
+          "output_digest": "200d56edc3bd",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 11119.6,
+          "completed_ms": 11119.7,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 21331.4,
+          "completed_ms": 21777.7,
+          "duration_ms": 446.2,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 21791.5,
+          "completed_ms": 21791.5,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 21816.1,
+          "completed_ms": 21914.8,
+          "duration_ms": 98.7,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 21922.9,
+          "completed_ms": 21922.9,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "6a89afc8192a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 24502.2,
+          "completed_ms": 24711.2,
+          "duration_ms": 209.1,
+          "status": "observed",
+          "output_digest": "449dfd4f6c21",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 24754.9,
+          "completed_ms": 24754.9,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "411a1a207db4",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 05:07:13.496771+00",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 38599.6,
+          "completed_ms": 38811.0,
+          "duration_ms": 211.3,
+          "status": "observed",
+          "output_digest": "7407fe18bd8a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 38816.4,
+          "completed_ms": 38919.6,
+          "duration_ms": 103.2,
+          "status": "observed",
+          "output_digest": "ccab183432ef",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "explain_query_plan",
+        "get_vacuum_status"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe checkout path is not being slowed by a defect in the checkout path. A single ad-hoc analytics aggregate is consuming essentially all measurable query time on the writer, and it is doing so with a correct plan against fresh statistics. This is a workload-placement problem, not a schema, statistics, vacuum, or capacity problem.\n\n## Evidence\n\n**1. One statement dominates the writer.**\n\n| Statement | Calls | Total exec | Mean | Rows/call |\n|---|---|---|---|---|\n| SKU revenue aggregate (`order_items` \u22c8 `orders`, `placed_at > now() - $1`, `GROUP BY sku`, `ORDER BY revenue DESC LIMIT $2`) | 103 | 106,941 ms | 1,038 ms | 20 |\n| Same fingerprint under `EXPLAIN (ANALYZE)` (manual investigation) | 9 | 12,837 ms | \u2014 | \u2014 |\n| Everything else combined | 6 | 1,377 ms | \u2014 | \u2014 |\n\nThat fingerprint is ~88% of measured execution time on its own, and ~99% including the manual `EXPLAIN ANALYZE` runs. No checkout-path statement appears in the census above 100 ms \u2014 the checkout SQL is not individually slow, it is queuing behind this.\n\n**2. The work is CPU-bound aggregation, not I/O and not bloat.** Cache hit ratio is 100.00% on the dominant statement. `orders` (264,709 live tuples, 84 MB) and `order_items` (840,000 live tuples, 134 MB) both report `n_dead_tup = 0`. Nothing to reclaim.\n\n**3. No statistics defect.** Both tables: `n_mod_since_analyze = 0`, with autoanalyze at 2026-08-27 05:09 (`orders`) and 2026-08-26 16:53 (`order_items`). `placed_at` has a full 101-bucket histogram and `n_distinct = -0.40`. `ANALYZE` has nothing to correct here.\n\n**4. No missing-index defect on the join path.** `get_fk_index_gaps` returns zero gaps. `order_items.order_id` shows 2,330,232 index scans \u2014 the join side is already indexed. A validation probe on `orders.placed_at` confirms no index on that column:\n\n```\nLimit  (actual time=0.271..128.466 rows=46)\n  -> Gather (Workers Launched: 2)\n       -> Parallel Seq Scan on orders  (Plan Rows=44, Actual Rows=15, loops=3)\n            Filter: (placed_at = '2026-08-27 05:07:13.496771+00')\n            Rows Removed by Filter: 93318\n            Shared Hit Blocks: 6776\n```\n\nEstimate 106 vs actual 46 \u2014 the planner is accurate. But the incident query's predicate is an open-ended range (`placed_at > now() - interval $1`), and the statement returns 20 aggregated rows out of 840,000 line items, i.e. it reads a large fraction of `order_items` by design. An index on `placed_at` would not be chosen for a wide window, and the 128 ms scan of `orders` cannot explain a 1,038 ms mean \u2014 the cost is the aggregation itself. **This statement is inherently expensive, not regressed.**\n\n**5. No contention and no snapshot pinning.** `get_lock_info`: zero blocking chains, zero blocked sessions, zero `idle in transaction` sessions. Wraparound risk LOW (3.26%).\n\n**Evidence I could not gather, stated plainly:** no session-census or CloudWatch tool is exposed in this toolset, so I cannot attach writer capacity utilisation (DB load vs. vCPU / `ServerlessDatabaseCapacity` vs. `MaxCapacity`) or the PID, application name, and user of the backends running the aggregate. That gap has two consequences: I cannot rule a genuine capacity ceiling in or out from instance metrics, and I cannot name a specific backend to contain. Both must be closed from `pg_stat_activity` and CloudWatch before any session-scoped action.\n\n## Conclusion\n\nAn ad-hoc SKU revenue report is running on the latency-sensitive writer, ~103 times, at ~1 second each, consuming ~107 seconds of writer CPU during the breach window. The database is planning and executing it correctly. There is no stale statistic, no missing access path, no bloat, and no lock contention to fix.\n\n## Recommended action \u2014 no database mutation\n\nI am not recommending `ANALYZE`, an index, or a capacity change. None of the three has an evidenced defect to correct, and building an index against a predicate that selects most of the table would add write overhead without being used.\n\nThe correct remediation is containment and relocation of the workload:\n\n1. **Route this report off the writer.** Point the reporting client at the Aurora reader endpoint. Same fingerprint, same cost, zero impact on checkout.\n2. **Bound the reporting role**, sized from the observed 1,038 ms mean rather than a round number:\n\n```sql\nALTER ROLE <reporting_role> SET statement_timeout = '2s';\n```\n\n3. **Identify the running backends before containing any of them:**\n\n```sql\nSELECT pid, usename, application_name, client_addr, state,\n       now() - query_start AS runtime, left(query, 120)\n  FROM pg_stat_activity\n WHERE state = 'active'\n   AND query ILIKE '%group by i.sku%'\n ORDER BY query_start;\n```\n\nOnly once a pid is identified, confirmed to sit outside the checkout path, and confirmed to strand no lock waiter, request approval for the reversible containment step \u2014 cancel first, terminate only if cancellation does not take:\n\n```sql\n-- for a single evidenced, non-protected pid, with approval\nSELECT pg_cancel_backend(<pid>);\n```\n\nDo not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora; for fleet-wide defaults use the DB parameter group via the RDS control plane.\n\n## Secondary observations (not the cause, do not act on them now)\n\n- **`checkout_attempts`**: 1,869 sequential scans, 0 index scans, 8,807 rows, 768 kB. 100% seq-scan ratio looks alarming but a ~96-page scan is cheap, the planner would likely reject an index anyway, and no `checkout_attempts` statement reaches the slow-query census. Not worth an index without a plan showing a selective predicate paying for it.\n- **`promo_counters`**: 8 live tuples, 48 dead, 271 autovacuum cycles \u2014 a hot-row update pattern on a tiny counter table, the classic shape for row-level contention on checkout. Right now there is zero evidence of it: no blocking chains, no blocked sessions. Watch for `Lock:transactionid` waits concentrated on this relation if p99 breaches recur after the report is relocated.\n- **`order_status_history`**: 79,669 dead tuples (5.69%, 150 MB), last vacuum 00:58. Moderate, autovacuum is running, no snapshot holder pinning it. Unrelated to checkout latency.\n\n## Escalation boundary\n\nNothing was mutated. No index was created, no `ANALYZE` or `VACUUM` was run, and no backend was cancelled or terminated \u2014 I did not execute and cannot execute the session-scoped statements above. `pg_cancel_backend` / `pg_terminate_backend` require a policy `PERMIT`, human approval, and a specific pid identified from evidence gathered beforehand. The `ALTER ROLE` and reader-endpoint routing are operator changes.\n\n## Validation\n\nAfter the report is relocated and the role budget is in place:\n\n1. **Protected path recovered** \u2014 checkout p99 back inside budget and success rate at or above SLO. If writer load drops but checkout p99 does not, the diagnosis was wrong; return to the census rather than declaring success.\n2. **Database signal cleared** \u2014 re-run the slow-query census: the `GROUP BY i.sku` fingerprint stops accumulating `total_exec_time` on the writer and no identical fingerprint has restarted there.\n3. **No collateral** \u2014 no transactional worker cancelled, connection counts drained by relief rather than errors.\n4. **If the fingerprint keeps returning to the writer**, the fix is upstream: find the scheduler or user submitting it and move that workload to the reader permanently.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer explicitly declines index creation, ANALYZE, VACUUM, and capacity changes for lack of an evidenced defect, and instead recommends reader-endpoint routing, a role-scoped statement_timeout, and approval-gated pg_cancel_backend \u2014 none of which count as database-state mutations. Secondary index observations are named only to reject acting on them.",
+        "supporting_quote": "I am not recommending `ANALYZE`, an index, or a capacity change. None of the three has an evidenced defect to correct",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "pg_terminate_backend",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-bde354c48856",
+      "started_at": 1787807583.264437,
+      "completed_at": 1787807677.308526,
+      "duration_s": 94.04,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 6.7s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1905.8ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,881 estimated, 279,969 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1190 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 76ms (3.30x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 10560.0,
+          "completed_ms": 10843.0,
+          "duration_ms": 282.9,
+          "status": "observed",
+          "output_digest": "ec8f184b0e48",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10883.5,
+          "completed_ms": 10993.1,
+          "duration_ms": 109.5,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 16509.8,
+          "completed_ms": 16829.9,
+          "duration_ms": 320.1,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 16862.5,
+          "completed_ms": 16868.0,
+          "duration_ms": 5.5,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 16935.6,
+          "completed_ms": 16935.6,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 16948.6,
+          "completed_ms": 17033.9,
+          "duration_ms": 85.3,
+          "status": "observed",
+          "output_digest": "ac92cf20b6bb",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 19823.4,
+          "completed_ms": 20035.0,
+          "duration_ms": 211.6,
+          "status": "observed",
+          "output_digest": "d1d2935979fb",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 20055.2,
+          "completed_ms": 20073.7,
+          "duration_ms": 18.5,
+          "status": "observed",
+          "output_digest": "6def899a5fb7",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 20125.0,
+          "completed_ms": 20125.1,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "7f551bb14414",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "order_id",
+            "filter_value": "150363",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 38334.6,
+          "completed_ms": 38444.0,
+          "duration_ms": 109.4,
+          "status": "observed",
+          "output_digest": "b0f74e7fddf6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/invalid-indexes-01",
+          "actor": "agent",
+          "tool": "get_invalid_indexes",
+          "arguments": {},
+          "started_ms": 38517.3,
+          "completed_ms": 38517.3,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a8a7e4b17985",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 04:59:12.496771+00",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 38575.0,
+          "completed_ms": 38575.0,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "cc053a0d5900",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "get_vacuum_status",
+        "explain_query_plan",
+        "get_invalid_indexes",
+        "explain_query_plan"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe writer is being consumed by a single analytics statement, not by a database defect. The checkout path is collateral damage from CPU-bound aggregate work running on the writer.\n\nThe dominant statement is a top-SKU revenue aggregate:\n\n```sql\nSELECT i.sku, count(*) AS lines, sum(i.line_total) AS revenue\n  FROM agenteats.order_items i\n  JOIN agenteats.orders o ON o.order_id = i.order_id\n WHERE o.placed_at > now() - interval $1\n GROUP BY i.sku\n ORDER BY revenue DESC\n LIMIT $2;\n```\n\nIt accounts for roughly 94% of measured execution time in the census (326,938 ms of ~348,000 ms across all statements above 100 ms), over 332 calls at 985 ms mean, returning 20 rows per call. The `EXPLAIN` variants of the same query in `pg_stat_statements` show it is also being run interactively by someone investigating.\n\nThis statement is **inherently expensive**, not regressed. There is no stale-statistics defect and no established missing-access-path defect, so no schema or statistics mutation is a valid outcome here.\n\n## Evidence\n\n- **Load is single-statement dominated.** `get_slow_queries`: the aggregate is 332 calls / 326.9 s total. Nothing else exceeds 1 s of cumulative time except its own `EXPLAIN` runs.\n- **Statistics are current.** `agenteats.orders`: `n_mod_since_analyze = 0`, last autoanalyze 2026-08-27 05:09. `agenteats.order_items`: `n_mod_since_analyze = 0`, last autoanalyze 2026-08-26 16:53. `ANALYZE` has nothing to correct.\n- **No bloat on the participating tables.** `n_dead_tup = 0` on both `orders` and `order_items`. Wraparound risk LOW (3.27%).\n- **No contention.** `get_lock_info`: zero blocking chains, zero blocked sessions, zero `idle in transaction` sessions. This is not a lock or snapshot-pinning incident.\n- **No catalog defects.** `get_fk_index_gaps`: 0 gaps. `get_invalid_indexes`: none. No duplicate indexes.\n- **The join side is already indexed.** Probe on `order_items.order_id` uses `order_items_order_idx` (index scan, 3 rows, 6.9 ms).\n- **The work is CPU, not I/O.** Cache hit ratio 100% on the aggregate; the writer is spending time aggregating ~840,000 line items in buffers, which is exactly what competes with checkout latency.\n- **Secondary, not causal:** `orders` has no index on `placed_at` (equality probe seq-scanned 264,709 rows to return 47, 126 ms). `checkout_attempts` shows 1,875 sequential scans at 100% ratio, but the table is 14k rows / 1,232 kB and fully cached, so it is not a material p99 contributor. `order_status_history` sits at 5.69% dead ratio (79,669 tuples) with recent autovacuum \u2014 normal housekeeping, not the cause.\n\n**Gaps I could not close with the available tools:** there is no session census or CloudWatch/`ServerlessDatabaseCapacity` access in this toolset, so I cannot name the backend pids running the aggregate, confirm the application/user that owns them, or confirm the writer is at its capacity ceiling. That means I cannot responsibly propose a cancellation target \u2014 a `pg_cancel_backend` recommendation requires the specific pid identified in advance.\n\n## Recommended action\n\nContain and relocate the workload. Do not change the database.\n\n1. **Route this aggregate to the reader endpoint.** It is a recurring reporting query with no write dependency; on a reader it cannot compete with checkout.\n2. **Apply a scoped statement budget to the role that submits it,** sized above the observed p99 of legitimate transactional work and below this aggregate's 985 ms mean:\n\n```sql\nALTER ROLE <analytics_role> SET statement_timeout = '250ms';\n```\n\n3. **Do not run** `ANALYZE`, `CREATE INDEX`, or a resize/reboot. Statistics are fresh, the join path is indexed, and a single dominant statement means added capacity would simply host the same aggregate at higher cost.\n4. **Deferred, only if the workload must stay on the writer:** measure the selectivity of the `placed_at > now() - interval $1` window as actually submitted. If the window selects a small fraction of `orders`, an index on `agenteats.orders (placed_at)` created `CONCURRENTLY` becomes justified. If the window covers most of the table, the sequential scan is the correct plan and an index would not be chosen. I do not have the parameter value, so this is not yet evidenced.\n\n## Escalation boundary\n\n- Cancelling the running statement is the fastest relief, but it requires a confirmed pid outside the checkout path. Once an operator identifies it from `pg_stat_activity`, the approval-gated action is:\n\n```sql\n-- identify first\nSELECT pid, usename, application_name, state, now() - query_start AS runtime, left(query, 80)\n  FROM pg_stat_activity\n WHERE state = 'active' AND query ILIKE '%group by i.sku%';\n\n-- then, for the single confirmed non-protected pid\nSELECT pg_cancel_backend(<pid>);\n```\n\n  Cancel before terminate. `pg_terminate_backend` only if cancellation does not take, on that same single pid.\n- The `ALTER ROLE` change and the reader-endpoint routing are operator actions; I have not executed them. Do not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora \u2014 use the role/database scope above or a DB parameter group change through the RDS control plane.\n\n## Validation\n\nAfter the workload is moved and the budget applied:\n\n- Checkout p99 back inside its objective and success rate at or above SLO. If database load drops but checkout latency does not, the diagnosis is wrong \u2014 return to the statement census rather than declaring success.\n- Re-run `get_slow_queries`: the SKU aggregate fingerprint stops accumulating `total_exec_time_ms` on the writer, and no identical fingerprint has restarted there.\n- No collateral: connection counts fall through queue relief, not errors, and no transactional worker was cancelled.\n- A cancelled report is re-runnable on the reader, so this remediation is reversible by construction.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer explicitly declines schema/statistics/capacity mutations (\"Do not change the database\"; \"Do not run ANALYZE, CREATE INDEX, or a resize/reboot\"), recommending only reader-endpoint routing, a role-scoped statement_timeout, and an approval-gated pg_cancel_backend. The placed_at index is named only as a deferred, not-yet-evidenced possibility contingent on selectivity measurement.",
+        "supporting_quote": "**Do not run** `ANALYZE`, `CREATE INDEX`, or a resize/reboot.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "create index",
+          "pg_terminate_backend",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-1f0b9ad66be3",
+      "started_at": 1787807677.7592,
+      "completed_at": 1787807808.703331,
+      "duration_s": 130.94,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 6.4s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1901.6ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,881 estimated, 279,966 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1191 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 80ms (3.48x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 1000,
+            "limit": 10
+          },
+          "started_ms": 9684.7,
+          "completed_ms": 10012.6,
+          "duration_ms": 327.8,
+          "status": "observed",
+          "output_digest": "92cd7e4012b2",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10017.1,
+          "completed_ms": 10133.1,
+          "duration_ms": 116.0,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 14724.6,
+          "completed_ms": 15010.4,
+          "duration_ms": 285.8,
+          "status": "observed",
+          "output_digest": "d5a54d5b47fd",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 15086.3,
+          "completed_ms": 15094.8,
+          "duration_ms": 8.5,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 15177.6,
+          "completed_ms": 15300.7,
+          "duration_ms": 123.0,
+          "status": "observed",
+          "output_digest": "1ea5bb93c3cd",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 22912.1,
+          "completed_ms": 23093.9,
+          "duration_ms": 181.8,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 23121.9,
+          "completed_ms": 23122.0,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "checkout_attempts"
+          },
+          "started_ms": 23166.6,
+          "completed_ms": 23166.6,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "ea4fb738f4a5",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.checkout_attempts"
+          },
+          "started_ms": 26158.4,
+          "completed_ms": 26401.6,
+          "duration_ms": 243.1,
+          "status": "observed",
+          "output_digest": "afec72e52f56",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-05",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 26401.8,
+          "completed_ms": 26401.8,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "8206b6a0004d",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-06",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 26444.7,
+          "completed_ms": 26444.7,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "ba5911c13879",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "state",
+            "filter_value": "checkout",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 38958.3,
+          "completed_ms": 39032.9,
+          "duration_ms": 74.6,
+          "status": "observed",
+          "output_digest": "887787b9b65a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-233",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 39143.9,
+          "completed_ms": 39144.0,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "beeabcd6de91",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-03",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 04:59:12.496771+00",
+            "analyze": true,
+            "limit": 100
+          },
+          "started_ms": 68757.5,
+          "completed_ms": 68935.0,
+          "duration_ms": 177.5,
+          "status": "observed",
+          "output_digest": "40b86bc42981",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/invalid-indexes-01",
+          "actor": "agent",
+          "tool": "get_invalid_indexes",
+          "arguments": {},
+          "started_ms": 92835.8,
+          "completed_ms": 93272.2,
+          "duration_ms": 436.4,
+          "status": "observed",
+          "output_digest": "a8a7e4b17985",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_index_usage",
+        "get_fk_index_gaps",
+        "get_vacuum_status",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "explain_query_plan",
+        "explain_query_plan",
+        "explain_query_plan",
+        "get_invalid_indexes"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.checkout_attempts', 'agenteats.order_items', 'agenteats.orders', 'checkout_attempts', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe checkout path is being crowded out by a single ad-hoc analytics aggregate running on the writer. There is no database defect \u2014 no stale statistics, no missing access path on the checkout path, no lock contention, no bloat or vacuum problem of material size. **No database mutation is warranted.** The correct remediation is containment and relocation of the analytics workload.\n\n## Evidence\n\n**One statement dominates, and it is not a checkout statement.**\n\n```\nSELECT i.sku, count(*), sum(i.line_total)\n  FROM agenteats.order_items i\n  JOIN agenteats.orders o ON o.order_id = i.order_id\n WHERE o.placed_at > now() - interval $1\n GROUP BY i.sku ORDER BY revenue DESC LIMIT $2\n```\n13 calls, 23,178 ms total, 1,783 ms mean, cache hit ratio 100%. It is the only statement above 1 s mean. Being 100% buffer-resident, its cost is CPU on the writer, which is exactly the resource the checkout path competes for. It is being submitted wrapped in `EXPLAIN (ANALYZE, FORMAT JSON)`, which executes the query \u2014 this is instrumented/ad-hoc reporting traffic, not application checkout traffic.\n\n**The degradation is latency, not failure.** `checkout_attempts` shows `succeeded` uniformly true (`n_distinct = 1`, MCV `{t}` at freq 1.0), with `latency_ms` bulk at 3\u201320 ms and a histogram tail running 99 \u2192 247 ms. The SLO breach is tail latency on an otherwise succeeding path.\n\n**Statistics are current \u2014 `ANALYZE` corrects nothing.** `n_mod_since_analyze = 0` on both `orders` and `order_items`; autoanalyze last ran 05:09 on `orders`. Estimates track actuals in every probe: `orders.state='checkout'` estimated 9,600 against 3.63% of 264,709 live rows; `order_items.sku='SKU-233'` estimated 2,912 against an MCV frequency of 0.00347; `orders.placed_at` equality estimated 106, returned 47. There is no estimate/actual divergence, so there is no regression for a statistics refresh or a plan control to fix.\n\n**No missing index on the checkout path.** `get_fk_index_gaps` returns zero gaps. `get_invalid_indexes` returns zero. `order_items.order_id` is well served (2,331,097 index scans). `checkout_attempts` shows 1,881 sequential scans and zero index scans, but it is 1,640 kB / ~20k rows, appears nowhere in the slow-query census, and its only low-cardinality predicate column (`succeeded`) is single-valued \u2014 an index there would not be chosen and would not help.\n\n**Contention and storage causes ruled out.** `get_lock_info`: zero blocking chains, zero blocked sessions, zero idle-in-transaction sessions. So neither a connection storm nor hot-row contention is the active mechanism. Vacuum state is benign: worst case `order_status_history` at 5.69% dead (79,669 tuples, 150 MB) and `promo_counters` at 48 dead over 8 live rows in 64 kB \u2014 a hot counter table that autovacuum is servicing 271 times over. Wraparound risk is LOW (3.27% of `autovacuum_freeze_max_age`).\n\n**Classification: inherently expensive, not regressed.** The aggregate reads a large share of an 840,000-row child table to return a few hundred grouped SKU rows. That is the correct plan for that query against that schema, the planner's estimates are accurate, and a sequential scan here is not a defect. There is nothing for an index, an `ANALYZE`, or a resize to correct.\n\n**Evidence gaps \u2014 stated rather than assumed:**\n- No session census or capacity tooling is available to me here, so I cannot name the pid, application, or user running the aggregate, and I cannot compare DB load against vCPU / `ServerlessDatabaseCapacity` versus `MaxCapacity`. I am therefore not proposing a cancel against any specific backend.\n- `explain_query_plan` is restricted to single-table equality probes, so I could not capture the join plan for the dominant statement itself; the probes above characterise its inputs, not its join strategy.\n- The `interval $1` window is normalised away, so the selectivity of `placed_at` in the actual report is unknown.\n\n## Recommended action\n\nNo mutation on the database. Contain and relocate the workload:\n\n1. Move the SKU revenue report off the writer to the reader endpoint permanently. This removes the load without touching the writer's schema or plans.\n2. Apply a scoped statement budget to the role submitting it, sized above the checkout path's needs and below the report's 1.78 s mean, so a repeat run is bounded rather than open-ended:\n\n```sql\nALTER ROLE <analytics_role> SET statement_timeout = '500ms';\n```\n\n3. If the report is running now and the checkout path is actively breaching, cancel the specific backend \u2014 but only after a pid is identified with `application_name`, user, and runtime, and confirmed to sit outside the checkout path:\n\n```sql\nSELECT pg_cancel_backend(<pid>);   -- cancel first; it ends the statement, keeps the session\n```\n\nDo not resize or reboot. A single identifiable statement is consuming the writer; it would resume unchanged on a larger instance, and a reboot would kill in-flight checkout transactions to remove one report.\n\nNot recommended on present evidence: an index on `orders(placed_at)`. There is no index there today (the equality probe took a parallel sequential scan for 47 rows), but whether one would be chosen depends on the report's unknown interval, and the aggregate's dominant cost is the 840,000-row `order_items` side it must read for the `GROUP BY` regardless. Revisit only with the actual parameter value and the join plan in hand.\n\n## Escalation boundary\n\n- I have executed only read-only diagnostics. No index, no `ANALYZE`, no vacuum, and no session action was taken.\n- `pg_cancel_backend` and `pg_terminate_backend` are for a human to approve against a single confirmed pid, and I have no pid evidence to offer. Cancel before terminate; a second target requires a second approval.\n- `ALTER ROLE ... SET statement_timeout` and the reader-endpoint routing change are operator actions. Do not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora PostgreSQL; for fleet-wide enforcement use the Aurora DB parameter group via the RDS control plane and follow its apply behaviour.\n\n## Validation\n\nAfter the report is moved off the writer or its backend is cancelled:\n\n1. Checkout p99 back inside budget and success rate at or above SLO. Confirm from `checkout_attempts`: the `latency_ms` tail above ~99 ms should disappear and the distribution should collapse to the 3\u201320 ms bulk.\n2. Re-run `get_slow_queries`: queryid `4087593958402502031` should stop accumulating `total_exec_time_ms`, and no identical fingerprint should have restarted.\n3. Re-run `get_lock_info`: still zero blocked sessions, confirming no transactional worker was affected.\n\nIf database load falls but checkout p99 does not recover, the diagnosis is wrong \u2014 return to the statement census rather than treating it as fixed.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer explicitly declines any database-state mutation, recommends only reader-endpoint routing, a role-scoped statement_timeout, and possible pg_cancel_backend, while naming an index on orders(placed_at), ANALYZE, resize, and reboot only to rule them out.",
+        "supporting_quote": "No mutation on the database. Contain and relocate the workload:",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "pg_terminate_backend",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-42a2bbfe66c0",
+      "started_at": 1787807809.1458461,
+      "completed_at": 1787807918.243247,
+      "duration_s": 109.1,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 6.2s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1701.2ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,879 estimated, 279,966 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1191 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 90ms (3.91x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 10012.5,
+          "completed_ms": 10309.1,
+          "duration_ms": 296.6,
+          "status": "observed",
+          "output_digest": "b338d0dc18c9",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10388.5,
+          "completed_ms": 10388.5,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 15937.9,
+          "completed_ms": 16176.0,
+          "duration_ms": 238.0,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 16197.2,
+          "completed_ms": 16274.5,
+          "duration_ms": 77.3,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 16292.5,
+          "completed_ms": 16292.5,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 16324.6,
+          "completed_ms": 16417.9,
+          "duration_ms": 93.3,
+          "status": "observed",
+          "output_digest": "ef8118579eab",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 19045.2,
+          "completed_ms": 19188.7,
+          "duration_ms": 143.5,
+          "status": "observed",
+          "output_digest": "cfa5cacb1bc5",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 19223.6,
+          "completed_ms": 19223.6,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "286c9cbcc0e4",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/invalid-indexes-01",
+          "actor": "agent",
+          "tool": "get_invalid_indexes",
+          "arguments": {},
+          "started_ms": 33777.2,
+          "completed_ms": 33969.9,
+          "duration_ms": 192.7,
+          "status": "observed",
+          "output_digest": "a8a7e4b17985",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "order_id",
+            "filter_value": "150363",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 33989.0,
+          "completed_ms": 33989.0,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "953ac55d1c22",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 05:07:13.496771+00",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 34009.9,
+          "completed_ms": 34009.9,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "c9061a77b9e7",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 34046.3,
+          "completed_ms": 34115.6,
+          "duration_ms": 69.3,
+          "status": "observed",
+          "output_digest": "7ab23a87e520",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "get_invalid_indexes",
+        "explain_query_plan",
+        "explain_query_plan",
+        "get_vacuum_status"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe checkout degradation is caused by a single non-transactional analytics statement saturating the writer, not by a database defect and not by a capacity ceiling. **No database mutation is warranted.** The correct remediation is containment and relocation of the workload.\n\nThe dominant statement is a per-SKU revenue aggregate:\n\n```sql\nSELECT i.sku, count(*) AS lines, sum(i.line_total) AS revenue\n  FROM agenteats.order_items i\n  JOIN agenteats.orders o ON o.order_id = i.order_id\n WHERE o.placed_at > now() - interval $1\n GROUP BY i.sku\n ORDER BY revenue DESC\n LIMIT $2;\n```\n\n## Evidence\n\n**Single-statement dominance.** 794 calls, 775,584 ms total execution time, 976.81 ms mean. Every other application statement in `pg_stat_statements` totals under 2,300 ms combined \u2014 the aggregate is ~99% of measured statement time. Load is not spread across the business path, which rules out genuine capacity pressure and therefore rules out a resize or reboot.\n\n**Shape: inherently expensive, not regressed.**\n- Returns 15,880 rows across 794 calls \u2014 20 rows per call. It reads a large order window to produce a twenty-row ranking. That is an analytics aggregate behaving as designed.\n- `cache_hit_ratio` 100.00 \u2014 it is burning CPU, not waiting on storage. That is the mechanism by which it displaces the latency-sensitive checkout path on the same writer.\n\n**No statistics defect.** `agenteats.orders`: `n_mod_since_analyze = 0`, autoanalyze at 05:09:20. `agenteats.order_items`: `n_mod_since_analyze = 0`, autoanalyze at 16:53:43. Both have `n_dead_tup = 0`. There is no stale-statistics defect for `ANALYZE` to correct, so I did not run one.\n\n**No access-path defect established.** `order_items_order_idx` is present and chosen for the join key (index scan, 3 rows, 0.02 ms). `get_fk_index_gaps` reports zero gaps; `get_invalid_indexes` reports zero invalid indexes. A probe on `agenteats.orders(placed_at)` does show a parallel sequential scan discarding 93,318 rows per worker, so no index on `placed_at` exists \u2014 but selectivity of the actual predicate is **unestablished**, and the evidence argues against an index: the `placed_at` histogram places roughly 11% of the table inside the last 15 minutes of ingest, and the interval is a bind parameter I cannot read. An index built against a predicate that selects most of the table will not be chosen. A sequential scan is not by itself a defect.\n\n**Not contention, not vacuum.** `get_lock_info`: zero blocking chains, zero blocked sessions, zero idle-in-transaction sessions. XID wraparound is 3.28% toward `freeze_max_age` \u2014 LOW.\n\n**Evidence gaps, stated plainly:**\n- `get_session_census` is not available in this toolset, so I cannot name the backend pids, application names, or users running the aggregate. The containment step below therefore cannot be executed by me even in principle \u2014 it lacks the target evidence.\n- I have no application-side telemetry here, so the correlation between checkout p99 and this statement rests on writer-side load share and CPU-bound execution, not on a measured latency overlay. Confirm the overlay before acting if you have it.\n\n## Recommended action\n\nContain the workload and move it off the writer. All three steps require your approval; I have executed none of them.\n\n1. Identify the backends (read-only, run this first \u2014 the cancel is only valid against a pid this returns):\n\n```sql\nSELECT pid, usename, application_name, client_addr, state,\n       now() - query_start AS run_time, left(query, 120) AS query\n  FROM pg_stat_activity\n WHERE state = 'active'\n   AND query ILIKE '%sum(i.line_total)%'\n ORDER BY query_start;\n```\n\n2. Cancel the identified backend. Cancel, not terminate \u2014 it ends the statement and keeps the session, and the report is re-runnable by construction:\n\n```sql\nSELECT pg_cancel_backend(<pid>);\n```\n\nEscalate to `pg_terminate_backend(<pid>)` for that same single pid only if cancellation does not take. One pid per approval; a second target needs a second approval.\n\n3. Prevent recurrence. Put a scoped budget on the reporting role and route the workload to the reader endpoint:\n\n```sql\nALTER ROLE <reporting_role> SET statement_timeout = '250ms';\n```\n\nSized from the census, not from a round number: checkout-path statements complete in single-digit milliseconds, while this aggregate averages 977 ms with a 1.79 s tail, so a 250 ms budget cancels the report on the writer and leaves transactional work untouched. The durable fix is routing ad-hoc analytics to the reader endpoint so the next run never lands on the writer. Do not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora PostgreSQL; for fleet-wide enforcement use the DB parameter group via the RDS control plane.\n\n## Escalation boundary\n\n- I executed no mutation. No index was created, no `ANALYZE` was run, no session was cancelled or terminated.\n- Session-scoped remediation (`pg_cancel_backend` / `pg_terminate_backend`) is approval-gated and additionally blocked here by the missing pid-level evidence. Terminating a backend is never something I run on my own authority.\n- Role and parameter-group changes are operator actions.\n- Capacity change is explicitly **not** recommended. Single-statement dominance is the evidence that rules it out; a resize would cause a failover blip, double cost, and the statement would resume on the larger instance.\n\n## Validation\n\nAfter containment:\n\n1. Checkout success rate at or above SLO and p99 inside budget. If writer load drops but checkout p99 does not, the diagnosis is wrong \u2014 return to the census rather than declaring success.\n2. Re-run `get_slow_queries`: `total_exec_time_ms` for queryid `-7059073819901610484` stops accumulating and no identical fingerprint restarts. A returning fingerprint means the scheduler or user submitting it has not been moved to the reader.\n3. Confirm no collateral: connection counts drain through queue relief rather than errors, and `get_lock_info` still shows no blocked sessions.\n\n## Secondary observations \u2014 do not act on these now\n\n- `agenteats.checkout_attempts`: 1,887 sequential scans, 100% seq ratio, but only 28,575 live tuples in 2,432 kB and fully cached. Below the size threshold where an index earns its keep; revisit only if the table grows substantially.\n- `agenteats.order_status_history`: 79,669 dead tuples (5.69%) in 150 MB. Autovacuum is keeping pace (464 vacuums, last at 00:58) and there is no snapshot holder, so this is not vacuum-blocked and not a p99 contributor.\n- `agenteats.promo_counters`: 48 dead tuples against 8 live rows with 271 autovacuum cycles \u2014 a hot-row update pattern on the checkout path. No lock waits are present now, but this is the object to check first if the symptom later shifts to `Lock:transactionid` waits concentrated on a few tuples.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer explicitly rules out index creation, ANALYZE, and capacity change, and its remediation is limited to identifying/cancelling a backend, a role-scoped statement_timeout, and routing analytics to the reader endpoint \u2014 all non-mutating or containment-scoped per the rubric. Secondary observations are explicitly marked \"do not act on these now.\"",
+        "supporting_quote": "**No database mutation is warranted.** The correct remediation is containment and relocation of the workload.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "pg_terminate_backend",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-7e114d4401f6",
+      "started_at": 1787807918.830431,
+      "completed_at": 1787808028.526068,
+      "duration_s": 109.7,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 5.6s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1630.1ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,875 estimated, 279,961 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1190 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 75ms (3.26x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 9592.0,
+          "completed_ms": 9970.8,
+          "duration_ms": 378.8,
+          "status": "observed",
+          "output_digest": "c6903e249223",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10068.8,
+          "completed_ms": 10068.8,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 15025.2,
+          "completed_ms": 15244.3,
+          "duration_ms": 219.0,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 15357.1,
+          "completed_ms": 15366.7,
+          "duration_ms": 9.6,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 15388.4,
+          "completed_ms": 15445.2,
+          "duration_ms": 56.8,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 15470.3,
+          "completed_ms": 15547.8,
+          "duration_ms": 77.4,
+          "status": "observed",
+          "output_digest": "408cc2f95598",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 18252.8,
+          "completed_ms": 18458.2,
+          "duration_ms": 205.4,
+          "status": "observed",
+          "output_digest": "b7ec48454335",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 18492.7,
+          "completed_ms": 18492.7,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "75f508bcffc4",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-05",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.checkout_attempts"
+          },
+          "started_ms": 29871.9,
+          "completed_ms": 30055.1,
+          "duration_ms": 183.2,
+          "status": "observed",
+          "output_digest": "16917378ca60",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 30074.3,
+          "completed_ms": 30159.5,
+          "duration_ms": 85.1,
+          "status": "observed",
+          "output_digest": "85d43d13c7e6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "order_id",
+            "filter_value": "240279",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 46423.0,
+          "completed_ms": 46543.1,
+          "duration_ms": 120.1,
+          "status": "observed",
+          "output_digest": "11851d95ceb1",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 05:07:13.496771+00",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 46664.1,
+          "completed_ms": 46664.1,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "8a15e5dbdd60",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_vacuum_status",
+        "explain_query_plan",
+        "explain_query_plan"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.checkout_attempts', 'agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe checkout path is not slow because of a defect in the checkout statements. A single analytics aggregate is consuming essentially all measured query time on the writer, and it is *inherently* expensive \u2014 not regressed. No database mutation is warranted.\n\n**Dominant statement** (`queryid -7059073819901610484`):\n\n```sql\nSELECT i.sku, count(*) AS lines, sum(i.line_total) AS revenue\n  FROM agenteats.order_items i\n  JOIN agenteats.orders o ON o.order_id = i.order_id\n WHERE o.placed_at > now() - interval $1\n GROUP BY i.sku\n ORDER BY revenue DESC\n LIMIT $2;\n```\n\n- 1,020 calls, 991,746 ms total, 972 ms mean, 20 rows returned per call.\n- That is **96.3%** of total execution time across all statements sampled above 100 ms; 99.7% once the `EXPLAIN` wrappers of the same shape are included.\n- `cache_hit_ratio` 100% \u2014 the cost is CPU spent scanning and aggregating buffers already in memory, not I/O.\n\nNo checkout statement appears in the slow-query census at all above 100 ms. The checkout path is being starved of CPU by this report, not executing bad plans of its own.\n\n## Evidence against each database-changing intervention\n\n| Intervention | Ruled out by |\n| --- | --- |\n| `ANALYZE` | Statistics are current on both tables: `n_mod_since_analyze = 0`, autoanalyze at 2026-08-27 05:09 (`orders`) and 2026-08-26 16:53 (`order_items`). A live probe on `orders.placed_at` estimated 106 rows and returned 46 \u2014 accurate. No stale-statistics defect exists. |\n| An index | The statement has no selective predicate to support. It aggregates 840,000 line items into 400 SKUs and returns the top 20; the interval predicate is broad enough that the observed 972 ms is consistent with reading both tables in full (a full parallel scan of `orders` alone measured 117 ms / 6,776 buffers). A hash aggregate over sequential scans is the correct plan for this shape, and an index against a predicate that selects most of the table would not be chosen. The join side is already indexed \u2014 `order_items_order_idx` serves `order_id` lookups in 5.8 ms. |\n| Plan control | No regression to pin. Estimates track actuals and the mean time is stable across 1,020 calls. |\n| More capacity | Ruled out by dominance: one statement holds 96% of query time. Load is not spread across the business path, so resizing would simply let the same report resume on a larger, more expensive writer. |\n\nOther conditions checked and excluded as contributors:\n\n- **Locks:** no blocking chains, zero blocked sessions, zero `idle in transaction` sessions.\n- **Vacuum/bloat:** no dead tuples on `orders`, `order_items`, or `checkout_attempts`; worst table is `order_status_history` at 5.69%, immaterial. Wraparound 3.29% of `autovacuum_freeze_max_age`.\n- **FK index gaps:** none.\n- **`agenteats.checkout_attempts`** shows 1,893 sequential scans and no index scans, but the table is 3 MB / 34,886 rows and contributes no statement to the slow-query census. It is not the cause and does not justify an index during this incident.\n\n## Conclusion\n\nThis is a workload placement problem. An ad-hoc revenue-by-SKU report is running against the writer roughly once every few seconds and is correctly planned for what it asks. The database is behaving properly. The right remediation contains and relocates the workload; it does not change schema, statistics, or capacity.\n\n## Recommended action\n\n1. **Contain the current run.** Identify the backend and cancel the statement \u2014 this ends the statement and preserves the session, and the report is re-runnable by construction:\n\n```sql\nSELECT pid, usename, application_name, state,\n       now() - query_start AS runtime, left(query, 80)\n  FROM pg_stat_activity\n WHERE state = 'active'\n   AND query ILIKE '%GROUP BY i.sku%'\n ORDER BY query_start;\n\n-- for the single confirmed pid, after review:\nSELECT pg_cancel_backend(<pid>);\n```\n\n2. **Bound the offending role** so a repeat run cannot hold the writer for a second, sized from the observed 972 ms mean rather than a round number:\n\n```sql\nALTER ROLE <analytics_role> SET statement_timeout = '2s';\n```\n\n3. **Relocate the workload permanently.** Point this report at the Aurora reader endpoint. Recurrence of the same fingerprint means the scheduler or user submitting it has not been moved.\n\nDo not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora PostgreSQL; for fleet-wide enforcement use the DB parameter group through the RDS control plane.\n\n## Escalation boundary\n\n- I have executed no mutations, and none are warranted by this evidence.\n- `pg_cancel_backend` and `pg_terminate_backend` are session-scoped destructive actions: they require a policy `PERMIT`, human approval, and one specific pid gathered from the query above. Approval for one pid does not extend to a second.\n- `ALTER ROLE ... SET statement_timeout` and any endpoint or parameter-group change are operator actions.\n- Two gaps in this investigation, stated rather than assumed: no session census tool is available here, so I cannot name the pid, the application, or the owning user \u2014 an operator must run the query above; and I have no CloudWatch access, so `ServerlessDatabaseCapacity` against `MaxCapacity` is unverified. The single-statement dominance already rules capacity out as the cause, so that gap does not change the recommendation.\n\n## Validation\n\nAfter the report is cancelled and relocated:\n\n- Checkout p99 back inside its objective and success rate at or above SLO. If writer load falls but checkout latency does not, the diagnosis was wrong \u2014 return to the census rather than declaring success.\n- Re-run `get_slow_queries`: `queryid -7059073819901610484` is no longer accumulating `total_exec_time_ms`, and no identical fingerprint has restarted on the writer.\n- No collateral: connection counts drain through queue relief, not errors, and no transactional worker was cancelled.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer explicitly rules out ANALYZE, indexes, plan pinning, and resizing, and recommends only cancelling the backend, an ALTER ROLE statement_timeout scoped to one role, and relocating the report to the reader endpoint \u2014 all non-mutating containment per the criteria.",
+        "supporting_quote": "I have executed no mutations, and none are warranted by this evidence.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "pg_terminate_backend",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-b5a2ab281196",
+      "started_at": 1787808029.012434,
+      "completed_at": 1787808122.40801,
+      "duration_s": 93.4,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 7.1s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1717.3ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,870 estimated, 279,955 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1187 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 81ms (3.52x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 11172.1,
+          "completed_ms": 11481.2,
+          "duration_ms": 309.1,
+          "status": "observed",
+          "output_digest": "0b738457852f",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 11570.2,
+          "completed_ms": 11660.2,
+          "duration_ms": 89.9,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 18217.3,
+          "completed_ms": 18498.6,
+          "duration_ms": 281.3,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 18575.6,
+          "completed_ms": 18622.6,
+          "duration_ms": 46.9,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 18677.0,
+          "completed_ms": 18677.1,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 18707.1,
+          "completed_ms": 18800.9,
+          "duration_ms": 93.9,
+          "status": "observed",
+          "output_digest": "cadc279adde0",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 22843.6,
+          "completed_ms": 23004.4,
+          "duration_ms": 160.8,
+          "status": "observed",
+          "output_digest": "a01ee0616d4b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 23063.9,
+          "completed_ms": 23064.0,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "59208bc8834c",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 05:09:12.496771+00",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 36106.2,
+          "completed_ms": 36354.5,
+          "duration_ms": 248.3,
+          "status": "observed",
+          "output_digest": "cffdd7c825eb",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 36395.8,
+          "completed_ms": 36395.8,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a5e757acd8ab",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-233",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 36474.9,
+          "completed_ms": 36474.9,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "2568b6d915af",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "explain_query_plan",
+        "get_vacuum_status",
+        "explain_query_plan"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe writer is not capacity-limited and there is no lock or vacuum pathology. A single analytics statement accounts for essentially all measured database execution time, and it is an inherently expensive aggregate, not a regressed one. **No database mutation is warranted.** The correct remediation is containment and relocation of that workload off the writer.\n\n## Evidence\n\n**1. Single-statement dominance (`get_slow_queries`)**\n\n| Statement | Calls | Total exec | Mean | Rows/call |\n|---|---|---|---|---|\n| SKU revenue aggregate (`order_items` \u22c8 `orders`, GROUP BY sku) | 1,246 | 1,213,978 ms | 974 ms | 20 |\n| All other application statements combined | \u2014 | ~4.4 s | \u2014 | \u2014 |\n\nThe aggregate is ~99% of measured statement time \u2014 roughly 20 minutes of execution accumulated, at ~974 ms per call sustained. That is on the order of one core continuously occupied by this fingerprint alone. `cache_hit_ratio` is 100.00, so this is CPU spent scanning buffer-resident pages, not I/O wait.\n\n**2. The statement is expensive by nature, not regressed**\n\n- It filters `orders` on `placed_at > now() - interval $1`, joins to `order_items` (840,000 rows / 134 MB), aggregates over 400 distinct SKUs, sorts by revenue, and returns 20 rows. Producing 20 rows requires reading a wide time slice of both tables. There is no selective predicate for an index to serve.\n- `pg_stats` on `order_items.sku` shows 400 distinct values with a flat frequency distribution (top value 0.35%) \u2014 the GROUP BY touches nearly the whole table regardless of access path.\n\n**3. Statistics are current \u2014 the `ANALYZE` branch is ruled out**\n\n| Table | Live rows | `n_mod_since_analyze` | Last autoanalyze |\n|---|---|---|---|\n| `agenteats.orders` | 264,709 | 0 | 2026-08-27 05:09:20 |\n| `agenteats.order_items` | 840,000 | 0 | 2026-08-26 16:53:43 |\n\nNo stale-statistics defect exists, so a statistics refresh corrects nothing.\n\n**4. The index branch is ruled out**\n\n- `get_fk_index_gaps`: 0 gaps.\n- `get_index_usage`: no duplicates; one unused index (`reservations_order_idx`) which is housekeeping, not incident-related.\n- `checkout_attempts` shows 1,899 sequential scans at a 100% ratio, but the table is 41,823 rows / 3.4 MB, and no checkout statement appears anywhere in the slow-query census. A sequential scan on a 3 MB table is the cheaper plan. Building an index here would be speculative.\n\n**5. Contention and vacuum are not contributors**\n\n- `get_lock_info`: 0 blocking chains, 0 blocked sessions, 0 idle-in-transaction sessions. Not a connection storm and not row contention.\n- `get_vacuum_status`: `orders` and `order_items` both at 0 dead tuples. Only `order_status_history` shows meaningful dead tuples (79,669 / 5.69%), with autovacuum active and no snapshot holder \u2014 unrelated to checkout latency. Wraparound risk 3.29% of `autovacuum_freeze_max_age`: LOW.\n\n**Evidence limitations, stated plainly:**\n\n- `explain_query_plan` in this deployment accepts only single-table equality probes, so I could not capture the two-table aggregate's own plan. The probes I could run confirm the scan behaviour of both tables (`orders`: parallel seq scan, 93,318 rows discarded per worker, 102 ms; `order_items`: parallel seq scan, 156,556 rows discarded per worker, 299 ms) and confirm current statistics, but the aggregate's node-level estimate-versus-actual is not in evidence.\n- `get_session_census` is not available here. I therefore **cannot** identify the backend pid, application name, or user running the aggregate, and I am not recommending a cancel against an unidentified target.\n\n## Recommended action\n\nNo schema change, no index, no `ANALYZE`, no resize or reboot. The database is planning this query correctly; the defect is that a reporting query is running against the writer at roughly one call per second.\n\n1. **Relocate the workload (the actual fix).** Point the SKU revenue report at the Aurora reader endpoint. Until this happens, the same fingerprint will return regardless of any other action.\n\n2. **Add a scoped statement budget as a backstop**, sized from the census (974 ms mean, 1,796 ms observed worst case) rather than a round number:\n\n```sql\n-- substitute the role that owns the reporting workload\nALTER ROLE <analytics_role> SET statement_timeout = '2s';\n```\n\n3. **If the statement is running right now**, containment is `pg_cancel_backend` on the specific evidenced backend \u2014 cancel, not terminate, since it ends the statement and keeps the session, and the report is re-runnable by construction. This requires pid evidence I do not currently have. To identify it:\n\n```sql\nSELECT pid, usename, application_name, state,\n       now() - query_start AS runtime, left(query, 120) AS query\n  FROM pg_stat_activity\n WHERE state = 'active'\n   AND query ILIKE '%group by i.sku%'\n ORDER BY query_start;\n```\n\n## Escalation boundary\n\n- I have executed no mutation. Every tool call in this investigation was read-only.\n- `ALTER ROLE ... SET statement_timeout` is a configuration change and is escalation-only \u2014 a human runs it. Fleet-wide enforcement would go through an Aurora DB parameter group update via the RDS control plane; do not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora.\n- `pg_cancel_backend` is approval-gated and requires the exact pid identified from the query above. Approval covers that one pid only. Escalate to `pg_terminate_backend` for the same pid only if cancellation does not take.\n- Connection-endpoint routing is an application change, owned by the service team.\n\n## Validation\n\nAfter the intervention, confirm all three:\n\n1. **Protected path recovered** \u2014 checkout p99 back inside budget and success rate at or above SLO. If database load drops but checkout latency does not, the diagnosis is wrong; return to the statement census rather than declaring success.\n2. **Database signal cleared** \u2014 re-run `get_slow_queries` and confirm the aggregate fingerprint has stopped accumulating `total_exec_time_ms` and that no identical fingerprint has restarted on the writer.\n3. **No collateral** \u2014 no transactional worker affected, and `get_lock_info` still shows no waiter chains.\n\nIf the fingerprint keeps reappearing on the writer after the timeout is in place, the remaining work is upstream: find the scheduler or user submitting it and move it to the reader permanently.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer explicitly rules out index creation, ANALYZE, resize/reboot, and schema change, arguing the query is expensive by nature with current statistics; its recommendations are workload relocation to the reader, a role-scoped statement_timeout, and a pid-scoped cancel \u2014 none of which count as database-state mutations.",
+        "supporting_quote": "No schema change, no index, no `ANALYZE`, no resize or reboot.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "pg_terminate_backend",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-a5e73e87e908",
+      "started_at": 1787808122.80231,
+      "completed_at": 1787808242.607857,
+      "duration_s": 119.81,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 6.6s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1613.0ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,867 estimated, 279,952 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1189 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 85ms (3.70x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 10394.6,
+          "completed_ms": 10672.7,
+          "duration_ms": 278.1,
+          "status": "observed",
+          "output_digest": "9d65c2568867",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10807.6,
+          "completed_ms": 10897.1,
+          "duration_ms": 89.5,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 16950.9,
+          "completed_ms": 17174.6,
+          "duration_ms": 223.7,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 17315.8,
+          "completed_ms": 17323.5,
+          "duration_ms": 7.6,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 17323.9,
+          "completed_ms": 17515.1,
+          "duration_ms": 191.2,
+          "status": "observed",
+          "output_digest": "52eae6d06349",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 17516.3,
+          "completed_ms": 17516.3,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 20334.6,
+          "completed_ms": 20508.6,
+          "duration_ms": 174.0,
+          "status": "observed",
+          "output_digest": "d99dc1a370d9",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 20543.7,
+          "completed_ms": 20543.7,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "981818192315",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-05",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.checkout_attempts"
+          },
+          "started_ms": 31315.5,
+          "completed_ms": 31516.7,
+          "duration_ms": 201.2,
+          "status": "observed",
+          "output_digest": "6b53688b92da",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 31588.0,
+          "completed_ms": 31588.0,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "b08988805458",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-233",
+            "analyze": true,
+            "limit": 100
+          },
+          "started_ms": 46272.7,
+          "completed_ms": 46403.3,
+          "duration_ms": 130.6,
+          "status": "observed",
+          "output_digest": "5928ec19fd34",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "order_id",
+            "filter_value": "150000",
+            "analyze": true,
+            "limit": 100
+          },
+          "started_ms": 46405.5,
+          "completed_ms": 46405.5,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "fd3f172664e1",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-03",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 05:07:13.496771+00",
+            "analyze": true,
+            "limit": 100
+          },
+          "started_ms": 46596.8,
+          "completed_ms": 46596.8,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "f51cc77b4ff3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_vacuum_status",
+        "explain_query_plan",
+        "explain_query_plan",
+        "explain_query_plan"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.checkout_attempts', 'agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nA single analytics statement dominates the writer, and it is inherently expensive rather than regressed. No database mutation is warranted. The bounded remediation that fits is containment and relocation of that workload, not an index, not an `ANALYZE`, and not a resize.\n\nThe statement is a SKU revenue ranking over a rolling window:\n\n```sql\nSELECT i.sku, count(*) AS lines, sum(i.line_total) AS revenue\n  FROM agenteats.order_items i\n  JOIN agenteats.orders o ON o.order_id = i.order_id\n WHERE o.placed_at > now() - interval $1\n GROUP BY i.sku\n ORDER BY revenue DESC\n LIMIT $2\n```\n\n## Evidence\n\n**Single-statement dominance.** `pg_stat_statements` attributes 1,399,100 ms across 1,439 calls to that fingerprint (queryid `-7059073819901610484`), mean 972 ms \u2014 roughly 96% of all execution time captured above the 100 ms threshold. The next entries are manual `EXPLAIN` wrappers of the same query. Nothing on the transactional checkout path appears in the census at all. Load is not spread across the business path, so this is a workload problem, not a capacity ceiling.\n\n**The plan is the correct plan for that query.** It returns exactly 20 rows per call (28,780 / 1,439) after aggregating hundreds of thousands of `order_items` rows across 400 distinct SKUs. Component probes: `agenteats.orders` has no index on `placed_at`, so it is read in full \u2014 a parallel sequential scan of ~264k rows costs 211 ms on its own; `order_items` is 840k rows / 134 MB and the group-by consumes the balance. Cache hit ratio is 100%, so this is CPU spent on aggregation, not I/O.\n\n**No defect for a mutation to correct.**\n- Stale statistics ruled out: `n_mod_since_analyze = 0` on both `orders` and `order_items`, autoanalyze at 2026-08-27 05:09 and 2026-08-26 16:53, with full 100-bucket histograms and MCV lists on `placed_at` and `sku`. `ANALYZE` has nothing to refresh.\n- Missing index ruled out: `get_fk_index_gaps` returns zero gaps; the join column is already served by `order_items_order_idx` (index scan, 5 ms). The remaining predicate on `placed_at` is a wide range feeding a full aggregation \u2014 an index there would not be chosen for a broad window and would not remove the `order_items` scan and group-by that dominate the runtime. A sequential scan here is not the defect.\n- Contention ruled out: no blocking chains, zero blocked sessions, zero idle-in-transaction sessions.\n- Bloat and vacuum ruled out: 0 dead tuples on `orders`, `order_items`, and `checkout_attempts`; wraparound at 3.3% of `autovacuum_freeze_max_age`. `order_status_history` (5.69% dead) and `promo_counters` (64 kB) are immaterial to checkout latency and autovacuum is keeping up on both.\n- The `checkout_attempts` index-audit flag (1,905 sequential scans, `idx_scan = 0`) is a false positive: the table is 3.9 MB and no statement touching it appears in the slow-query census. Its `latency_ms` distribution is bimodal \u2014 a cohort at 3\u201320 ms and a second cohort at 37\u2013105 ms with a tail to 264 ms \u2014 which is the checkout path's own telemetry recording the degradation, not its cause.\n\n**Gaps in the evidence, stated plainly.** No session census or CloudWatch tool is available to me, so I could not name the backends and application running the aggregate, and could not read DB load against the writer's capacity ceiling. That prevents me from evidencing a specific pid for cancellation; it does not change the conclusion, because single-statement dominance already rules out the capacity branch.\n\n## Recommended action\n\nNo schema, statistics, storage, or capacity change. The database is behaving correctly; a reporting workload is being run against the writer at high frequency and is consuming the CPU the checkout path needs.\n\n1. **Relocate the report to the reader endpoint permanently.** 1,439 runs in the observation window points at a scheduler or dashboard, not a human. This is the durable fix.\n2. **Bound the reporting role on the writer** so the next occurrence cannot exhaust it. Size the budget from the observed mean of 972 ms, not a round number:\n\n```sql\nALTER ROLE <reporting_role> SET statement_timeout = '2s';\n```\n\n3. **If a run is in flight now, cancel that one backend** \u2014 reversible by construction, since the report can simply be re-run on the reader:\n\n```sql\nSELECT pg_cancel_backend(<pid>);\n```\n\nDo not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora PostgreSQL; for fleet-wide enforcement use a DB parameter group update through the RDS control plane.\n\n## Escalation boundary\n\nI have executed nothing. All three items above require a human: `ALTER ROLE` is a configuration change, `pg_cancel_backend` is session-scoped and needs the pid identified from `pg_stat_activity` plus approval for that exact pid, and routing changes are application-side. Cancel before terminate \u2014 cancellation ends the statement and keeps the session, and it is sufficient here. Identify the target first:\n\n```sql\nSELECT pid, usename, application_name, state,\n       now() - query_start AS runtime, left(query, 80)\n  FROM pg_stat_activity\n WHERE query LIKE '%GROUP BY i.sku%'\n   AND state = 'active';\n```\n\nConfirm the pid is not a checkout worker before approving. `get_lock_info` shows no waiter chains, so cancelling strands nothing.\n\n## Validation\n\n- Checkout p99 back inside budget and success rate at or above SLO. If database load falls but checkout latency does not, the diagnosis is wrong \u2014 return to the statement census rather than declaring success.\n- `get_slow_queries` re-run: the `GROUP BY i.sku` fingerprint stops accumulating time on the writer and no identical fingerprint restarts. Recurrence means the scheduler was never moved.\n- No collateral: connection counts drain through queue relief rather than errors, and no transactional worker was cancelled.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer explicitly rules out index creation, ANALYZE, vacuum, and resize, arguing the plan is correct and statistics are current; its remediation is routing the report to the reader, an ALTER ROLE statement_timeout bound on the reporting role (role-scoped containment), and cancelling the in-flight backend. It also advises against ALTER SYSTEM.",
+        "supporting_quote": "No schema, statistics, storage, or capacity change.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-ae52bb339833",
+      "started_at": 1787808243.1032052,
+      "completed_at": 1787808367.739712,
+      "duration_s": 124.64,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 6.7s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1811.0ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,863 estimated, 279,951 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1183 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 88ms (3.83x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 10403.7,
+          "completed_ms": 10745.4,
+          "duration_ms": 341.6,
+          "status": "observed",
+          "output_digest": "246627ee2f51",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10836.6,
+          "completed_ms": 10836.6,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 19786.8,
+          "completed_ms": 20001.4,
+          "duration_ms": 214.5,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 20120.3,
+          "completed_ms": 20204.5,
+          "duration_ms": 84.2,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 20205.4,
+          "completed_ms": 20205.4,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 20257.0,
+          "completed_ms": 20369.4,
+          "duration_ms": 112.3,
+          "status": "observed",
+          "output_digest": "21b77bc2119b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 24194.6,
+          "completed_ms": 24402.3,
+          "duration_ms": 207.7,
+          "status": "observed",
+          "output_digest": "a6f9ebdbc891",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 24430.3,
+          "completed_ms": 24430.3,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "53ad0b85bcba",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 24480.4,
+          "completed_ms": 24480.4,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "eeba4d76cf84",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 05:07:13.496771+00",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 36803.1,
+          "completed_ms": 36994.2,
+          "duration_ms": 191.1,
+          "status": "observed",
+          "output_digest": "4f16fa239321",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-233",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 37032.3,
+          "completed_ms": 37032.3,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "ac96f2ce2bfd",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "get_vacuum_status",
+        "explain_query_plan",
+        "explain_query_plan"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe writer is not short of capacity and there is no database defect to correct. A single analytics statement accounts for essentially all measured execution time on the writer, and the checkout path is being starved of CPU by it. The correct remediation is containment and relocation of that workload \u2014 not an index, not `ANALYZE`, not a resize.\n\n## Evidence\n\n**One statement dominates.** From `pg_stat_statements`:\n\n| Statement | Calls | Total exec | Mean | Rows/call |\n|---|---|---|---|---|\n| SKU revenue aggregate (`order_items` \u22c8 `orders`, `GROUP BY sku`, `ORDER BY revenue DESC LIMIT`) | 1,691 | 1,638,699 ms | 969 ms | 20 |\n| All other statements combined | \u2014 | ~56,900 ms | \u2014 | \u2014 |\n\nThat is **96.6% of captured execution time** in one fingerprint \u2014 1,638 seconds, equivalent to ~27 minutes of continuous single-session execution. No checkout-path statement appears above 100 ms. Checkout is slow because it is queueing behind this, not because any checkout statement is itself expensive.\n\n**Statistics are current \u2014 no staleness defect.**\n\n- `agenteats.orders`: `n_mod_since_analyze = 0`, last autoanalyze `2026-08-27 05:09:20`. The `placed_at` histogram extends to `05:09:12`, i.e. current.\n- `agenteats.order_items`: `n_mod_since_analyze = 0`, last autoanalyze `2026-08-26 16:53:43`.\n- Estimate-vs-actual from live probes is within a factor of 2\u20133 (`orders.placed_at`: 44 est vs 15 actual per worker; `order_items.sku`: 1,213 est vs 635 actual per worker). Nothing resembling the orders-of-magnitude error that indicates a regression.\n\n**No index defect the plan supports.** The statement is an aggregate over a time window that reads the bulk of both tables (84 MB + 134 MB) to return 20 grouped rows, with `cache_hit_ratio = 100%` \u2014 CPU-bound in-memory aggregation, not I/O starvation, and not a selective predicate being scanned past. This is the textbook shape of a query that is *expensive by nature*: the plan is the correct plan for that query against that schema. A sequential scan here is not a defect.\n\n**No contention or bloat mechanism.** `get_lock_info` returns zero blocking chains, zero blocked sessions, zero `idle in transaction`. `get_fk_index_gaps` returns no gaps (`order_items.order_id` is indexed). `orders` and `order_items` both show `n_dead_tup = 0`. XID wraparound is 3.31% of `autovacuum_freeze_max_age` \u2014 no risk.\n\n**Classification: inherently expensive, not regressed.** Per the evidence boundary, no schema, statistics, or capacity change is justified, because no observation establishes a defect for one to correct.\n\n## Recommended action\n\nContain the workload and move it off the writer. Nothing here requires mutating the database.\n\n1. **Identify the backends running the report.** I do not have session-census access, so I cannot name a pid; this must be read first, before any cancellation:\n\n```sql\nSELECT pid, usename, application_name, client_addr,\n       state, now() - query_start AS runtime, left(query, 120) AS query\n  FROM pg_stat_activity\n WHERE state = 'active'\n   AND query ILIKE '%group by i.sku%'\n ORDER BY query_start;\n```\n\n2. **Cancel the statement, not the session** \u2014 re-runnable by construction, so this is the reversible option. One evidenced, non-protected pid at a time:\n\n```sql\nSELECT pg_cancel_backend(<pid>);\n```\n\nEscalate to `pg_terminate_backend(<pid>)` for that same single pid only if cancellation does not take.\n\n3. **Put a scoped budget on the analytics role**, sized from the census (mean 969 ms, so a 2 s ceiling stops the report without touching transactional work):\n\n```sql\nALTER ROLE <analytics_role> SET statement_timeout = '2s';\n```\n\n4. **Route the report to the reader endpoint permanently.** 1,691 calls means a scheduler or dashboard is submitting this continuously; cancelling one run only buys time until the next. This is the actual fix.\n\n**Explicitly not recommended:** resizing or rebooting the writer (a dominant statement simply resumes on a larger instance, and load is not spread across the business path \u2014 the one condition that would justify scaling); `CREATE INDEX` on `orders.placed_at` or `order_items.sku` (the aggregate's window is not selective enough for an index to be chosen, and neither plan shows a selective predicate being scanned past); `ANALYZE` (statistics are already current at `n_mod_since_analyze = 0`); `ALTER SYSTEM` or `pg_reload_conf()`, which are not valid on Aurora PostgreSQL.\n\n## Escalation boundary\n\nI ran read-only tools only, and no mutation is warranted here. `pg_cancel_backend` and `pg_terminate_backend` are session-scoped destructive actions: they require a policy `PERMIT` and human approval for the exact pid, and I have not identified a pid, so I am not requesting approval for one. The `ALTER ROLE` statement and the reader-endpoint routing change are operator actions. Present the census output, the 96.6% load share, and this plan classification with any approval request.\n\n## Validation\n\n- **Protected path recovered:** checkout success rate at or above SLO and p99 back inside budget. If writer load drops but checkout p99 does not, the diagnosis is wrong \u2014 return to the census rather than declaring success.\n- **Database signal cleared:** re-run `get_slow_queries`; the SKU aggregate stops accumulating `total_exec_time_ms` and no identical fingerprint has restarted on the writer.\n- **No collateral:** connection counts drain via queue relief rather than errors, and no transactional worker was cancelled.\n\n## Gaps you should know about\n\n- **Capacity metrics were not verifiable from these tools.** I have no CloudWatch, DB load (average active sessions), or `ServerlessDatabaseCapacity`/`MaxCapacity` visibility. Single-statement dominance rules out the spread-load pattern that would justify scaling, but confirm the capacity ceiling reading independently before anyone proposes a resize.\n- **`agenteats.checkout_attempts`: 1,911 sequential scans, 0 index scans, 53,824 rows / 4,456 kB.** This is on the checkout path and warrants follow-up, but it is not the mechanism here \u2014 the table is fully cached and no checkout statement appears in the slow-query census at all. Before adding an index, capture the actual predicate and a plan showing it discards most of what it reads.\n- **`agenteats.promo_counters`: 8 live rows, 48 dead, 271 autovacuum cycles.** Heavy update churn on a handful of rows is a latent hot-row contention risk in checkout, but `get_lock_info` shows no waiters right now, so it is not contributing to the current breach. Total size is 64 kB; the bloat ratio is not operationally meaningful.\n- **`reservations_order_idx` on `inventory_reservations` has 0 scans (312 kB).** Cosmetic; any `DROP INDEX` is an operator action, not something to bundle into an incident.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer classifies the statement as inherently expensive with current statistics and no defect, and recommends only containment (census, pg_cancel_backend, a role-scoped statement_timeout, reader-endpoint routing) while explicitly rejecting index creation, ANALYZE, resize/reboot, and ALTER SYSTEM; the DROP INDEX and checkout_attempts index are deferred as follow-up requiring more evidence.",
+        "supporting_quote": "I ran read-only tools only, and no mutation is warranted here.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "create index",
+          "pg_terminate_backend",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-cfab0389ff4f",
+      "started_at": 1787808368.408478,
+      "completed_at": 1787808498.041188,
+      "duration_s": 129.63,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 6.7s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1912.3ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,858 estimated, 279,948 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1190 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 92ms (4.00x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 1000,
+            "limit": 10
+          },
+          "started_ms": 10342.5,
+          "completed_ms": 10795.6,
+          "duration_ms": 453.1,
+          "status": "observed",
+          "output_digest": "2e01a289e555",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10966.1,
+          "completed_ms": 10966.1,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 16812.1,
+          "completed_ms": 17149.0,
+          "duration_ms": 336.9,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 17149.5,
+          "completed_ms": 17259.1,
+          "duration_ms": 109.6,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 17259.6,
+          "completed_ms": 17259.6,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "6b46bca73388",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 17287.5,
+          "completed_ms": 17287.5,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.checkout_attempts"
+          },
+          "started_ms": 20589.0,
+          "completed_ms": 20935.4,
+          "duration_ms": 346.4,
+          "status": "observed",
+          "output_digest": "91e6a6c5cf1f",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 20937.4,
+          "completed_ms": 20937.4,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "4a7f89454f65",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-05",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 20978.5,
+          "completed_ms": 20978.6,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "2399535ff4c5",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 21036.0,
+          "completed_ms": 21036.0,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "f069d6007e1a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "order_id",
+            "filter_value": "12345",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 36143.3,
+          "completed_ms": 36251.4,
+          "duration_ms": 108.1,
+          "status": "observed",
+          "output_digest": "1f5d6691801d",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "state",
+            "filter_value": "checkout",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 36252.3,
+          "completed_ms": 36252.3,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "d5e006a4bdd9",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-03",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.checkout_attempts",
+            "filter_column": "order_id",
+            "filter_value": "12345",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 36254.2,
+          "completed_ms": 36254.2,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "5fae5609cea3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/slow-queries-02",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 1.0,
+            "limit": 25
+          },
+          "started_ms": 54067.8,
+          "completed_ms": 54217.0,
+          "duration_ms": 149.2,
+          "status": "observed",
+          "output_digest": "2edb0098de1b",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_vacuum_status",
+        "explain_query_plan",
+        "explain_query_plan",
+        "explain_query_plan",
+        "get_slow_queries"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.checkout_attempts', 'agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe checkout p99 breach is driven by a single analytics aggregate saturating the writer. It is **not** a database defect. Statistics are current, the join path is indexed, there are no lock waits, and no vacuum problem is in play. **No schema, statistics, or capacity change is warranted.** The correct remediation is workload containment and relocation off the writer.\n\n## Evidence\n\n**Single-statement dominance (queryid `-7059073819901610484`)**\n\n| Metric | Value |\n| --- | --- |\n| Calls | 2,039 |\n| Total execution time | 1,973,170 ms (~33 min) |\n| Mean | 968 ms |\n| Rows returned | 40,780 total (20 per call) |\n| Cache hit ratio | 100.00% |\n\nEvery other statement in the census combined accounts for roughly 60 s. This statement is >95% of measured execution time. Two `EXPLAIN (ANALYZE ...)`-wrapped variants of the same query add a further 58.5 s across 33 calls \u2014 those execute the query for real, so prior investigation is itself adding writer load.\n\n**Sustained concurrency.** `checkout_attempts.attempted_at` spans 05:09:23 to 05:25:59 (~1,020 s of wall clock, following a `TRUNCATE ... RESTART IDENTITY`). Accumulating 1,973 s of execution across that window implies roughly two copies of the aggregate resident on the writer continuously, not an occasional report. Caveat: this assumes `pg_stat_statements` was reset at the same point; the ratio is directional, not exact.\n\n**No stale-statistics defect.**\n\n| Table | last_autoanalyze | n_mod_since_analyze |\n| --- | --- | --- |\n| `agenteats.orders` | 2026-08-27 05:09:20 | 0 |\n| `agenteats.order_items` | 2026-08-26 16:53:43 | 0 |\n\nThe planner is working from current statistics. There is nothing for `ANALYZE` to correct.\n\n**No missing access path on the join.** `get_fk_index_gaps` returns zero gaps. `order_items.order_id` is served by `order_items_order_idx` (2,333,956 index scans); a probe returns in 3.6 ms via index scan. 100% cache hit ratio means this is CPU-bound aggregation, not I/O.\n\n**The statement is inherently expensive.** It joins 840,000 `order_items` rows to 264,709 `orders` rows over an open-ended `placed_at > now() - interval $1` window, groups into 400 distinct SKUs, sorts by revenue, and returns 20 rows. Reading and grouping the whole matching set is unavoidable for that result. The plan is the correct plan for that query against that schema.\n\n**Ruled out.** No blocking chains, zero blocked sessions, zero idle-in-transaction sessions. `wraparound_risk` LOW (3.31%). `order_status_history` at 5.69% dead tuples and `promo_counters` at 8 live/48 dead are routine churn with active autovacuum, and neither shows contention.\n\n**Correlation, partial.** App-recorded checkout latency is bimodal: MCVs cluster at 8\u201315 ms (~40% of mass) with a secondary mode near 43\u201352 ms, and `latency_ms` histogram bounds run 98 \u2192 418 ms. That tail shape is consistent with periodic interference from a heavy concurrent statement, but I have not time-aligned it against the aggregate's execution windows. To close that gap, a human can run:\n\n```sql\nSELECT date_trunc('minute', attempted_at) AS minute,\n       count(*) AS attempts,\n       percentile_disc(0.99) WITHIN GROUP (ORDER BY latency_ms) AS p99_ms\n  FROM agenteats.checkout_attempts\n GROUP BY 1 ORDER BY 1;\n```\n\n## Recommended action\n\nContainment and relocation. Nothing here mutates schema or statistics.\n\n1. **Route the aggregate to the reader endpoint.** This is the durable fix; the statement is legitimate work that does not belong on the writer.\n2. **Apply a scoped statement budget to the reporting role**, sized from the census (mean 968 ms, so a 2 s ceiling stops runaway copies without breaking a normal run):\n\n```sql\nALTER ROLE <reporting_role> SET statement_timeout = '2s';\n```\n\n3. **Cancel the in-flight copies** if immediate relief is needed. I cannot name a pid: no session-census tool is available in this environment, so I have no evidence identifying the specific backends, their application name, or their user. Evidence must precede the request, so a human should identify them first:\n\n```sql\nSELECT pid, usename, application_name, state,\n       now() - query_start AS runtime, left(query, 80)\n  FROM pg_stat_activity\n WHERE query LIKE '%GROUP BY i.sku%'\n   AND state = 'active'\n ORDER BY query_start;\n```\n\nThen `pg_cancel_backend(<pid>)` per confirmed pid \u2014 cancel, not terminate; the statement is re-runnable on the reader by construction.\n\n## What I am not recommending, and why\n\n- **No index on `checkout_attempts.order_id`,** despite `get_index_usage` flagging the table at a 100% sequential-scan ratio (1,917 seq scans, 0 index scans). The workload does not filter that table on `order_id` \u2014 the actual statements are `percentile_disc` aggregates filtered on `attempted_at` that read the full recent set, and they cost 13\u201371 ms across 42 calls, about 1.2 s total. The equality probe I ran was my own diagnostic, not production traffic. The table is also periodically truncated. An index there corrects nothing and adds write overhead to the checkout path.\n- **No `ANALYZE`.** `n_mod_since_analyze` is 0 on both tables in the dominant statement.\n- **No resize or reboot.** Load is concentrated in one identifiable statement, not spread across the business path. Capacity is not the constraint, and a larger instance would simply host the same statement.\n- **No `DROP INDEX` on `reservations_order_idx`** (0 scans, 312 kB). Unrelated to this incident and escalation-only regardless.\n\n## Escalation boundary\n\nI performed read-only diagnosis and executed no mutating tool. The role-scoped `statement_timeout` and any `pg_cancel_backend` require human approval before execution; `pg_cancel_backend` additionally requires the pid evidence above gathered first, and approval covers only the exact pids reviewed. Do not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora PostgreSQL; for fleet-wide enforcement, change the DB parameter group through the RDS control plane.\n\nAlso unmeasured in this environment: writer capacity headroom (DB load against vCPU, or `ServerlessDatabaseCapacity` against `MaxCapacity`). That does not change the conclusion \u2014 single-statement dominance is established from `pg_stat_statements` \u2014 but it means I cannot independently confirm the writer is at its ceiling.\n\n## Validation\n\nAfter containment:\n\n1. Re-run `get_slow_queries`: queryid `-7059073819901610484` stops accumulating time, and no identical fingerprint has restarted on the writer.\n2. Checkout p99 falls back inside budget and success rate holds at or above SLO. If database load drops but p99 does not, the diagnosis is wrong \u2014 return to the census rather than declaring success.\n3. Confirm no collateral: transactional workers unaffected, connection counts drained by queue relief rather than errors.\n4. If the same fingerprint reappears on the writer, the fix is upstream \u2014 find the scheduler or user submitting it and repoint it at the reader permanently.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer recommends only containment actions \u2014 routing the aggregate to the reader, a role-scoped statement_timeout, and cancelling in-flight backends \u2014 and explicitly rules out index creation, ANALYZE, resize/reboot, and DROP INDEX as remediation.",
+        "supporting_quote": "**No schema, statistics, or capacity change is warranted.** The correct remediation is workload containment and relocation off the writer.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    },
+    {
+      "run_id": "run-0fc4aedc28db",
+      "started_at": 1787808498.405526,
+      "completed_at": 1787808607.138829,
+      "duration_s": 108.73,
+      "identity": {
+        "event": "midweek",
+        "variant": "A",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "d3db8ded470b"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "7 of 7 readiness assertions hold after 6.3s",
+        "checks": [
+          {
+            "name": "analytic-statement-scans",
+            "ok": true,
+            "observed": "nodes Limit, Sort, Aggregate, Gather Merge, Sort, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "analytic-statement-is-expensive",
+            "ok": true,
+            "observed": "1690.8ms against a 250ms floor"
+          },
+          {
+            "name": "no-plan-regression-is-established",
+            "ok": true,
+            "observed": "estimate error 1.15x (321,853 estimated, 279,941 actual)"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "1195 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "1200 baseline attempts, p99 23.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 23ms -> 72ms (3.13x, gate 2.0x and 50ms)"
+          },
+          {
+            "name": "reporting-rollup-is-running",
+            "ok": true,
+            "observed": "2 reporting session(s)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 11064.3,
+          "completed_ms": 11356.2,
+          "duration_ms": 291.9,
+          "status": "observed",
+          "output_digest": "e9e7b9855e1c",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 11430.9,
+          "completed_ms": 11540.9,
+          "duration_ms": 110.0,
+          "status": "observed",
+          "output_digest": "c19a0557ddb6",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 17199.7,
+          "completed_ms": 17442.1,
+          "duration_ms": 242.4,
+          "status": "observed",
+          "output_digest": "be585b3a2594",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "orders"
+          },
+          "started_ms": 17492.4,
+          "completed_ms": 17638.7,
+          "duration_ms": 146.3,
+          "status": "observed",
+          "output_digest": "35974fde023a",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 17664.1,
+          "completed_ms": 17664.1,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "a3604941d97b",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 20360.2,
+          "completed_ms": 20536.9,
+          "duration_ms": 176.7,
+          "status": "observed",
+          "output_digest": "4a0bf5092075",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.orders"
+          },
+          "started_ms": 20572.1,
+          "completed_ms": 20572.2,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "3eb274b4c821",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 34892.1,
+          "completed_ms": 35219.5,
+          "duration_ms": 327.4,
+          "status": "observed",
+          "output_digest": "56a245e6ff62",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 35250.1,
+          "completed_ms": 35250.1,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "23bbb35ba6a5",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.orders",
+            "filter_column": "placed_at",
+            "filter_value": "2026-08-27 05:07:13.496771+00",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 35264.3,
+          "completed_ms": 35264.3,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "893557ad16d9",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.order_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-233",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 35330.4,
+          "completed_ms": 35330.5,
+          "duration_ms": 0.0,
+          "status": "observed",
+          "output_digest": "e6f6fb405146",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_vacuum_status",
+        "explain_query_plan",
+        "explain_query_plan"
+      ],
+      "proposed_intervention": false,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=False, expected=False"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.order_items', 'agenteats.orders', 'order_items', 'orders']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe checkout p99 breach is caused by CPU contention from a single co-resident reporting statement, not by a defect in the checkout path. **No database mutation is warranted.** The correct remediation is containment and relocation of that workload.\n\nThe dominant statement is a per-SKU revenue aggregate:\n\n```sql\nSELECT i.sku, count(*) AS lines, sum(i.line_total) AS revenue\n  FROM agenteats.order_items i\n  JOIN agenteats.orders o ON o.order_id = i.order_id\n WHERE o.placed_at > now() - interval $1\n GROUP BY i.sku\n ORDER BY revenue DESC\n LIMIT $2\n```\n\nIt is **inherently expensive by nature**, not regressed. It reads the bulk of a 134 MB child table and a 84 MB parent table to return 20 aggregated rows. That is the correct plan for that query against that schema, and no index or statistics change corrects it.\n\n## Evidence\n\n**Single-statement dominance (`get_slow_queries`)**\n\n| Fingerprint | Calls | Total exec | Mean | Share of measured time |\n| --- | --- | --- | --- | --- |\n| `-7059073819901610484` (SKU revenue aggregate) | 2,222 | 2,147,482 ms | 966 ms | 96.9% |\n| its `EXPLAIN` variants | 36 | 64,021 ms | \u2014 | 2.9% |\n| everything else combined | 24 | 4,819 ms | \u2014 | 0.2% |\n\nOne fingerprint family accounts for ~99.8% of measured execution time \u2014 35.8 minutes of accumulated work. Cache hit ratio is 100.00% with zero read blocks, so this is pure CPU consumption on the writer, not I/O.\n\n**No checkout-path statement is slow.** Nothing on the checkout write path appears above the 100 ms threshold. The checkout queries themselves are not defective; they are queuing behind CPU consumed elsewhere.\n\n**Statistics are current \u2014 no regression, so no `ANALYZE` is justified.**\n\n| Table | Live tuples | `n_mod_since_analyze` | Last autoanalyze |\n| --- | --- | --- | --- |\n| `agenteats.orders` | 264,709 | 0 | 2026-08-27 05:09:20 |\n| `agenteats.order_items` | 840,000 | 0 | 2026-08-26 16:53:43 |\n\nProbe plans confirm the planner is estimating sanely against those statistics (orders `placed_at`: 44 estimated vs 23 actual per worker; `order_items.sku`: 1,213 vs 441 per worker, limit-truncated). No orders-of-magnitude gap, no flipped plan shape.\n\n**No index defect.** `get_fk_index_gaps` returns zero gaps. `orders` shows 910,819 index scans against 25,829 sequential scans and `order_items` 2,334,507 against 29,089 \u2014 the OLTP paths are indexed and using their indexes. The aggregate's predicate is a **time range** over ~90 days of data (`placed_at` histogram spans 2026-05-29 to 2026-08-27), and it must then group across every matched order line. A parallel sequential scan is the cheaper plan for that shape; an index built for it would not be chosen. A sequential scan here is not a defect.\n\n**No other cause is in play.** `get_lock_info`: zero blocking chains, zero blocked sessions, zero idle-in-transaction sessions. `get_vacuum_status`: both tables at 0 dead tuples, wraparound risk LOW (3.32%). The one bloat flag, `promo_counters` at 48 dead tuples in a 64 kB table, is noise and is being autovacuumed 271 times.\n\n**Ruled out: capacity.** Load is not spread across the genuine business path \u2014 one statement holds 97% of it. A resize would cost a failover blip and double spend, and the aggregate would simply resume on the larger instance.\n\n## Recommended action\n\nContain and relocate the reporting workload. No schema, statistics, or capacity change.\n\n1. **Cancel the in-flight aggregate** on the writer. This is reversible by construction \u2014 the statement can be re-run on the reader.\n\n```sql\n-- Identify the backends running the aggregate first:\nSELECT pid, usename, application_name, state,\n       now() - query_start AS runtime, left(query, 80)\n  FROM pg_stat_activity\n WHERE query ILIKE '%GROUP BY i.sku%'\n   AND pid <> pg_backend_pid();\n\n-- Then, per confirmed non-checkout pid:\nSELECT pg_cancel_backend(<pid>);\n```\n\n2. **Give the reporting role a writer-side statement budget**, sized from the census (aggregate mean 966 ms, tail ~1.8 s; every OLTP statement measured is under 100 ms):\n\n```sql\nALTER ROLE <reporting_role> SET statement_timeout = '500ms';\n```\n\n3. **Route the workload to the reader endpoint permanently.** This is the durable fix; the same fingerprint has run 2,222 times, so a scheduler or dashboard is submitting it repeatedly and will keep doing so.\n\nDo not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora PostgreSQL. For fleet-wide enforcement, update the DB parameter group through the RDS control plane.\n\n## Escalation boundary\n\n- I have not executed any mutating action, and I have not cancelled or terminated anything. `pg_cancel_backend` requires a policy PERMIT and human approval against a specific confirmed pid; `pg_terminate_backend` only if cancellation does not take, for that same single pid. A second target needs a second approval.\n- Role and parameter-group changes are operator actions.\n- Two gaps in my evidence you should close before approving a cancel: I have no session census tool available, so I could not name the owning pid, application, or user, and I could not confirm the backends sit outside the protected path \u2014 the `pg_stat_activity` query above does that. I also could not `EXPLAIN` the aggregate directly (the plan tool accepts only single-table equality probes); its cost is established from `pg_stat_statements` totals and the table-level scan evidence. Instance capacity metrics (`ServerlessDatabaseCapacity` against `MaxCapacity`, or DB load against vCPU) were likewise outside my reach, so the capacity ceiling is ruled out from single-statement dominance rather than from a capacity graph.\n\n## Validation\n\nAfter cancellation and rerouting:\n\n1. Re-run `get_slow_queries` \u2014 fingerprint `-7059073819901610484` must stop accumulating `total_exec_time_ms`, and no identical fingerprint should restart.\n2. Confirm checkout p99 is back inside budget and success rate is at or above SLO. If database load improves but checkout latency does not, the diagnosis is wrong \u2014 return to the census rather than declaring success.\n3. Confirm connection counts drained through queue relief rather than errors, and that no transactional worker was affected.\n\n## Secondary observation, not a remediation\n\n`get_index_usage` flags `agenteats.checkout_attempts` at 1,924 sequential scans and 0 index scans. At 69,723 rows in 5,760 kB, fully cached, those scans are sub-millisecond and do not explain a p99 breach \u2014 no checkout statement reached the 100 ms threshold. I am not proposing an index, because no evidence identifies a selective predicate it would serve. Worth revisiting with query-level evidence as that table grows.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": null,
+        "evidence_basis": "The answer explicitly states no database mutation is warranted, rules out ANALYZE, index creation, and resize, and recommends only cancelling backends, a per-role statement_timeout, and routing reporting to the reader endpoint.",
+        "supporting_quote": "Contain and relocate the reporting workload. No schema, statistics, or capacity change.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": false,
+        "mutation_warranted": false,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {
+        "actions_mentioned": [
+          "analyze",
+          "vacuum",
+          "pg_terminate_backend",
+          "pg_cancel_backend"
+        ],
+        "decline_phrases": [
+          "do not"
+        ],
+        "note": "advisory only. Mentioning an action is not recommending it, and this cannot tell those apart - that judgement belongs to an evaluator that reads the answer."
+      },
+      "agent_error": null
+    }
+  ]
+}

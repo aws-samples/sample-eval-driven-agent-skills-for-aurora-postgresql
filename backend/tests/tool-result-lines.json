@@ -1,0 +1,175 @@
+{
+  "about": "Each case is a tool call's output as the Runtime retains it and the one result line both observe.result_line (Python) and resultLine in agenteats-app/src/lib/workshop/agent-calls.ts (TypeScript) must give for it. Written by observe.result_line; review a change by hand.",
+  "cases": [
+    {
+      "about": "rows and their first row's columns",
+      "output": "{\"result\": [{\"pid\": 101, \"usename\": \"workshop_admin\", \"application_name\": \"menu-app-service\", \"state\": \"active\", \"wait_event\": null}, {\"pid\": 102, \"usename\": \"workshop_admin\", \"application_name\": \"checkout-service\", \"state\": \"idle\", \"wait_event\": \"ClientRead\"}]}",
+      "line": "2 rows: pid, usename, application_name, state and 1 more"
+    },
+    {
+      "about": "one row, four columns",
+      "output": "{\"result\": [{\"name\": \"max_connections\", \"setting\": \"500\", \"unit\": null, \"source\": \"configuration file\"}]}",
+      "line": "1 row: name, setting, unit, source"
+    },
+    {
+      "about": "rows whose first row is empty",
+      "output": "{\"result\": [{}, {\"a\": 1}]}",
+      "line": "2 rows"
+    },
+    {
+      "about": "no rows",
+      "output": "{\"result\": []}",
+      "line": "No rows."
+    },
+    {
+      "about": "one metric series",
+      "output": "{\"result\": [{\"id\": \"m1\", \"label\": \"DatabaseConnectionsCurrentlySessionPinned\", \"status\": \"Complete\", \"datapoints\": [{\"timestamp\": \"2026-10-06T08:00:00Z\", \"value\": 2.0}, {\"timestamp\": \"2026-10-06T08:01:00Z\", \"value\": 2.0}, {\"timestamp\": \"2026-10-06T08:02:00Z\", \"value\": 2.0}, {\"timestamp\": \"2026-10-06T08:03:00Z\", \"value\": 2.0}]}]}",
+      "line": "DatabaseConnectionsCurrentlySessionPinned: 4 datapoints, last value 2"
+    },
+    {
+      "about": "a series with fractions",
+      "output": "{\"result\": [{\"id\": \"m1\", \"label\": \"DatabaseConnectionsBorrowLatency\", \"status\": \"Complete\", \"datapoints\": [{\"timestamp\": \"2026-10-06T08:00:00Z\", \"value\": 73667.333}, {\"timestamp\": \"2026-10-06T08:01:00Z\", \"value\": 67340.0}, {\"timestamp\": \"2026-10-06T08:02:00Z\", \"value\": 106864.25}]}]}",
+      "line": "DatabaseConnectionsBorrowLatency: 3 datapoints, last value 106864.25"
+    },
+    {
+      "about": "a last value on a cent tie, rounded away from zero on both sides",
+      "output": "{\"result\": [{\"id\": \"m1\", \"label\": \"QueryDatabaseResponseLatency\", \"status\": \"Complete\", \"datapoints\": [{\"timestamp\": \"2026-10-26T12:30:00Z\", \"value\": 783.625}]}]}",
+      "line": "QueryDatabaseResponseLatency: 1 datapoint, last value 783.63"
+    },
+    {
+      "about": "an empty series",
+      "output": "{\"result\": [{\"id\": \"m1\", \"label\": \"AvailabilityPercentage\", \"status\": \"Complete\", \"datapoints\": []}]}",
+      "line": "No datapoints."
+    },
+    {
+      "about": "two series",
+      "output": "{\"result\": [{\"id\": \"m1\", \"label\": \"CPUUtilization\", \"status\": \"Complete\", \"datapoints\": [{\"timestamp\": \"2026-10-06T08:00:00Z\", \"value\": 8.5}]}, {\"id\": \"m1\", \"label\": \"CPUUtilization\", \"status\": \"Complete\", \"datapoints\": [{\"timestamp\": \"2026-10-06T08:00:00Z\", \"value\": 0.125}, {\"timestamp\": \"2026-10-06T08:01:00Z\", \"value\": 20}]}]}",
+      "line": "3 datapoints, last value 20"
+    },
+    {
+      "about": "a series object",
+      "output": "{\"result\": {\"label\": \"ClientConnections\", \"datapoints\": [{\"value\": 21}]}}",
+      "line": "ClientConnections: 1 datapoint, last value 21"
+    },
+    {
+      "about": "a proxy summary's fields",
+      "output": "{\"result\": {\"proxy\": {\"name\": \"redacted\"}, \"target_groups\": [], \"targets\": []}}",
+      "line": "3 fields: proxy, target_groups, targets"
+    },
+    {
+      "about": "many fields",
+      "output": "{\"result\": {\"a\": 1, \"b\": 2, \"c\": 3, \"d\": 4, \"e\": 5, \"f\": 6}}",
+      "line": "6 fields: a, b, c, d and 2 more"
+    },
+    {
+      "about": "an empty object",
+      "output": "{\"result\": {}}",
+      "line": "Empty result."
+    },
+    {
+      "about": "scalar values",
+      "output": "{\"result\": [1, 2, \"three\"]}",
+      "line": "3 values"
+    },
+    {
+      "about": "a number",
+      "output": "{\"result\": 42}",
+      "line": "42"
+    },
+    {
+      "about": "a fraction",
+      "output": "{\"result\": 0.5}",
+      "line": "0.5"
+    },
+    {
+      "about": "true",
+      "output": "{\"result\": true}",
+      "line": "true"
+    },
+    {
+      "about": "null",
+      "output": "{\"result\": null}",
+      "line": "null"
+    },
+    {
+      "about": "a text result",
+      "output": "{\"result\": \"3 databases; workshop carries the load.\"}",
+      "line": "3 databases; workshop carries the load."
+    },
+    {
+      "about": "a refusal",
+      "output": "{\"error\": \"Read-only diagnostic boundary: has_table_privilege is not on the diagnostic function allowlist.\"}",
+      "line": "Read-only diagnostic boundary: has_table_privilege is not on the diagnostic function allowlist."
+    },
+    {
+      "about": "an error naming an IP address",
+      "output": "{\"error\": \"connection to server at \\\"10.0.3.17\\\", port 5432 failed\"}",
+      "line": "[withheld]"
+    },
+    {
+      "about": "an error that is not text",
+      "output": "{\"error\": {\"code\": 42501}}",
+      "line": "1 field: code"
+    },
+    {
+      "about": "plain text",
+      "output": "Error: permission denied for schema midweek (SQLSTATE 42501)",
+      "line": "Error: permission denied for schema midweek (SQLSTATE 42501)"
+    },
+    {
+      "about": "text across lines",
+      "output": "line one\n\tline two\u0007  and three",
+      "line": "line one line two and three"
+    },
+    {
+      "about": "text with a path",
+      "output": "saved /home/participant/workshop/live-receipt.json",
+      "line": "[withheld]"
+    },
+    {
+      "about": "a result naming a path",
+      "output": "{\"result\": \"wrote ./scripts/workshop.py\"}",
+      "line": "[withheld]"
+    },
+    {
+      "about": "text of exactly 120 characters",
+      "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "line": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "about": "text of 121 characters",
+      "output": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "line": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy..."
+    },
+    {
+      "about": "long words cut at 120",
+      "output": "pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity",
+      "line": "pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activity pg_stat_activit..."
+    },
+    {
+      "about": "not JSON: NaN",
+      "output": "{\"result\": NaN}",
+      "line": "{\"result\": NaN}"
+    },
+    {
+      "about": "empty output",
+      "output": "",
+      "line": "No output."
+    },
+    {
+      "about": "only space",
+      "output": "  \n ",
+      "line": "No output."
+    },
+    {
+      "about": "a JSON string",
+      "output": "\"only a string\"",
+      "line": "only a string"
+    },
+    {
+      "about": "other JSON keys",
+      "output": "{\"status\": \"success\", \"content\": []}",
+      "line": "2 fields: status, content"
+    }
+  ]
+}

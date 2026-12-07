@@ -1,0 +1,599 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes an older run's result moot.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install authored Python sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ]; then
+            sudo install -m 644 deploy/sandbox/bwrap.apparmor /etc/apparmor.d/dat432-bwrap
+            sudo apparmor_parser -r /etc/apparmor.d/dat432-bwrap
+          fi
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            requirements-workshop.txt
+            constraints-reinvent-2026.txt
+            agenteats/pyproject.toml
+            backend/pyproject.toml
+            evals/pyproject.toml
+            mcp-server/pyproject.toml
+            scenarios/pyproject.toml
+      # The runner image's JDK moves with the image, so install the exact Corretto build the event
+      # hosts run (test_host_image_pins.py holds the version against the editor template).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: 21.0.13.1.2
+      - name: Assert the pinned JDK
+        run: grep -Fx 'JAVA_RUNTIME_VERSION="21.0.13.1+2-LTS"' "$JAVA_HOME_21_X64/release"
+      - name: Create repository virtualenv
+        run: python -m venv .venv
+      - name: Install packages
+        # mcp-server's `dev` extra carries psycopg, so this environment exercises
+        # BOTH SQL backends: the Data API (local preview) and psycopg (the
+        # transport Workshop Studio actually runs on).
+        run: |
+          .venv/bin/python -m pip install --upgrade --constraint constraints-reinvent-2026.txt pip
+          .venv/bin/python -m pip install \
+            --constraint constraints-reinvent-2026.txt \
+            -e "mcp-server[data-api,dev]" \
+            -e "scenarios[data-api,dev]" \
+            -e "evals[bedrock,dev]" \
+            -e "agenteats[dev]" \
+            -e "backend[agent,dev]"
+          .venv/bin/python -m pip install --constraint constraints-reinvent-2026.txt \
+            -r experiments/scenarios/live-week/requirements.txt
+      - name: Verify authored Python isolation
+        run: .venv/bin/python scripts/check-python-sandbox.py
+      - name: Check installed dependencies
+        run: .venv/bin/python -m pip check
+      - name: Check the guard's node schema against the pgparse source distribution
+        # The sdist's hash must be one the diagnostics lock already pins, so a swapped file fails
+        # before the check reads it. scripts/generate-guard-node-schema.py documents the schema.
+        run: |
+          version=$(sed -n 's/^pgparse==\([0-9][0-9.]*\)$/\1/p' constraints-reinvent-2026.txt)
+          test -n "$version"
+          sdist="$RUNNER_TEMP/pgparse-$version.tar.gz"
+          curl --fail --silent --show-error --location --output "$sdist" \
+            "https://files.pythonhosted.org/packages/source/p/pgparse/pgparse-$version.tar.gz"
+          digest=$(sha256sum "$sdist" | cut -d' ' -f1)
+          grep -Fq "sha256:$digest" agents/agentcore-diagnostics/requirements.txt || {
+            echo "error: $sdist ($digest) is not a hash the diagnostics lock pins" >&2
+            exit 1
+          }
+          .venv/bin/python scripts/generate-guard-node-schema.py --check "$sdist"
+      - name: Compile Python sources
+        run: .venv/bin/python -m compileall -q agenteats backend evals mcp-server scenarios
+      - name: Compile Java workloads and verify request draining
+        run: .venv/bin/python scripts/check-java-workloads.py
+      - name: Run package suites
+        run: |
+          for package in mcp-server scenarios evals agenteats backend; do
+            (cd "$package" && ../.venv/bin/python -m pytest -q)
+          done
+      - name: Test experiment controller and evidence tooling
+        run: .venv/bin/python -m pytest -q experiments/scenarios/tests
+      - name: Test the own-account deployment package
+        run: .venv/bin/python -m pytest -q deploy/own-account/tests
+
+  lint:
+    name: Lint, format, and typecheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            requirements-workshop.txt
+            constraints-reinvent-2026.txt
+            agenteats/pyproject.toml
+            backend/pyproject.toml
+            evals/pyproject.toml
+            mcp-server/pyproject.toml
+            scenarios/pyproject.toml
+      # The packages are installed editable because mypy needs the real
+      # fastapi / pydantic / sqlparse to resolve imports across them. Linting a
+      # bare checkout would silently degrade to "module not found" noise.
+      - name: Install packages and pre-commit
+        run: |
+          python -m pip install --upgrade --constraint constraints-reinvent-2026.txt pip
+          python -m pip install \
+            --constraint constraints-reinvent-2026.txt \
+            -e "mcp-server[data-api,dev]" \
+            -e "scenarios[data-api,dev]" \
+            -e "evals[bedrock,dev]" \
+            -e "agenteats[dev]" \
+            -e "backend[agent,dev]" \
+            pre-commit
+      - name: Cache pre-commit hook environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      # One gate for ruff, ruff-format, mypy, the YAML/JSON/TOML checks, the
+      # private-key scan, and `bash -n` on scripts/. Running the same hooks CI
+      # runs means a clean `pre-commit install` locally implies a green CI.
+      - name: Run pre-commit hooks
+        run: pre-commit run --all-files --show-diff-on-failure
+
+  agenteats-app:
+    name: AgentEats app
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.6@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
+        env:
+          POSTGRES_USER: workshop
+          POSTGRES_PASSWORD: workshop
+          POSTGRES_DB: workshop_cognito_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U workshop -d workshop_cognito_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: agenteats-app/package-lock.json
+      - name: Install dependencies
+        working-directory: agenteats-app
+        run: npm ci
+      - name: Typecheck
+        working-directory: agenteats-app
+        run: npm run typecheck
+      - name: Lint
+        working-directory: agenteats-app
+        run: npm run lint
+      # Keep app/workshop behavior and build integration checks separately diagnosable.
+      - name: Test
+        working-directory: agenteats-app
+        run: npm test
+      - name: Test platform integration
+        working-directory: agenteats-app
+        run: npm run test:platform
+      - name: Validate workshop release contract
+        run: node --test scripts/workshop-release-contract.test.mjs
+      - name: Validate preflight target selection
+        run: bash agenteats-app/scripts/preflight-env-contract.test.sh
+      # A high or critical advisory in a production
+      # dependency of the participant-facing app fails the build.
+      - name: Audit production dependencies
+        working-directory: agenteats-app
+        run: npm run audit:prod
+      - name: Build
+        working-directory: agenteats-app
+        run: npm run build
+      - name: Build the hosted node-server artifact
+        working-directory: agenteats-app
+        env:
+          NITRO_PRESET: node-server
+        run: npm run build
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+      - name: Install real backend for compiled identity acceptance
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --constraint constraints-reinvent-2026.txt \
+            -e "mcp-server[dev]" -e "scenarios[run,dev]" -e evals -e agenteats -e backend
+      - name: Exercise compiled Cognito identity and durable checkout
+        working-directory: agenteats-app
+        env:
+          AGENTEATS_COGNITO_SQL_TESTS: "1"
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGDATABASE: workshop_cognito_ci
+          PGUSER: workshop
+          PGPASSWORD: workshop
+          PGSSLMODE: disable
+        run: npm run test:integration:cognito-sql
+
+  # Each browser suite runs on its own runner against its own build of the hosted artifact,
+  # so the slowest suite, not their sum (40 minutes in a row), sets the wait.
+  agenteats-browser:
+    name: AgentEats browser (${{ matrix.suite }})
+    # Authored Python needs unprivileged namespaces. Run directly on the disposable runner,
+    # rather than broadening a Docker job's capabilities or disabling its seccomp policy.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [scenarios, food, journey, induction, clickthrough, motion, walk, fasttrack, chat]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install authored Python sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ]; then
+            sudo install -m 644 deploy/sandbox/bwrap.apparmor /etc/apparmor.d/dat432-bwrap
+            sudo apparmor_parser -r /etc/apparmor.d/dat432-bwrap
+          fi
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: agenteats-app/package-lock.json
+      - name: Install dependencies
+        working-directory: agenteats-app
+        run: npm ci
+      - name: Install the locked browser and system dependencies
+        working-directory: agenteats-app
+        run: npx playwright install --with-deps chromium
+      - name: Build the hosted node-server artifact
+        working-directory: agenteats-app
+        env:
+          NITRO_PRESET: node-server
+        run: npm run build
+      # The fake lab host and journey suite run scripts/workshop.py for solution reports and kits.
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+      # check, submit and solution run authored Python in a child with only PATH, so the
+      # linker, not LD_LIBRARY_PATH, must find this Python's libpython.
+      - name: Install the workshop CLI
+        run: |
+          echo "$pythonLocation/lib" | sudo tee /etc/ld.so.conf.d/setup-python.conf
+          sudo ldconfig
+          python -m venv .venv
+          .venv/bin/python -m pip install --constraint constraints-reinvent-2026.txt \
+            -e "mcp-server[dev]" -e "scenarios[run,dev]" -e evals -e agenteats -e backend
+          env -i PATH=/usr/bin:/bin .venv/bin/python -c 'import sys; print(sys.version)'
+          .venv/bin/python scripts/check-python-sandbox.py
+      - name: Exercise the built participant UI
+        working-directory: agenteats-app
+        env:
+          WORKSHOP_ISOLATED_PARTICIPANT_DEPLOYMENT: "1"
+          PORT: "3000"
+          HOST: "127.0.0.1"
+          SUITE: ${{ matrix.suite }}
+        run: |
+          node .output/server/index.mjs > /tmp/agenteats-scenario-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if node -e 'fetch("http://127.0.0.1:3000/lab").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then cat /tmp/agenteats-scenario-server.log; exit 1; fi
+          npm run "test:e2e:$SUITE"
+
+  pg18-psycopg:
+    name: PostgreSQL 18 guarded psycopg paths
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install authored Python sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ]; then
+            sudo install -m 644 deploy/sandbox/bwrap.apparmor /etc/apparmor.d/dat432-bwrap
+            sudo apparmor_parser -r /etc/apparmor.d/dat432-bwrap
+          fi
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            constraints-reinvent-2026.txt
+            mcp-server/pyproject.toml
+            scenarios/pyproject.toml
+      # The runner image's JDK moves with the image, so install the exact Corretto build the event
+      # hosts run (test_host_image_pins.py holds the version against the editor template).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: 21.0.13.1.2
+      - name: Assert the pinned JDK
+        run: grep -Fx 'JAVA_RUNTIME_VERSION="21.0.13.1+2-LTS"' "$JAVA_HOME_21_X64/release"
+      # A service container cannot change the server's command line, and Sunday's lane
+      # needs wal_level=logical and the wal2json output plugin. The same postgres:18.6 image,
+      # pinned by digest, the event's Aurora minor, installs postgresql-18-wal2json from its own
+      # PGDG apt source, then starts through the image's entrypoint with logical decoding
+      # on. Host connections use trust authentication, like the local development server
+      # the week lanes' live tests were written against: they log in as roles they create
+      # without passwords. One later step requires SCRAM for one role, to prove Sunday's
+      # owners log in with the password the lane hands them.
+      - name: Start PostgreSQL 18 with wal2json and logical decoding
+        run: |
+          docker run --detach --name pg18 --publish 5432:5432 \
+            --env POSTGRES_USER=workshop --env POSTGRES_PASSWORD=workshop \
+            --env POSTGRES_DB=workshop --env POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres:18.6@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42 \
+            bash -c 'set -e
+              apt-get update
+              apt-get install --yes --no-install-recommends postgresql-18-wal2json
+              exec docker-entrypoint.sh postgres -c wal_level=logical'
+          for attempt in $(seq 1 90); do
+            if docker exec pg18 pg_isready --username workshop --host 127.0.0.1; then
+              break
+            fi
+            sleep 2
+          done
+          if ! docker exec pg18 pg_isready --username workshop --host 127.0.0.1; then
+            echo "PostgreSQL 18 did not start; its log follows." >&2
+            docker logs pg18 >&2
+            exit 1
+          fi
+          test "$(docker exec pg18 psql --username workshop --no-align --tuples-only \
+            --command 'SHOW wal_level')" = logical
+          # PostgreSQL 18.6 and later decode only with the output plugins named in
+          # output_plugin_libraries (pgoutput and test_decoding by default); earlier 18.x
+          # minors have no such setting.
+          known="$(docker exec pg18 psql --username workshop --no-align --tuples-only \
+            --command "SELECT count(*) FROM pg_settings WHERE name = 'output_plugin_libraries'")"
+          if [ "$known" = 1 ]; then
+            docker exec pg18 psql --username workshop --command \
+              "ALTER SYSTEM SET output_plugin_libraries = pgoutput, test_decoding, wal2json"
+            docker exec pg18 psql --username workshop --command "SELECT pg_reload_conf()"
+            # The reload is asynchronous: wait until a new session sees it.
+            for attempt in $(seq 1 20); do
+              if docker exec pg18 psql --username workshop --no-align --tuples-only \
+                  --command 'SHOW output_plugin_libraries' | grep -q wal2json; then
+                break
+              fi
+              sleep 0.5
+            done
+            if ! docker exec pg18 psql --username workshop --no-align --tuples-only \
+                --command 'SHOW output_plugin_libraries' | grep -q wal2json; then
+              echo "output_plugin_libraries never listed wal2json after the reload." >&2
+              docker logs pg18 >&2
+              exit 1
+            fi
+          fi
+          docker exec pg18 psql --username workshop --no-align --tuples-only --command \
+            "SELECT pg_drop_replication_slot(slot_name) FROM
+             pg_create_logical_replication_slot('ci_wal2json_probe', 'wal2json')"
+      - name: Install current guarded transport paths
+        run: |
+          python -m pip install --upgrade --constraint constraints-reinvent-2026.txt pip
+          python -m pip install \
+            --constraint constraints-reinvent-2026.txt \
+            -e "mcp-server[dev]" \
+            -e "scenarios[run,dev]" \
+            -e "backend[agent]"
+      - name: Package the pinned JDBC dependencies for the week checkout worker
+        run: python scripts/prepare-midweek-runtime.py package --output "$RUNNER_TEMP/midweek-jdbc.zip"
+      - name: Exercise PostgreSQL 18 grammar, the authorization boundary and the diagnostics text retry over a real psycopg connection
+        env:
+          AURORA_LIVE_PG_TESTS: "1"
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGDATABASE: workshop
+          PGUSER: workshop
+          PGPASSWORD: workshop
+          PGSSLMODE: disable
+        run: >-
+          python -m pytest -q tests_live/test_pg18_psycopg.py tests_live/test_policy_boundary.py
+          tests_live/test_diagnostics_text_retry.py tests_live/test_bound_statements_pg18.py
+          tests_live/test_explain_literal_pg18.py tests_live/test_readiness_strings_pg18.py
+      # backend_start is compared as text rendered in the session's TimeZone, and the
+      # service container runs in UTC, so repeat the suite where the rendering differs.
+      - name: Exercise PostgreSQL 18 grammar and the authorization boundary over a real psycopg connection under a non-UTC session time zone
+        env:
+          AURORA_LIVE_PG_TESTS: "1"
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGDATABASE: workshop
+          PGUSER: workshop
+          PGPASSWORD: workshop
+          PGSSLMODE: disable
+          PGTZ: America/New_York
+        run: >-
+          python -m pytest -q tests_live/test_pg18_psycopg.py tests_live/test_policy_boundary.py
+          tests_live/test_diagnostics_text_retry.py
+      # The week lanes' live tests: the schema, the checkout worker (JDK 21), the fake
+      # Gateway, the shared host helpers and Sunday's owners on wal2json.
+      - name: Exercise the week lanes against PostgreSQL 18 with wal2json
+        env:
+          AURORA_LIVE_PG_TESTS: "1"
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGDATABASE: workshop
+          PGUSER: workshop
+          PGPASSWORD: workshop
+          PGSSLMODE: disable
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64" DAT432_JDBC_ARCHIVE="$RUNNER_TEMP/midweek-jdbc.zip"
+          python -m pytest -q \
+            experiments/scenarios/tests/test_week_host_schema.py \
+            experiments/scenarios/tests/test_week_host.py \
+            experiments/scenarios/tests/test_week_checkout_worker.py \
+            experiments/scenarios/tests/test_fake_agentcore_gateway.py \
+            experiments/scenarios/tests/test_friday_probe_timeout.py \
+            experiments/scenarios/tests/test_superbowl_owners_live.py \
+            experiments/scenarios/tests/test_shared_session_names.py \
+            experiments/scenarios/tests/test_psql_toolkit_live.py
+      # Every other live test logs in through trust authentication. This step gives one
+      # role a SCRAM password and a pg_hba.conf line that requires it, so Sunday's owners
+      # must log in with the password the lane hands them on stdin. The password is a test
+      # value; its space, '=', ':', '\' and '#' exercise the handoff's escaping.
+      - name: Require SCRAM for one role and log Sunday's owners in with the handed-over password
+        env:
+          AURORA_LIVE_PG_TESTS: "1"
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGDATABASE: dat432_scram
+          PGSSLMODE: disable
+          DAT432_SCRAM_ROLE: dat432_scram_owner
+          DAT432_SCRAM_PASSWORD: 's3 cr=t:p\w#d!'
+        run: |
+          printf '%s\n' "SET password_encryption = 'scram-sha-256';" \
+            "CREATE ROLE dat432_scram_owner LOGIN PASSWORD :'password';" \
+            "CREATE DATABASE dat432_scram OWNER dat432_scram_owner;" |
+            docker exec --interactive pg18 psql --username workshop --set ON_ERROR_STOP=1 \
+              --set password="$DAT432_SCRAM_PASSWORD"
+          hba="$(docker exec pg18 psql --username workshop --no-align --tuples-only \
+            --command 'SHOW hba_file')"
+          docker exec --user postgres pg18 \
+            sed -i '1i host dat432_scram dat432_scram_owner all scram-sha-256' "$hba"
+          docker exec pg18 psql --username workshop --command 'SELECT pg_reload_conf()'
+          # The reload is asynchronous: wait until a login without the password is refused.
+          passwordless() {
+            docker exec pg18 psql --host 127.0.0.1 --username dat432_scram_owner \
+              --dbname dat432_scram --no-password --command 'SELECT 1' >/dev/null 2>&1
+          }
+          for attempt in $(seq 1 20); do
+            if ! passwordless; then
+              break
+            fi
+            sleep 0.5
+          done
+          if passwordless; then
+            echo "The SCRAM rule for dat432_scram_owner never took effect." >&2
+            exit 1
+          fi
+          # The test skips without its variables or off Linux; here all three must run.
+          result="$(python -m pytest -q -rs \
+            experiments/scenarios/tests/test_superbowl_owner_scram_live.py)"
+          echo "$result"
+          echo "$result" | tail -n 1 | grep -q '^3 passed'
+      - name: Exercise the week lanes against PostgreSQL 18 with wal2json under a non-UTC session time zone
+        env:
+          AURORA_LIVE_PG_TESTS: "1"
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGDATABASE: workshop
+          PGUSER: workshop
+          PGPASSWORD: workshop
+          PGSSLMODE: disable
+          PGTZ: America/New_York
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64" DAT432_JDBC_ARCHIVE="$RUNNER_TEMP/midweek-jdbc.zip"
+          python -m pytest -q \
+            experiments/scenarios/tests/test_week_host_schema.py \
+            experiments/scenarios/tests/test_week_host.py \
+            experiments/scenarios/tests/test_week_checkout_worker.py \
+            experiments/scenarios/tests/test_fake_agentcore_gateway.py \
+            experiments/scenarios/tests/test_friday_probe_timeout.py \
+            experiments/scenarios/tests/test_superbowl_owners_live.py \
+            experiments/scenarios/tests/test_shared_session_names.py \
+            experiments/scenarios/tests/test_psql_toolkit_live.py
+
+  infrastructure:
+    name: Infrastructure lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+      # Pinned so a new cfn-lint major cannot flip this gate without a repo change; its
+      # dependencies are pinned in the constraints file.
+      - name: Install cfn-lint
+        run: python -m pip install --constraint constraints-reinvent-2026.txt "cfn-lint==1.59.0"
+      - name: Lint CloudFormation
+        run: cfn-lint templates/*.yaml experiments/scenarios/controller-host/*.yaml experiments/managed-evaluation/*.yaml
+      - name: Lint the managed evaluation discovery template
+        run: |
+          python -c 'import sys; sys.path.insert(0, "experiments/managed-evaluation"); import json, discovery_stack as d; print(json.dumps(d.template(archive_bucket="dat432-mee-archive-bucket", archive_key_arn="arn:aws:kms:us-east-1:123456789012:key/archive", logs_key_arn="arn:aws:kms:us-east-1:123456789012:key/logs")))' > "$RUNNER_TEMP/mee-discovery.json"
+          cfn-lint "$RUNNER_TEMP/mee-discovery.json" -r us-east-1
+      # The checker validates both halves of the participant boundary: the
+      # pre-provisioning JSON and the exact stack-attached policy, including
+      # contentspec role wiring. It is repeated here even though it is also a
+      # pre-commit hook, so --no-verify cannot bypass the infrastructure gate.
+      - name: Check the participant IAM boundary is least-privilege
+        run: python3 scripts/check-iam-policy.py
+
+  specialist-container:
+    name: ARM64 specialist container
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the pinned AgentCore architecture
+        run: |
+          docker build --platform linux/arm64 \
+            --build-arg SOURCE_COMMIT="$GITHUB_SHA" \
+            -f deploy/agent-a2a/Dockerfile -t workshop-specialist:review .
+      - name: Check dependencies and packaged prompts without AWS calls
+        run: |
+          docker run --rm workshop-specialist:review python -m pip check
+          docker run --rm workshop-specialist:review python -c \
+            'import os; from aurora_pg_scenarios.agenteats.specialist_runtime import consult_agent; from workshop_backend.agent_service import _agent_md_prompt; assert os.getuid() == 10001; assert _agent_md_prompt(); assert callable(consult_agent)'
+      - name: Check the actual container transport
+        run: |
+          container_id="$(docker run --rm -d -p 127.0.0.1:19000:9000 workshop-specialist:review)"
+          trap 'docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:19000/ping >/tmp/specialist-ping.json; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then docker logs "$container_id"; exit 1; fi
+          curl --fail --silent http://127.0.0.1:19000/.well-known/agent-card.json >/tmp/specialist-card.json
+          python3 -c 'import json; assert json.load(open("/tmp/specialist-ping.json")); assert json.load(open("/tmp/specialist-card.json"))'
+
+  live-agent-container:
+    name: ARM64 live DBA agent
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify provenance and build the runtime
+        run: |
+          python3 scripts/stage-live-agent.py /tmp/live-agent-source.zip
+          docker build --platform linux/arm64 \
+            -f agents/agentcore-runtime/Dockerfile -t workshop-live-agent:review .
+          docker run --rm workshop-live-agent:review python -m pip check
+          docker run --rm workshop-live-agent:review python -c 'import os; assert os.getuid() == 1001'
+      - name: Build and load the isolated ARM64 diagnostics Lambda package
+        run: |
+          mkdir -p /tmp/diagnostics-package
+          docker run --rm --user root -v "$PWD:/source:ro" -v /tmp/diagnostics-package:/output \
+            -e PYTHON=/app/.venv/bin/python workshop-live-agent:review \
+            bash /source/scripts/build-diagnostics-asset.sh /output/diagnostics.zip
+          docker run --rm -v "$PWD:/source:ro" -v /tmp/diagnostics-package:/output:ro \
+            workshop-live-agent:review python -I -S \
+            /source/scripts/check-diagnostics-package.py /output/diagnostics.zip
+      # Without the Gateway URL the adapter has no tool path, so uvicorn must exit.
+      # timeout's 124 means it kept running, which is a failure too.
+      - name: Verify the runtime refuses to start without its Gateway
+        run: |
+          set +e
+          timeout 60 docker run --rm workshop-live-agent:review
+          status=$?
+          set -e
+          test "$status" -ne 0 && test "$status" -ne 124
+      - name: Verify runtime health and mandatory authorization
+        run: |
+          container_id="$(docker run --rm -d -e AGENTEATS_GATEWAY_URL=https://smoke-test.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp \
+            -p 127.0.0.1:18080:8080 workshop-live-agent:review)"
+          trap 'docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/ping >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:18080/ping
+          test "$(curl --silent --output /tmp/live-agent-unauthorized.json --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' -d '{"scenario":"friday","arm":"baseline"}' \
+            http://127.0.0.1:18080/invocations)" = 401

@@ -1,0 +1,53 @@
+{
+  "schema_version": "agent-calls-v2",
+  "lab": "midweek",
+  "observed_at": "2026-10-06T08:10:00+00:00",
+  "comparison_id": "5f3c2a1b-0000-4000-8000-00000000000a",
+  "investigating": [
+    {
+      "row": "pair-1-baseline",
+      "arm": "baseline",
+      "pair": 1,
+      "started_at": "2026-10-06T08:08:00+00:00",
+      "calls": [
+        {
+          "tool": "describe_db_proxy",
+          "arguments": null,
+          "result": null,
+          "status": null,
+          "ended_at": "2026-10-06T08:08:19.600000+00:00",
+          "elapsed_s": 19.6,
+          "lag_s": 1.1
+        }
+      ],
+      "unavailable": null
+    },
+    {
+      "row": "pair-1-skill",
+      "arm": "skill",
+      "pair": 1,
+      "started_at": "2026-10-06T08:08:00+00:00",
+      "calls": [
+        {
+          "tool": "execute_read_only_db_query",
+          "arguments": "SELECT pid, usename, application_name, state FROM pg_stat_activity",
+          "result": "1 row: pid, usename, state",
+          "status": "success",
+          "ended_at": "2026-10-06T08:08:19.600000+00:00",
+          "elapsed_s": 19.6,
+          "lag_s": 2.6
+        },
+        {
+          "tool": "execute_read_only_db_query",
+          "arguments": "SELECT has_table_privilege('x', 'SELECT')",
+          "result": "Read-only diagnostic boundary: has_table_privilege is not allowed.",
+          "status": "error",
+          "ended_at": "2026-10-06T08:08:10.800000+00:00",
+          "elapsed_s": 10.8,
+          "lag_s": 1.4
+        }
+      ],
+      "unavailable": null
+    }
+  ]
+}

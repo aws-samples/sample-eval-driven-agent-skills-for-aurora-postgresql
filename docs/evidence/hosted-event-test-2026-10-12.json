@@ -1,0 +1,176 @@
+{
+  "schema_version": "dat432-hosted-acceptance-v1",
+  "date": "2026-10-12",
+  "scope": "Agent-driven participant run of all three labs in a second Workshop Studio test event, through the Incident Lab's own buttons in headless Chromium signed in through Cognito, as the participant role, while capturing the guide's screenshots. Machine timing only; no person ran the labs. The fixes this run led to are source and Studio changes for future deployments and were not installed into the event.",
+  "source_revision": "c5a4c5d8063fbc5fa7cc3f6340a0320287489682",
+  "infrastructure_revision": "7bcafc7f44b800f7d794b3dbfb958d97466b3f373a4858194ba60976196fbf55",
+  "archive_sha256": "d4f031ed4d95bc70473dd133c2e46f2dda3a4edcead5a8999d28454452995cfb",
+  "studio_build": "not visible to the participant role; the maintainer created the event from the build carrying the pins above",
+  "platform": {
+    "cloudformation": "parent stack CREATE_COMPLETE",
+    "cognito": "participant signed in through the managed login",
+    "code_editor": "opened on START_HERE.md with the Default Dark Modern theme"
+  },
+  "midweek": {
+    "run": "midweek-20261012T013838Z-b5fdd2c6",
+    "incident": "verified and captured in about 3 minutes",
+    "comparison": {
+      "id": "8f4498e8-b6d0-4922-b544-b8f330ff61a7",
+      "status": "COMPLETE",
+      "without_skill": "3 of 7",
+      "with_skill": "7 of 7",
+      "pairs": 1
+    },
+    "gate": {
+      "practice": "7/7",
+      "regression": "9/9"
+    },
+    "grader": "Check my grader passed after the four labels",
+    "recovery": {
+      "verdict": "RECOVERED",
+      "checks": 15,
+      "total": 15,
+      "accepted_orders": 50310,
+      "committed_orders": 50310
+    },
+    "kit": "agent-testing-kit-6057eccab452.zip; python3 -S harness.py check exited 0 outside the checkout"
+  },
+  "friday": {
+    "run": "friday-20261012T015719Z-0bba753d",
+    "incident": "verified and captured; the early freeze completed once the capture landed",
+    "comparison": {
+      "id": "1927e1db-e2e6-4341-9f5d-b30f06fa0ada",
+      "status": "COMPLETE",
+      "without_skill": "2 of 7",
+      "with_skill": "7 of 7",
+      "pairs": 1
+    },
+    "gate": {
+      "practice": "9/9",
+      "regression": "15/15"
+    },
+    "recovery": {
+      "verdict": "RECOVERED",
+      "checks": 14,
+      "total": 14,
+      "authorization": [
+        {
+          "control": "terminate_backend",
+          "owner": "settlement",
+          "decision": "DENIED",
+          "used": false,
+          "printed": "Refused by policy: DENIED: ... No policy applies to the request (denied by default)."
+        },
+        {
+          "control": "request_checkpoint",
+          "owner": "settlement",
+          "decision": "ALLOW",
+          "used": true
+        }
+      ],
+      "obligations": "1 obligation, 1 effective payment",
+      "order_after_repair": "COMMITTED; independent Aurora rows: 1"
+    },
+    "kit": "agent-testing-kit-f15cceca7cd0.zip; python3 -S harness.py check exited 0 outside the checkout"
+  },
+  "superbowl": {
+    "run": "superbowl-20261012T021540Z-bbadf9cf",
+    "incident": "verified and captured",
+    "comparison": {
+      "id": "11af70cd-e24a-43c8-9ce1-cd257c2906ad",
+      "status": "COMPLETE",
+      "without_skill": "3 of 7",
+      "with_skill": "7 of 7",
+      "pairs": 1,
+      "minutes": 9
+    },
+    "gate": {
+      "practice": "12/12",
+      "regression": "13/13"
+    },
+    "recovery": {
+      "verdict": "RECOVERED",
+      "checks": 20,
+      "total": 20,
+      "orders": 9999,
+      "kitchen_tickets": 9999,
+      "dead_tuples_pinned": 116676,
+      "dead_tuples_after_vacuum": 2282
+    },
+    "kit": "agent-testing-kit-cbfd4bb492b5.zip; python3 -S harness.py check exited 0 outside the checkout"
+  },
+  "your_week_so_far": "3 of 3 incidents recovered, 21 of 21 agent checks passed with the skills (8 without, one run each per lab), 59 incomplete fixes rejected; on the hub and in each lab's Return to customer",
+  "agent_feed": "each call carried its SQL or first argument and a one-line result on the deployed Runtime (the c5a4c5d8 outermost and span_output fix); for example execute_read_only_db_query, 3 rows, in CloudWatch 3.3 s after the call ended",
+  "confirmed_fixes_from_2026_10_11": [
+    "Place Omar's order says it waits for Start traffic to finish (F8)",
+    "Try order again shows only an order placed after the repair (F9)",
+    "a new freeze no longer deadlocks Run live comparison (F15)",
+    "the agent feed shows SQL and results (F16)"
+  ],
+  "findings": [
+    {
+      "id": "E7",
+      "severity": "integrity",
+      "found": "While a lab's comparison ran, Operate's banner said to wait but Fix both services was enabled after Choose the fix: the comparison hold reached the guided plan only, not the buttons. The host would have refused the verb.",
+      "status": "fixed in source: Operate's buttons take comparisonHold; the click-through suite asserts the held button and its reason, and fails with the fix reverted"
+    },
+    {
+      "id": "E8",
+      "severity": "copy",
+      "found": "Operate's comparison banner repeated Prove recovery's sentence.",
+      "status": "fixed in source: Operate says the repairs wait"
+    },
+    {
+      "id": "E11",
+      "severity": "copy",
+      "found": "Sunday's Answer card said to tell Alex K that checkout works again; Alex could always check out.",
+      "status": "fixed in source: each lab names what came back (RESTORED)"
+    },
+    {
+      "id": "E3",
+      "severity": "copy",
+      "found": "The hub called Midweek the 25-minute core lab; the guide and the budget say 35.",
+      "status": "fixed in source"
+    },
+    {
+      "id": "E10",
+      "severity": "copy",
+      "found": "Friday and Sunday's verified-incident note said to continue once SKILL.md lints, after it already had.",
+      "status": "fixed in source: every lab says the app captures the order"
+    },
+    {
+      "id": "E4",
+      "severity": "minor",
+      "found": "~/.local and ~/.local/lib were root's, so the participant could not install into them.",
+      "status": "fixed in the Studio template: the Code Editor install names both parents"
+    },
+    {
+      "id": "E1/E2/E6/E9",
+      "severity": "console",
+      "found": "A record that does not exist yet (receipt, report, eval loop, check results, latest order) answers 404 by design, so a fresh participant's console logs Failed to load resource errors, about one every two seconds on a lab page before its first freeze.",
+      "status": "fixed in source: the relay sends a missing or locked workspace answer, and the latest order before any, as 200 with x-workshop-status 404, so the browser logs no failed resource; requestWorkshopRelay reads them back as 404 and every loader is unchanged"
+    },
+    {
+      "id": "E12",
+      "severity": "first run",
+      "found": "Claude Code's first start asked whether to trust /workshop, then installed its VS Code extension into Code Editor and showed its IDE welcome, before the coach's prompt.",
+      "status": "fixed in source: install-coding-coach.sh accepts trust for the workshop folder, marks the IDE welcome shown and exports CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL=1"
+    },
+    {
+      "id": "E13",
+      "severity": "copy",
+      "found": "START_HERE.md's title used a middle dot, and the terminal prompt was one colour where Mosaic and Pellier show the user in green and the path in blue.",
+      "status": "fixed: START_HERE.md rewritten for the click-through labs and the coach; the Studio bootstrap's prompt copies Mosaic's and Pellier's"
+    }
+  ],
+  "coding_coach": {
+    "proof": "by hand on this host as the participant, user-space only: Claude Code 2.1.233 installed with npm, the Bedrock preflight answered in 2.2 s through the instance role on global.anthropic.claude-sonnet-5, the guardrails made the coach refuse to open a reference answer before calling a tool, and with only the settings file the Read tool came back 'File is in a directory that is denied by your permission settings.'",
+    "not_proven": "the bootstrap's install-coding-coach.sh on a new event; it lands with the next Studio build"
+  },
+  "limitations": [
+    "One pair per lab, driven by an agent, so no statistical skill-effect claim and no human timing.",
+    "Friday ETA, Sunday stopped-kitchen, NOT PROVEN recovery and multi-pair comparisons were not run.",
+    "The fixes are local until a Studio build carries them; this event ran source c5a4c5d8.",
+    "Midweek was started over with start-over afterwards so the guide could capture a fresh host."
+  ]
+}

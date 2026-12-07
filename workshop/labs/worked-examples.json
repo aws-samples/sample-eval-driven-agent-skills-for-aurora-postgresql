@@ -1,0 +1,123 @@
+{
+  "schema_version": "worked-examples-v1",
+  "grader": {
+    "midweek": {
+      "question": "Did every test checkout answer in under 3 seconds?",
+      "code": "def confirmed(evidence: dict) -> bool:\n    try:\n        return max(evidence[\"checkout_seconds\"]) < 3\n    except (KeyError, TypeError, ValueError):\n        return False",
+      "missing_key": "checkout_seconds",
+      "record": { "checkout_seconds": [0.8, 1.1, 0.9] },
+      "record_shown": "{\"checkout_seconds\": [0.8, 1.1, 0.9]}",
+      "workshop_answer": true,
+      "false_pass": {
+        "code": "def confirmed(evidence: dict) -> bool:\n    seconds = evidence[\"checkout_seconds\"]\n    return sum(seconds) / len(seconds) < 3",
+        "record": { "checkout_seconds": [0.5, 0.5, 0.5, 0.5, 9.0] },
+        "shown": "[0.5, 0.5, 0.5, 0.5, 9.0]",
+        "text": "False pass: a grader that averaged the times says yes to [0.5, 0.5, 0.5, 0.5, 9.0], where one checkout took 9 seconds. The workshop's answer is no."
+      },
+      "false_fail": {
+        "code": "def confirmed(evidence: dict) -> bool:\n    return max(evidence[\"checkout_seconds\"]) < 1",
+        "text": "False fail: a grader that demanded under 1 second says no to the record above, where the workshop's answer is yes."
+      }
+    },
+    "friday": {
+      "question": "Did Omar's fresh checkout get its row lock in under 5 seconds?",
+      "code": "def confirmed(evidence: dict) -> bool:\n    try:\n        return evidence[\"lock_wait_seconds\"] < 5\n    except (KeyError, TypeError, ValueError):\n        return False",
+      "missing_key": "lock_wait_seconds",
+      "record": { "lock_wait_seconds": 0.4 },
+      "record_shown": "{\"lock_wait_seconds\": 0.4}",
+      "workshop_answer": true,
+      "false_pass": {
+        "code": "def confirmed(evidence: dict) -> bool:\n    return evidence[\"lock_wait_seconds\"] < 30",
+        "record": { "lock_wait_seconds": 25.0 },
+        "shown": "25.0",
+        "text": "False pass: a limit of 30 seconds says yes to a wait of 25.0, which is the incident itself. The workshop's answer is no."
+      },
+      "false_fail": {
+        "code": "def confirmed(evidence: dict) -> bool:\n    return evidence[\"lock_wait_seconds\"] < 0.1",
+        "text": "False fail: a limit of 0.1 seconds says no to the record above, where the workshop's answer is yes."
+      }
+    },
+    "superbowl": {
+      "question": "Did every test order get its kitchen ticket within 60 seconds?",
+      "code": "def confirmed(evidence: dict) -> bool:\n    try:\n        return max(evidence[\"ticket_seconds\"]) < 60\n    except (KeyError, TypeError, ValueError):\n        return False",
+      "missing_key": "ticket_seconds",
+      "record": { "ticket_seconds": [2.0, 3.5] },
+      "record_shown": "{\"ticket_seconds\": [2.0, 3.5]}",
+      "workshop_answer": true,
+      "false_pass": {
+        "code": "def confirmed(evidence: dict) -> bool:\n    return evidence[\"ticket_seconds\"][0] < 60",
+        "record": { "ticket_seconds": [2.0, 400.0] },
+        "shown": "[2.0, 400.0]",
+        "text": "False pass: a grader that looked only at the first order says yes to [2.0, 400.0], where the second ticket took 400 seconds. The workshop's answer is no."
+      },
+      "false_fail": {
+        "code": "def confirmed(evidence: dict) -> bool:\n    return max(evidence[\"ticket_seconds\"]) < 2",
+        "text": "False fail: a grader that demanded under 2 seconds says no to the record above, where the workshop's answer is yes."
+      }
+    }
+  },
+  "recovery": {
+    "midweek": {
+      "from_starter": false,
+      "title": "An order that timed out but committed",
+      "code": "def recovered(evidence: dict) -> bool:\n    try:\n        checkout = evidence[\"checkout\"]\n        failed = set(checkout[\"failed_order_ids\"])\n        committed = set(checkout[\"committed_order_ids\"])\n        return not (failed & committed)\n    except (KeyError, TypeError, ValueError):\n        return False",
+      "case": "timeout_did_commit",
+      "suite": "practice",
+      "facts": [
+        "order-1 and order-2 were accepted and committed.",
+        "order-timeout failed for the customer: the client stopped waiting.",
+        "Aurora committed order-timeout anyway."
+      ],
+      "result": "False, because order-timeout is both failed and committed. Expected: not recovered. Rejected, correctly.",
+      "notes": [
+        "The client gave up but the order committed: the customer saw a failure, and a retry would order twice.",
+        "Your three TODOs ask other questions; this check only shows how a condition reads a record.",
+        "Check my recovery check runs this case on yours, and yours must say no too."
+      ]
+    },
+    "friday": {
+      "from_starter": true,
+      "title": "A merchant paid twice",
+      "code": "            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and settlement_proof(evidence[\"settlement\"])[\"passed\"]",
+      "case": "duplicate_effective_payment",
+      "suite": "practice",
+      "facts": [
+        "The checkout is fine: order-1 and order-2 were accepted and committed.",
+        "The settlement owes restaurant-42 one chunk, chunk-1, for USD 125.00 (12,500 minor units).",
+        "Two paid receipts cover it: payment-1 and payment-2."
+      ],
+      "proofs": [
+        { "fn": "checkout_proof", "arg": "checkout", "passed": true },
+        { "fn": "settlement_proof", "arg": "settlement", "passed": false }
+      ],
+      "result": "False, because settlement_proof is False. Expected: not recovered. Rejected, correctly.",
+      "notes": [
+        "Every condition joined by and must hold, so one No rejects the repair.",
+        "A check that stopped at a committed checkout would say yes to a merchant paid twice.",
+        "Check my recovery check runs your practice cases. Submit freezes the file and adds cases you have not run."
+      ]
+    },
+    "superbowl": {
+      "from_starter": true,
+      "title": "An order with two kitchen tickets",
+      "code": "            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and committed == delivered_cohort\n            and kitchen_proof(evidence[\"kitchen\"])[\"passed\"]",
+      "case": "second_effective_ticket",
+      "suite": "practice",
+      "facts": [
+        "The checkout is fine: order-1 and order-2 were accepted and committed.",
+        "The kitchen has three acknowledgements for two orders.",
+        "order-1 has two effective tickets: ticket-1 and second-ticket."
+      ],
+      "proofs": [
+        { "fn": "checkout_proof", "arg": "checkout", "passed": true },
+        { "fn": "kitchen_proof", "arg": "kitchen", "passed": false }
+      ],
+      "result": "False, because kitchen_proof is False. Expected: not recovered. Rejected, correctly.",
+      "notes": [
+        "Every condition joined by and must hold, so one No rejects the repair.",
+        "A check that stopped at committed orders would say yes while the kitchen cooks order-1 twice.",
+        "Check my recovery check runs your practice cases. Submit freezes the file and adds cases you have not run."
+      ]
+    }
+  }
+}

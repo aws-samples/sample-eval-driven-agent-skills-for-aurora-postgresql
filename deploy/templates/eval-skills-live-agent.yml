@@ -1,0 +1,715 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Cognito-authenticated AgentEats Agent, built from the checksum-verified workshop source archive; its tools come only from the AgentCore Gateway.
+Parameters:
+  WorkshopId:
+    Type: String
+    AllowedPattern: ^[a-z0-9][a-z0-9-]{2,40}$
+  ClusterArn:
+    Type: String
+    AllowedPattern: arn:aws:rds:[a-z0-9-]+:[0-9]{12}:cluster:[A-Za-z0-9-]+
+  WriterInstanceId:
+    Type: String
+  ReaderSecretArn:
+    Type: String
+    AllowedPattern: arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+
+  DatabaseName:
+    Type: String
+    Default: workshop
+    AllowedPattern: '[A-Za-z_][A-Za-z0-9_]*'
+  RuntimeName:
+    Type: String
+    Default: agenteats_live_dba
+    AllowedPattern: '[A-Za-z][A-Za-z0-9_]{0,47}'
+  UserPool:
+    Type: String
+  AppClient:
+    Type: String
+  AssetsBucketName:
+    Type: String
+  AssetsBucketPrefix:
+    Type: String
+  SourceArchiveName:
+    Type: String
+  SourceArchiveSha256:
+    Type: String
+    AllowedPattern: ^[0-9a-f]{64}$
+  SourceRevision:
+    Type: String
+    AllowedPattern: ^[0-9a-f]{40}$
+    Description: The source commit the bundle, and so the image, was built from.
+  GatewayArn:
+    Type: String
+    AllowedPattern: arn:aws:bedrock-agentcore:[a-z0-9-]+:[0-9]{12}:gateway/[A-Za-z0-9-]+
+    ConstraintDescription: The agent's only path to Aurora and its telemetry is the AgentCore
+      Gateway; deploy with EnableAgentCorePolicy=true.
+    Description: The AgentCore Gateway whose AgentEatsDiagnostics target serves the agent's tools.
+  GatewayUrl:
+    Type: String
+    AllowedPattern: https://[^/]+/.+
+    ConstraintDescription: The agent's only path to Aurora and its telemetry is the AgentCore
+      Gateway; deploy with EnableAgentCorePolicy=true.
+    Description: That Gateway's MCP URL; the Runtime refuses to start without it.
+Resources:
+  # Deleted with the stack: the three log groups it encrypts (build, build helper and Runtime)
+  # are this stack's and are deleted first, so a retained key would protect no data and only
+  # bill its owner. Deletion is scheduled with the shortest pending window.
+  LogsKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      EnableKeyRotation: true
+      PendingWindowInDays: 7
+      Description: Encrypt AgentEats build and runtime logs
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            AWS:
+              Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+          Action: kms:*
+          Resource: '*'
+        - Effect: Allow
+          Principal:
+            Service:
+              Fn::Sub: logs.${AWS::Region}.amazonaws.com
+          Action:
+          - kms:Encrypt
+          - kms:Decrypt
+          - kms:ReEncrypt*
+          - kms:GenerateDataKey*
+          - kms:DescribeKey
+          Resource: '*'
+          Condition:
+            ArnLike:
+              kms:EncryptionContext:aws:logs:arn:
+              - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/agenteats/${AWS::StackName}/*
+              - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*
+  BuildLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /agenteats/${AWS::StackName}/build
+      RetentionInDays: 14
+      KmsKeyId:
+        Fn::GetAtt:
+        - LogsKey
+        - Arn
+  # Kept when the stack is deleted: CloudFormation cannot delete a repository that still holds
+  # images, and the Runtime's image is always there, so deleting it would fail the stack's
+  # teardown. In an account of your own, deploy/own-account/deploy.py teardown --delete-bucket
+  # removes the repository after the stack.
+  Images:
+    Type: AWS::ECR::Repository
+    Metadata:
+      checkov:
+        skip:
+        - id: CKV_AWS_136
+          comment: >-
+            Images uses AES256 and is retained when the stack is deleted; EncryptionConfiguration
+            cannot change in place (it replaces the repository holding the Runtime's image), and a
+            KMS key would need grants for CodeBuild and the Runtime pull.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: MUTABLE
+      EncryptionConfiguration:
+        EncryptionType: AES256
+  BuildRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+        # BuildRole carries its inline policy scoped-build, which belongs to this role alone and is
+        # created and deleted with it; a managed policy would be a second resource granting the same
+        # permissions, and moving it is a property change.
+        - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: codebuild.amazonaws.com
+          Action: sts:AssumeRole
+          Condition:
+            StringEquals:
+              aws:SourceAccount:
+                Ref: AWS::AccountId
+            ArnEquals:
+              aws:SourceArn:
+                Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${AWS::StackName}
+      Policies:
+      - PolicyName: scoped-build
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - s3:GetObject
+            - s3:GetObjectVersion
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${AssetsBucketName}/${AssetsBucketPrefix}${SourceArchiveName}
+          - Effect: Allow
+            Action: s3:GetBucketLocation
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:s3:::${AssetsBucketName}
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::GetAtt:
+              - BuildLogs
+              - Arn
+          - Effect: Allow
+            Action: ecr:GetAuthorizationToken
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - ecr:BatchCheckLayerAvailability
+            - ecr:GetDownloadUrlForLayer
+            - ecr:BatchGetImage
+            - ecr:InitiateLayerUpload
+            - ecr:UploadLayerPart
+            - ecr:CompleteLayerUpload
+            - ecr:PutImage
+            Resource:
+              Fn::GetAtt:
+              - Images
+              - Arn
+  Build:
+    Type: AWS::CodeBuild::Project
+    Metadata:
+      guard:
+        SuppressedRules:
+        # Build has Artifacts NO_ARTIFACTS and Source NO_SOURCE (the buildspec downloads the
+        # checksum-verified source ZIP), so the project key would encrypt no artifact or cache; its
+        # logs go to BuildLogs, which uses the LogsKey CMK.
+        - CODEBUILD_ENCRYPTION_KEY_RULE
+    Properties:
+      Name:
+        Ref: AWS::StackName
+      ServiceRole:
+        Fn::GetAtt:
+        - BuildRole
+        - Arn
+      # The image now carries ADOT and the OpenTelemetry stack; 20 minutes, as the
+      # source's own build project allows. BuildFunction waits past one Lambda lifetime.
+      TimeoutInMinutes: 20
+      QueuedTimeoutInMinutes: 5
+      ConcurrentBuildLimit: 1
+      Artifacts:
+        Type: NO_ARTIFACTS
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          phases:
+            pre_build:
+              commands:
+              - aws s3 cp "$SOURCE_URI" /tmp/workshop-source.zip --only-show-errors
+              - printf "%s  %s\n" "$SOURCE_SHA256" /tmp/workshop-source.zip | sha256sum --check
+                -
+              - unzip -q /tmp/workshop-source.zip -d /tmp/workshop-source
+              - cd /tmp/workshop-source
+              - ': "${IMAGE_TAG:?Set a source-hash image tag}"'
+              - 'if [ -n "${EXPECTED_SOURCE_REVISION:-}" ]; then test "$CODEBUILD_RESOLVED_SOURCE_VERSION" = "$EXPECTED_SOURCE_REVISION"; fi'
+              - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username
+                AWS --password-stdin "$ECR_REPO_URI"
+            build:
+              commands:
+              - docker build --platform linux/arm64 -f agents/agentcore-runtime/Dockerfile -t
+                "$ECR_REPO_URI:$IMAGE_TAG" .
+              - test "$(docker inspect "$ECR_REPO_URI:$IMAGE_TAG" --format "{{.Architecture}}")"
+                = arm64
+              # Without AGENTEATS_GATEWAY_URL the adapter must exit; 124 means it kept running.
+              - 'status=0; timeout 60 docker run --rm "$ECR_REPO_URI:$IMAGE_TAG" || status=$?; test "$status" -ne 0 && test "$status" -ne 124'
+              - docker run -d --name agenteats-runtime-check -e AGENTEATS_GATEWAY_URL=https://smoke-test.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp
+                -p 127.0.0.1:8080:8080 "$ECR_REPO_URI:$IMAGE_TAG"
+              - for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:8080/ping
+                && break; sleep 1; done
+              - curl --fail --silent http://127.0.0.1:8080/ping || { docker logs agenteats-runtime-check;
+                exit 1; }
+              - 'test "$(curl --silent --output /tmp/unauthorized.json --write-out ''%{http_code}''
+                -H ''Content-Type: application/json'' -d ''{"scenario":"friday","arm":"baseline"}''
+                http://127.0.0.1:8080/invocations)" = 401'
+              - docker stop agenteats-runtime-check
+            post_build:
+              commands:
+              - test "$CODEBUILD_BUILD_SUCCEEDING" = 1
+              - docker tag "$ECR_REPO_URI:$IMAGE_TAG" "$ECR_REPO_URI:latest"
+              - docker push "$ECR_REPO_URI:$IMAGE_TAG"
+              - docker push "$ECR_REPO_URI:latest"
+      Environment:
+        Type: ARM_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-aarch64-standard:3.0
+        PrivilegedMode: true
+        EnvironmentVariables:
+        - Name: ECR_REPO_URI
+          Type: PLAINTEXT
+          Value:
+            Fn::GetAtt:
+            - Images
+            - RepositoryUri
+        - Name: SOURCE_URI
+          Type: PLAINTEXT
+          Value:
+            Fn::Sub: s3://${AssetsBucketName}/${AssetsBucketPrefix}${SourceArchiveName}
+      LogsConfig:
+        CloudWatchLogs:
+          Status: ENABLED
+          GroupName:
+            Ref: BuildLogs
+  # The Cedar permits and forbid in eval-skills-agentcore.yml name this role, so
+  # its name is fixed: eval-skills-<WorkshopId>-agent, the same form as the
+  # participant role.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+        # RuntimeRole carries its inline policy live-investigation, which belongs to this role alone
+        # and is created and deleted with it; a managed policy would be a second resource granting
+        # the same permissions, and moving it is a property change.
+        - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      RoleName:
+        Fn::Sub: eval-skills-${WorkshopId}-agent
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: bedrock-agentcore.amazonaws.com
+          Action: sts:AssumeRole
+          Condition:
+            StringEquals:
+              aws:SourceAccount:
+                Ref: AWS::AccountId
+            ArnLike:
+              aws:SourceArn:
+                Fn::Sub: arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:runtime/${RuntimeName}-*
+      Policies:
+      - PolicyName: live-investigation
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - bedrock:InvokeModel
+            - bedrock:InvokeModelWithResponseStream
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-opus-5
+            - Fn::Sub: arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-opus-5
+          # The agent's only data path: MCP tools/call through the Gateway, where
+          # AgentCore Policy permits the diagnostics tools and forbids every
+          # executor tool. No Data API, secret, RDS, CloudWatch, PI or Logs
+          # Insights access remains on this role.
+          - Effect: Allow
+            Action: bedrock-agentcore:InvokeGateway
+            Resource:
+              Ref: GatewayArn
+          # AgentCore Observability, as the Runtime execution-role documentation
+          # lists it, except logs:CreateLogGroup: with it AgentCore creates
+          # <runtime-id>-DEFAULT itself seconds after the Runtime exists, and
+          # RuntimeLogs (KMS, 14 days) then fails with "already exists".
+          - Effect: Allow
+            Action:
+            - logs:DescribeLogStreams
+            - logs:PutResourcePolicy
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*
+          - Effect: Allow
+            Action: logs:DescribeLogGroups
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*:log-stream:*
+          - Effect: Allow
+            Action:
+            - xray:PutTraceSegments
+            - xray:PutTelemetryRecords
+            - xray:GetSamplingRules
+            - xray:GetSamplingTargets
+            Resource: '*'
+          - Effect: Allow
+            Action: cloudwatch:PutMetricData
+            Resource: '*'
+            Condition:
+              StringEquals:
+                cloudwatch:namespace: bedrock-agentcore
+          - Effect: Allow
+            Action: ecr:GetAuthorizationToken
+            Resource: '*'
+          - Effect: Allow
+            Action:
+            - ecr:BatchGetImage
+            - ecr:GetDownloadUrlForLayer
+            Resource:
+              Fn::GetAtt:
+              - Images
+              - Arn
+  Runtime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Properties:
+      AgentRuntimeName:
+        Ref: RuntimeName
+      Description: AgentEats Agent, Cognito participants, read-only tools through the AgentCore Gateway
+      AgentRuntimeArtifact:
+        ContainerConfiguration:
+          ContainerUri:
+            Fn::GetAtt:
+            - BuiltImage
+            - ImageUri
+      RoleArn:
+        Fn::GetAtt:
+        - RuntimeRole
+        - Arn
+      ProtocolConfiguration: HTTP
+      PlatformVersion: V1
+      NetworkConfiguration:
+        NetworkMode: PUBLIC
+      LifecycleConfiguration:
+        IdleRuntimeSessionTimeout: 300
+        MaxLifetime: 1800
+      AuthorizerConfiguration:
+        CustomJWTAuthorizer:
+          DiscoveryUrl:
+            Fn::Sub: https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}/.well-known/openid-configuration
+          AllowedClients:
+          - Ref: AppClient
+      RequestHeaderConfiguration:
+        RequestHeaderAllowlist:
+        - Authorization
+      EnvironmentVariables:
+        APG_REGION:
+          Ref: AWS::Region
+        APG_ACCOUNT_ID:
+          Ref: AWS::AccountId
+        APG_MODEL_ID: global.anthropic.claude-opus-5
+        APG_DB_INSTANCE_ID:
+          Ref: WriterInstanceId
+        # build_config() requires it; the role cannot read the secret, the
+        # diagnostics Lambda does.
+        APG_SECRET_ARN:
+          Ref: ReaderSecretArn
+        APG_DATABASES:
+          Ref: DatabaseName
+        APG_PRINT_QUERIES: '0'
+        APG_APPLY: '0'
+        AURORA_CLUSTER_ARN:
+          Ref: ClusterArn
+        COGNITO_ISSUER:
+          Fn::Sub: https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+        COGNITO_CLIENT_ID:
+          Ref: AppClient
+        AGENTEATS_GATEWAY_URL:
+          Ref: GatewayUrl
+        # Spans join the runtime's own log group (ADOT >= 0.18 and Transaction
+        # Search, which eval-skills-agentcore.yml turns on).
+        UNIFIED_TRACES_DESTINATION_ENABLED: 'true'
+        # No prompts, skills or answers in exported spans (the image's defaults,
+        # stated here for the event). Tool spans still carry arguments and results;
+        # these settings do not remove them. See source docs/agent-platform-status.md.
+        OTEL_SEMCONV_STABILITY_OPT_IN: gen_ai_unredacted_attributes=
+        OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: 'false'
+        # The adapter reports it with every answer, and the backend refuses an
+        # answer from a Runtime built from other source (UNKNOWN when absent).
+        WORKSHOP_SOURCE_REVISION:
+          Ref: SourceRevision
+      Tags:
+        Project: dat432
+        Purpose: agenteats-live-agent
+  RuntimeLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/bedrock-agentcore/runtimes/${Runtime.AgentRuntimeId}-DEFAULT
+      RetentionInDays: 14
+      KmsKeyId:
+        Fn::GetAtt:
+        - LogsKey
+        - Arn
+  # The Runtime's OpenTelemetry log exporter writes to otel-rt-logs and never creates it. Without
+  # this stream every OTLP log batch was refused (HTTP 400) until the metrics exporter's first
+  # flush created it, about 12 minutes in on the 23 November 2026 event, and the first
+  # comparison's log records never reached Observability.
+  RuntimeOtelLogStream:
+    Type: AWS::Logs::LogStream
+    Properties:
+      LogGroupName:
+        Ref: RuntimeLogs
+      LogStreamName: otel-rt-logs
+  BuildFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+      KmsKeyId:
+        Fn::GetAtt:
+        - LogsKey
+        - Arn
+      LogGroupName:
+        Fn::Sub: /agenteats/${AWS::StackName}/build-helper
+  BuildFunctionRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+        # BuildFunctionRole carries its inline policy start-scoped-runtime-build, which belongs to
+        # this role alone and is created and deleted with it; a managed policy would be a second
+        # resource granting the same permissions, and moving it is a property change.
+        - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: start-scoped-runtime-build
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action: codebuild:StartBuild
+            Resource:
+              Fn::GetAtt:
+              - Build
+              - Arn
+          - Effect: Allow
+            Action:
+            - codebuild:BatchGetBuilds
+            - codebuild:StopBuild
+            Resource:
+              Fn::GetAtt:
+              - Build
+              - Arn
+          - Effect: Allow
+            Action: ecr:DescribeImages
+            Resource:
+              Fn::GetAtt:
+              - Images
+              - Arn
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+              Fn::GetAtt:
+              - BuildFunctionLogs
+              - Arn
+  BuildFunction:
+    Type: AWS::Lambda::Function
+    Metadata:
+      guard:
+        SuppressedRules:
+        # BuildFunction is the backing function of a CloudFormation custom resource, called once per
+        # stack create, update and delete; a reserved concurrency value can fail stack creation in
+        # an event account with a low concurrency quota (the reason recorded beside ExecutorFunction
+        # in the AgentCore template).
+        - LAMBDA_CONCURRENCY_CHECK
+        # BuildFunction is the backing function of a CloudFormation custom resource, called once per
+        # stack create, update and delete; its outcome returns to CloudFormation as a SUCCESS or
+        # FAILED response and shows in the stack events, so a dead-letter queue would only add a
+        # queue and role permissions for a one-shot provisioning call.
+        - LAMBDA_DLQ_CHECK
+        # BuildFunction is the backing function of a CloudFormation custom resource, called once per
+        # stack create, update and delete; it calls the CodeBuild and ECR APIs. Its stack has no
+        # subnet or security group input and the workshop has no VPC endpoints, so a VPC placement
+        # would need new parameters and NAT egress.
+        - LAMBDA_INSIDE_VPC
+    Properties:
+      Runtime: python3.13
+      Handler: index.handler
+      Architectures:
+      - arm64
+      Timeout: 900
+      MemorySize: 256
+      Role:
+        Fn::GetAtt:
+        - BuildFunctionRole
+        - Arn
+      LoggingConfig:
+        LogGroup:
+          Ref: BuildFunctionLogs
+        LogFormat: JSON
+      Environment:
+        Variables:
+          PROJECT:
+            Ref: Build
+          REPOSITORY:
+            Ref: Images
+          REPOSITORY_URI:
+            Fn::GetAtt:
+            - Images
+            - RepositoryUri
+      Code:
+        ZipFile: |
+          """CloudFormation handler that returns a successfully tested ARM64 image digest.
+
+          The CodeBuild project downloads the exact archive and checks its SHA-256 before
+          executing source. Lambda accepts only the source hash, never command overrides.
+          A build may outlast one invocation (CodeBuild allows 5 minutes queued and 20 building,
+          Lambda at most 15 minutes), so an invocation that runs short of time hands the build to
+          a new asynchronous invocation of this function, which keeps waiting. Only the invocation
+          that sees the build finish answers CloudFormation.
+          This file is embedded verbatim in the workshop's live-agent nested template.
+          """
+
+          import hashlib
+          import json
+          import os
+          import re
+          import time
+
+          import boto3
+          import cfnresponse
+          from botocore.config import Config
+
+          CONFIG = Config(
+              connect_timeout=5,
+              read_timeout=15,
+              retries={"total_max_attempts": 2, "mode": "standard"},
+          )
+          # Hand over with this much of the invocation left. Give up this long after the build
+          # started: past CodeBuild's own queued (5) and build (20) minute timeouts.
+          HANDOVER_MILLIS = 45000
+          DEADLINE_SECONDS = 1800
+          BUILD = "AgentEatsBuild"
+
+
+          def start(event, build):
+              checksum = event["ResourceProperties"]["SourceArchiveSha256"]
+              if not re.fullmatch(r"[0-9a-f]{64}", checksum):
+                  raise ValueError("SourceArchiveSha256 must be a SHA-256 digest")
+              result = build.start_build(
+                  projectName=os.environ["PROJECT"],
+                  idempotencyToken=hashlib.sha256(event["RequestId"].encode()).hexdigest(),
+                  environmentVariablesOverride=[
+                      {"name": "IMAGE_TAG", "value": "sha256-" + checksum, "type": "PLAINTEXT"},
+                      {"name": "SOURCE_SHA256", "value": checksum, "type": "PLAINTEXT"},
+                  ],
+              )
+              return {"id": result["build"]["id"], "deadline": time.time() + DEADLINE_SECONDS}
+
+
+          def image_uri(event, ecr):
+              checksum = event["ResourceProperties"]["SourceArchiveSha256"]
+              images = ecr.describe_images(
+                  repositoryName=os.environ["REPOSITORY"],
+                  imageIds=[{"imageTag": "sha256-" + checksum}],
+              )["imageDetails"]
+              digest = images[0]["imageDigest"]
+              if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+                  raise RuntimeError("ECR returned an invalid image digest")
+              return os.environ["REPOSITORY_URI"] + "@" + digest
+
+
+          def wait(event, context, build, ecr, invoker):
+              """Return the image data, or None once a new invocation has taken the build over."""
+              state = event.get(BUILD) or start(event, build)
+              try:
+                  while context.get_remaining_time_in_millis() > HANDOVER_MILLIS:
+                      if time.time() > state["deadline"]:
+                          raise TimeoutError("Runtime image build exceeded the deployment deadline")
+                      rows = build.batch_get_builds(ids=[state["id"]])["builds"]
+                      if len(rows) != 1:
+                          raise RuntimeError("CodeBuild did not return the requested build")
+                      status = rows[0]["buildStatus"]
+                      if status == "SUCCEEDED":
+                          return {"ImageUri": image_uri(event, ecr), "BuildId": state["id"]}
+                      if status != "IN_PROGRESS":
+                          raise RuntimeError("Runtime build " + status + ": " + state["id"])
+                      time.sleep(10)
+                  # The payload carries the event, whose ResponseURL is a presigned credential; it
+                  # goes only to this function and is never logged.
+                  invoker.invoke(
+                      FunctionName=context.invoked_function_arn,
+                      InvocationType="Event",
+                      Payload=json.dumps({**event, BUILD: state}).encode(),
+                  )
+                  return None
+              except Exception:
+                  build.stop_build(id=state["id"])
+                  raise
+
+
+          def handler(event, context):
+              physical = event.get("PhysicalResourceId", "agenteats-runtime-image")
+              if event["RequestType"] == "Delete":
+                  # The Images repository is retained (DeletionPolicy: Retain): nothing to remove.
+                  cfnresponse.send(event, context, cfnresponse.SUCCESS, {}, physical)
+                  return
+              try:
+                  data = wait(
+                      event,
+                      context,
+                      boto3.client("codebuild", config=CONFIG),
+                      boto3.client("ecr", config=CONFIG),
+                      boto3.client("lambda", config=CONFIG),
+                  )
+                  if data is not None:
+                      cfnresponse.send(event, context, cfnresponse.SUCCESS, data, physical)
+              except Exception as error:
+                  # Do not log the event: ResponseURL is a presigned credential.
+                  cfnresponse.send(
+                      event,
+                      context,
+                      cfnresponse.FAILED,
+                      {},
+                      physical,
+                      reason="Runtime image build failed ("
+                      + type(error).__name__
+                      + "). Inspect CodeBuild logs.",
+                  )
+  # BuildFunction hands a build that outlasts one invocation to a new invocation of
+  # itself; granted separately, because the function's own ARN is not known to its role.
+  BuildFunctionHandover:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: hand-over-a-running-build
+      Roles:
+      - Ref: BuildFunctionRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: lambda:InvokeFunction
+          Resource:
+            Fn::GetAtt:
+            - BuildFunction
+            - Arn
+  BuiltImage:
+    Type: Custom::LiveAgentImage
+    DependsOn: BuildFunctionHandover
+    Properties:
+      ServiceToken:
+        Fn::GetAtt:
+        - BuildFunction
+        - Arn
+      # CodeBuild's 5 queued and 20 building minutes, plus the digest lookup.
+      ServiceTimeout: 2400
+      SourceArchiveSha256:
+        Ref: SourceArchiveSha256
+Outputs:
+  RuntimeArn:
+    Value:
+      Fn::GetAtt:
+      - Runtime
+      - AgentRuntimeArn
+  RuntimeBuildId:
+    Value:
+      Fn::GetAtt:
+      - BuiltImage
+      - BuildId

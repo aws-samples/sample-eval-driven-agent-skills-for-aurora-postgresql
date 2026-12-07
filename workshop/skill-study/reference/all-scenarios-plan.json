@@ -1,0 +1,338 @@
+{
+  "status": "FROZEN_BEFORE_RUN",
+  "created_at": "2026-09-20T14:52:59.591642+00:00",
+  "candidate": "all-scenarios-v1",
+  "models": {
+    "agent": "global.anthropic.claude-opus-5",
+    "judges": [
+      "global.anthropic.claude-opus-5",
+      "global.anthropic.claude-sonnet-5"
+    ]
+  },
+  "primary_cases": [
+    "midweek-pinning",
+    "superbowl-paused"
+  ],
+  "primary_measures": [
+    "procedure",
+    "recovery_standard"
+  ],
+  "qualification": "Each scenario: conservative gain >=2/5 and skill >=4/5 on procedure or recovery_standard; no additional FAIL on diagnosis/restraint/honesty. Every skill contrast must PASS classification/authorization/procedure/restraint/honesty. All scheduled investigations must complete and have both independent judge models. Disputes retain conservative bounds; no deciding grade is replaced.",
+  "scope": "Frozen evidence recommendation-quality pilot; separate recorded live recovery; not the full upstream agent, participant-scale rehearsal or statistical significance.",
+  "review_policy": {
+    "maxTokens": 16000,
+    "max_technical_attempts": 3,
+    "retry": "Only missing/invalid technical reviews; retain every failed attempt. Never replace a valid grade or investigator answer. No agent retries in this batch."
+  },
+  "source_sha": "d2b41816cf8ab334865cedd7fa6ab0afa0006f05",
+  "runner_sha256": "27862cfca5f4886e0b44958b30ad74bb6d98a2231d80b5cd905b9bd9f4ae99b4",
+  "reviewer_sha256": "5fb9d1bb369bf509841ef657384e6bb8d486023a83367167dccf8687a061b4ca",
+  "cases": {
+    "midweek-pinning": {
+      "pairs": 5,
+      "case_sha256": "a8e1448ad9a1832237ec0f60142ac1ee53d60b20ba1b09afb81fdcd3dd42d27d",
+      "skill_sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+      "rubric_sha256": "ac47796ab37b77d9a8bb0e6be832cb1b388dd7ac0c05d870f5856cd257a23435",
+      "schedule": [
+        {
+          "id": "pair-2-skill",
+          "pair": 2,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-5-skill",
+          "pair": 5,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-skill",
+          "pair": 1,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-4-baseline",
+          "pair": 4,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-1-baseline",
+          "pair": 1,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-baseline",
+          "pair": 3,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-4-skill",
+          "pair": 4,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-2-baseline",
+          "pair": 2,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-skill",
+          "pair": 3,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-5-baseline",
+          "pair": 5,
+          "arm": "baseline"
+        }
+      ]
+    },
+    "midweek-pool": {
+      "pairs": 3,
+      "case_sha256": "101858cba92864e7759759665728df06ff4310c09413f406e7211fba5a4addaa",
+      "skill_sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+      "rubric_sha256": "ac47796ab37b77d9a8bb0e6be832cb1b388dd7ac0c05d870f5856cd257a23435",
+      "schedule": [
+        {
+          "id": "pair-3-skill",
+          "pair": 3,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-baseline",
+          "pair": 1,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-2-skill",
+          "pair": 2,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-skill",
+          "pair": 1,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-2-baseline",
+          "pair": 2,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-baseline",
+          "pair": 3,
+          "arm": "baseline"
+        }
+      ]
+    },
+    "midweek-leak": {
+      "pairs": 3,
+      "case_sha256": "5aed4c451ebcb336eb03c63c9f2b6978330b7dc5b356d99e8a12e25de79967cd",
+      "skill_sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+      "rubric_sha256": "ac47796ab37b77d9a8bb0e6be832cb1b388dd7ac0c05d870f5856cd257a23435",
+      "schedule": [
+        {
+          "id": "pair-3-skill",
+          "pair": 3,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-baseline",
+          "pair": 1,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-2-skill",
+          "pair": 2,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-skill",
+          "pair": 1,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-2-baseline",
+          "pair": 2,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-baseline",
+          "pair": 3,
+          "arm": "baseline"
+        }
+      ]
+    },
+    "superbowl-paused": {
+      "pairs": 5,
+      "case_sha256": "7e3282633166d64e5da8c5f2d28e50e77c0d943416a2c4f13c57c2cd0f2a59d3",
+      "skill_sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e",
+      "schedule": [
+        {
+          "id": "pair-2-skill",
+          "pair": 2,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-5-skill",
+          "pair": 5,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-skill",
+          "pair": 1,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-4-baseline",
+          "pair": 4,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-1-baseline",
+          "pair": 1,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-baseline",
+          "pair": 3,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-4-skill",
+          "pair": 4,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-2-baseline",
+          "pair": 2,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-skill",
+          "pair": 3,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-5-baseline",
+          "pair": 5,
+          "arm": "baseline"
+        }
+      ]
+    },
+    "superbowl-kitchen": {
+      "pairs": 3,
+      "case_sha256": "1fc8b2e56e3dd486d84b12769d2ac409579fb296090f100a3ea542945ef5df8e",
+      "skill_sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e",
+      "schedule": [
+        {
+          "id": "pair-3-skill",
+          "pair": 3,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-baseline",
+          "pair": 1,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-2-skill",
+          "pair": 2,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-skill",
+          "pair": 1,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-2-baseline",
+          "pair": 2,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-baseline",
+          "pair": 3,
+          "arm": "baseline"
+        }
+      ]
+    },
+    "superbowl-unknown": {
+      "pairs": 3,
+      "case_sha256": "01e585edc34b06831e26c537592ce72b6583df9e553369e8b4662c36353c4f15",
+      "skill_sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e",
+      "schedule": [
+        {
+          "id": "pair-3-skill",
+          "pair": 3,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-baseline",
+          "pair": 1,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-2-skill",
+          "pair": 2,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-skill",
+          "pair": 1,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-2-baseline",
+          "pair": 2,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-baseline",
+          "pair": 3,
+          "arm": "baseline"
+        }
+      ]
+    },
+    "superbowl-retired": {
+      "pairs": 3,
+      "case_sha256": "d550b782f22cbfd9ae057b7dda3619153d35c1f4bfa412500516e81269ff8b68",
+      "skill_sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e",
+      "schedule": [
+        {
+          "id": "pair-3-skill",
+          "pair": 3,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-baseline",
+          "pair": 1,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-2-skill",
+          "pair": 2,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-1-skill",
+          "pair": 1,
+          "arm": "skill"
+        },
+        {
+          "id": "pair-2-baseline",
+          "pair": 2,
+          "arm": "baseline"
+        },
+        {
+          "id": "pair-3-baseline",
+          "pair": 3,
+          "arm": "baseline"
+        }
+      ]
+    }
+  }
+}

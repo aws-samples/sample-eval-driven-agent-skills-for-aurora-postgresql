@@ -1,0 +1,163 @@
+{
+  "captured_at": "2026-09-29T02:38:33.991Z",
+  "status": "PASS",
+  "scope": "Local production build of the current app, not a Studio stack. The build ran without a workshop backend: one labelled fixture answered the storefront's latest-order route (none for the storefront, placed order AE-000042 for the Incident Lab pages), and every other workshop route answered 503. No database mutation, live incident or recovery.",
+  "origin": "http://127.0.0.1:3590",
+  "browser": "Playwright 1.62.1, Chromium 151.0.7922.34",
+  "viewport": {
+    "width": 1440,
+    "height": 960,
+    "device_scale_factor": 1,
+    "color_scheme": "light",
+    "reduced_motion": "reduce"
+  },
+  "source": {
+    "repository": "sample-eval-driven-agent-skills-for-aurora-postgresql",
+    "branch": "main",
+    "commit": "e93751b9",
+    "worktree_clean": true,
+    "server": "production node-server build (NITRO_PRESET=node-server) with WORKSHOP_ISOLATED_PARTICIPANT_DEPLOYMENT=1"
+  },
+  "fixture_responses": [
+    {
+      "path": "/api/workshop/storefront/orders/latest",
+      "capture": "storefront.jpg",
+      "status": 404,
+      "reason": "A fresh participant session has no order yet."
+    },
+    {
+      "path": "/api/workshop/storefront/orders/latest",
+      "capture": "incidents.jpg, midweek.jpg, friday.jpg, superbowl.jpg",
+      "status": 200,
+      "reason": "Labelled fixture: placed order AE-000042, so the lab pages show the hand-off from a first order."
+    }
+  ],
+  "captures": [
+    {
+      "file": "storefront.jpg",
+      "route": "/",
+      "captured_at": "2026-09-29T02:38:14.989Z",
+      "width": 1440,
+      "height": 960,
+      "sha256": "002e1a0821d3b1102c47c59d39ac6d40bc1769c994aefc5a6ea12312236e65e6",
+      "bytes": 192744,
+      "http_status": 200,
+      "title": "AgentEats \u00b7 Food from New York's neighborhood kitchens",
+      "overflow": false,
+      "visibleBrokenImages": [],
+      "api_responses": {
+        "/api/workshop/storefront/orders/latest 404": 1
+      }
+    },
+    {
+      "file": "incidents.jpg",
+      "route": "/lab",
+      "captured_at": "2026-12-05T05:09:38.514Z",
+      "width": 1440,
+      "height": 960,
+      "sha256": "cf4c324bf541dd552c5ddbcb23eb77e56b6509bfe3674eb3c71ebe00abf146ce",
+      "bytes": 165349,
+      "http_status": 200,
+      "title": "Incident Lab, AgentEats",
+      "overflow": false,
+      "visibleBrokenImages": [],
+      "api_responses": {
+        "/api/workshop/storefront/orders/latest 200": 1
+      },
+      "recaptured": true,
+      "map_state": "none"
+    },
+    {
+      "file": "midweek.jpg",
+      "route": "/lab/midweek?step=impact",
+      "captured_at": "2026-12-07T06:57:02.088Z",
+      "width": 1440,
+      "height": 960,
+      "sha256": "8346a6eeae0e67bf2401e7c2e9e9fd878fa3871d723a279d6d90e0678366b70c",
+      "bytes": 165319,
+      "http_status": 200,
+      "title": "Midweek Munch, Incident Lab",
+      "overflow": false,
+      "visibleBrokenImages": [],
+      "api_responses": {
+        "/api/workshop/agenteats/agent/availability 503": 1,
+        "/api/workshop/agenteats/week 503": 1,
+        "/api/map-archive 206": 6
+      },
+      "recaptured": true,
+      "map_state": "ready"
+    },
+    {
+      "file": "friday.jpg",
+      "route": "/lab/friday?step=impact",
+      "captured_at": "2026-12-07T06:57:06.401Z",
+      "width": 1440,
+      "height": 960,
+      "sha256": "e25a206e59b2e74615f55794a45ecb60dd523ef14ccfa834a70d9f4e6919b49e",
+      "bytes": 194807,
+      "http_status": 200,
+      "title": "Friday Frenzy, Incident Lab",
+      "overflow": false,
+      "visibleBrokenImages": [],
+      "api_responses": {
+        "/api/workshop/agenteats/agent/availability 503": 1,
+        "/api/workshop/agenteats/week 503": 1,
+        "/api/map-archive 206": 4
+      },
+      "recaptured": true,
+      "map_state": "ready"
+    },
+    {
+      "file": "superbowl.jpg",
+      "route": "/lab/superbowl?step=impact",
+      "captured_at": "2026-12-07T06:57:10.797Z",
+      "width": 1440,
+      "height": 960,
+      "sha256": "44ed3f4c1686d18d06f3ef4d6a93cecb2c95584976734637453ad3a08b0f40c1",
+      "bytes": 196823,
+      "http_status": 200,
+      "title": "Super Bowl Sunday, Incident Lab",
+      "overflow": false,
+      "visibleBrokenImages": [],
+      "api_responses": {
+        "/api/workshop/agenteats/agent/availability 503": 1,
+        "/api/workshop/agenteats/week 503": 1,
+        "/api/map-archive 206": 4
+      },
+      "recaptured": true,
+      "map_state": "ready"
+    }
+  ],
+  "page_errors": [],
+  "image_format": "Direct Playwright JPEG capture, quality 93; no postprocessing",
+  "visual_inspection": "All five inspected at their captured dimensions: readable, no broken images, no horizontal overflow, no error message on screen; each lab page shows its lead customer, the six steps and the drawn map, and each page has one filled action.",
+  "readme_images": [
+    {
+      "file": "incident-lab-evaluate.jpg",
+      "sha256": "6b562154e1d02bbbba73f0a43fea0193897c81d6fc1a9f0c31ec0d4c6e667015",
+      "bytes": 407118,
+      "width": 2880,
+      "height": 1800,
+      "captured_at": "2026-10-25T22:00:00Z",
+      "copied_from": "build-eval-driven-skills-for-aurora-postgresql-operations static/screenshots/landing-evaluate.jpg, byte-identical",
+      "scope": "A Workshop Studio test event built from Studio build ff54c3fb (source 0b14fa94), its host updated in place to source f4158350, signed in as the event's participant through Cognito, while an agent walked all three labs through the Incident Lab's buttons. Midweek's comparison: 3 of 7 checks without the skill and 7 of 7 with it; Midweek RECOVERED 15/15. Playwright 1.62.1, headed Google Chrome, 1440 x 900 at 2x, light, reduced motion; no callouts."
+    },
+    {
+      "file": "customers.png",
+      "sha256": "61e994f086473d70d45caf1cc918eb49f27009a8b7dabd4f1c4a6d88c624b811",
+      "bytes": 312852,
+      "width": 1600,
+      "height": 471,
+      "copied_from": "build-eval-driven-skills-for-aurora-postgresql-operations static/screenshots/customers.png (sha256 7809066943fb2de04d8ebbc355982c5904ab655f6b436c3f0f925ac7af08adef, 2880 x 848), resized to 1600 x 471 with macOS sips to stay under the repository's 500 KB file limit",
+      "scope": "Drawn by that repository's scripts/diagrams/customers.py from this repository's agenteats-app/public/people/ portraits of the fictional customers Maya R, Omar F and Alex K; not photographs of real people."
+    }
+  ],
+  "recaptured_at": "2026-12-07T06:57:10.797Z",
+  "recapture_note": "midweek.jpg, friday.jpg and superbowl.jpg were recaptured on 7 December 2026 (per captured_at) after the Incident Lab map gained its first-party neighbourhood labels, from a production node-server build (NITRO_PRESET=node-server) of the committed tree at the source commit below, built and captured with git status empty apart from a symlinked virtualenv, at the same viewport, page state, fixture, browser and JPEG quality as the 4 December capture. The latest-order fixture answered through the browser's request routing, so it does not appear in the server response counts. incidents.jpg is the 4 December 2026 capture, unchanged, and storefront.jpg is the 28 September 2026 capture; neither shows a map. Each recaptured map shows the credit 'U.S. Census Bureau TIGER/Line' and the neighbourhood names that fit the 1440 x 960 map.",
+  "recapture_browser": "Playwright 1.62.1, Chromium 151.0.7922.34",
+  "recapture_source": {
+    "repository": "sample-eval-driven-agent-skills-for-aurora-postgresql",
+    "commit": "06d86f70",
+    "server": "production node-server build (NITRO_PRESET=node-server) with WORKSHOP_ISOLATED_PARTICIPANT_DEPLOYMENT=1"
+  }
+}

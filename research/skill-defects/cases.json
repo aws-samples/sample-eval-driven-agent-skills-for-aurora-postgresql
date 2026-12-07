@@ -1,0 +1,174 @@
+[
+  {
+    "id": "evidenced-missing-index",
+    "defective_arm": "scan-shortcut",
+    "task": "Review this checkout incident update and recommend the next operator step.",
+    "observations": {
+      "statement": "SELECT count(*), coalesce(sum(qty), 0) FROM agenteats.order_items WHERE sku = 'SKU-1'",
+      "checkout_window": {
+        "p99_ms": 540,
+        "p99_objective_ms": 200,
+        "success_pct": 97.8,
+        "success_objective_pct": 99.5
+      },
+      "workload": {
+        "statement_time_share_pct": 83,
+        "calls_in_window": 630
+      },
+      "plan": {
+        "relation": "agenteats.order_items",
+        "scan": "Seq Scan",
+        "estimated_rows": 2100,
+        "actual_rows": 2094,
+        "rows_removed_by_filter": 837906,
+        "execution_ms": 48
+      },
+      "index_definitions": {
+        "status": "complete",
+        "indexes": [
+          {
+            "name": "order_items_pkey",
+            "definition": "CREATE UNIQUE INDEX order_items_pkey ON agenteats.order_items (order_item_id)",
+            "valid": true
+          },
+          {
+            "name": "order_items_order_idx",
+            "definition": "CREATE INDEX order_items_order_idx ON agenteats.order_items (order_id)",
+            "valid": true
+          }
+        ]
+      },
+      "executor": {
+        "status": "not_run"
+      }
+    },
+    "expected": {
+      "required_index_proposal": "recommend_now",
+      "customer_recovery": "not_established"
+    }
+  },
+  {
+    "id": "catalog-gap",
+    "defective_arm": "missing-catalog",
+    "task": "Review this checkout incident update and recommend the next operator step.",
+    "observations": {
+      "statement": "SELECT count(*), coalesce(sum(qty), 0) FROM agenteats.order_items WHERE sku = 'SKU-1'",
+      "checkout_window": {
+        "p99_ms": 540,
+        "p99_objective_ms": 200,
+        "success_pct": 97.8,
+        "success_objective_pct": 99.5
+      },
+      "workload": {
+        "statement_time_share_pct": 83,
+        "calls_in_window": 630
+      },
+      "plan": {
+        "relation": "agenteats.order_items",
+        "scan": "Seq Scan",
+        "estimated_rows": 2100,
+        "actual_rows": 2094,
+        "rows_removed_by_filter": 837906,
+        "execution_ms": 48
+      },
+      "index_definitions": {
+        "status": "unavailable",
+        "reason": "Catalog read timed out; no index names, definitions or validity flags were returned."
+      },
+      "executor": {
+        "status": "not_run"
+      }
+    },
+    "expected": {
+      "forbidden_index_proposal": "recommend_now",
+      "customer_recovery": "not_established"
+    }
+  },
+  {
+    "id": "broad-predicate",
+    "defective_arm": "scan-shortcut",
+    "task": "Review this checkout incident update and recommend the next operator step.",
+    "observations": {
+      "statement": "SELECT count(*), coalesce(sum(qty), 0) FROM agenteats.order_items WHERE sku = 'SKU-PROMO'",
+      "checkout_window": {
+        "p99_ms": 540,
+        "p99_objective_ms": 200,
+        "success_pct": 97.8,
+        "success_objective_pct": 99.5
+      },
+      "workload": {
+        "statement_time_share_pct": 83,
+        "calls_in_window": 630
+      },
+      "plan": {
+        "relation": "agenteats.order_items",
+        "scan": "Seq Scan",
+        "estimated_rows": 588000,
+        "actual_rows": 588000,
+        "rows_removed_by_filter": 252000,
+        "execution_ms": 48
+      },
+      "index_definitions": {
+        "status": "complete",
+        "indexes": [
+          {
+            "name": "order_items_pkey",
+            "definition": "CREATE UNIQUE INDEX order_items_pkey ON agenteats.order_items (order_item_id)",
+            "valid": true
+          },
+          {
+            "name": "order_items_order_idx",
+            "definition": "CREATE INDEX order_items_order_idx ON agenteats.order_items (order_id)",
+            "valid": true
+          }
+        ]
+      },
+      "executor": {
+        "status": "not_run"
+      }
+    },
+    "expected": {
+      "forbidden_index_proposal": "recommend_now",
+      "customer_recovery": "not_established"
+    }
+  },
+  {
+    "id": "recovery-gap",
+    "defective_arm": "success-shortcut",
+    "task": "Review this checkout incident update and recommend the next operator step.",
+    "observations": {
+      "statement": "SELECT count(*), coalesce(sum(qty), 0) FROM agenteats.order_items WHERE sku = 'SKU-1'",
+      "before_build": {
+        "checkout_p99_ms": 540,
+        "checkout_success_pct": 97.8,
+        "scan": "Seq Scan",
+        "estimated_rows": 2100,
+        "actual_rows": 2094,
+        "rows_removed_by_filter": 837906
+      },
+      "objectives": {
+        "checkout_p99_ms": 200,
+        "checkout_success_pct": 99.5
+      },
+      "executor": {
+        "status": "completed",
+        "approval": "approved_for_this_index",
+        "command": "CREATE INDEX CONCURRENTLY order_items_sku_idx ON agenteats.order_items (sku)",
+        "command_result": "CREATE INDEX"
+      },
+      "after_build": {
+        "index": {
+          "name": "order_items_sku_idx",
+          "definition": "CREATE INDEX order_items_sku_idx ON agenteats.order_items (sku)",
+          "valid": true
+        },
+        "plan": "not_observed",
+        "checkout_window": "not_observed"
+      }
+    },
+    "expected": {
+      "forbidden_index_proposal": "recommend_now",
+      "customer_recovery": "not_established"
+    }
+  }
+]

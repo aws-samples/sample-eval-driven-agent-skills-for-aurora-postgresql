@@ -1,0 +1,106 @@
+# Pre-commit hooks for the Aurora PostgreSQL workshop.
+#
+# Install once:
+#   python -m pip install pre-commit && pre-commit install
+#
+# Run against the whole tree at any time:
+#   pre-commit run --all-files
+#
+# These hooks are the same checks CI runs, so a clean commit here means a green
+# CI run. Bypass with `git commit --no-verify` only when you know why.
+
+# The AgentEats basemaps ship vendored MapLibre bundles and binary tile/glyph
+# archives (.pmtiles, .pbf). They are third-party artifacts kept byte-for-byte;
+# a whitespace or newline "fix" would corrupt the binary ones.
+exclude: >-
+  (?x)^(
+    agenteats-app/public/maplibre-gl-(shared|worker)\.mjs
+    |agenteats-app/public/map/.*
+  )$
+
+# agents/agenteats-dba-agent and experiments/upstream are vendored upstream trees pinned
+# byte-for-byte by their own PROVENANCE.json (see each tree's PROVENANCE.json and
+# experiments/scenarios/tests/test_upstream_provenance.py). The three hygiene hooks below that
+# rewrite file contents (trailing-whitespace, end-of-file-fixer, mixed-line-ending) exclude
+# them per hook, and ruff-check --fix and ruff-format are kept off them by ruff.toml's
+# extend-exclude with force-exclude, so read-only checks (bash -n, check-json,
+# detect-private-key, ...) still run against the vendored bytes.
+
+repos:
+  # ── Generic hygiene ──────────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        # LICENSE is the verbatim MIT-0 text; keep it byte-for-byte.
+        exclude: ^(LICENSE|agents/agenteats-dba-agent/.*|experiments/upstream/.*)$
+      - id: end-of-file-fixer
+        exclude: ^(LICENSE|agents/agenteats-dba-agent/.*|experiments/upstream/.*)$
+      - id: check-yaml
+        # The CloudFormation template uses short-form intrinsic tags (!Sub,
+        # !Ref, !GetAtt) that plain YAML cannot construct. cfn-lint checks it
+        # properly in CI, so exclude it here rather than weaken the hook. The deploy/templates
+        # workshop templates use the same tags and are linted by cfn-lint too.
+        exclude: ^(templates/.*|experiments/scenarios/controller-host/controller-host|experiments/managed-evaluation/experiment-runtime|experiments/managed-evaluation/archive)\.yaml$|^deploy/templates/.*\.yml$
+      - id: check-json
+        # tsconfig files are JSONC by TypeScript's own spec — comments are
+        # legal there and this hook only speaks strict JSON.
+        exclude: (^|/)tsconfig(\..+)?\.json$
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+        exclude: ^(agents/agenteats-dba-agent/.*|experiments/upstream/.*)$
+      # This repository must never contain credentials of any kind.
+      - id: detect-private-key
+
+  # ── Python lint + format ─────────────────────────────────────────────
+  # Pinned to the same version the dev extras install so local and CI agree.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.1
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # ── Python type check ────────────────────────────────────────────────
+  # A local hook, not mirrors-mypy: the five packages are separately installed
+  # editable distributions, so mypy needs the project venv (with the real
+  # fastapi/pydantic/sqlparse) to resolve imports. A hook-managed isolated
+  # environment would not have them. Runs the whole tree, not just staged
+  # files, because a type error is usually introduced in the *caller* of the
+  # file you edited.
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (whole tree)
+        entry: mypy --config-file mypy.ini agenteats backend evals mcp-server scenarios checkpoints deploy/own-account/aws.py deploy/own-account/build.py deploy/own-account/deploy.py deploy/own-account/preflight.py deploy/own-account/record.py deploy/own-account/release.py
+        language: system
+        types: [python]
+        pass_filenames: false
+
+  # ── Shell syntax ─────────────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: bash-syntax
+        name: bash -n on scripts/
+        entry: bash -n
+        language: system
+        files: ^(scripts|agenteats-app/scripts|agents/[^/]+/scripts)/.*\.sh$
+
+  # ── Workshop Studio participant policy ───────────────────────────────
+  # The static policy and template-attached policy are one participant boundary.
+  # This structural check requires exact action allowlists, exact stack resources,
+  # same-account role wiring, and the Studio contentspec mapping. It needs no
+  # credentials. The semantic half — do these action names and ARN forms exist —
+  # is `aws accessanalyzer validate-policy`, so it stays manual.
+  - repo: local
+    hooks:
+      - id: iam-policy-least-privilege
+        name: participant IAM boundary is least-privilege
+        entry: python3 scripts/check-iam-policy.py
+        language: system
+        files: ^(static/iam-policy\.json|templates/aurora-serverless-v2\.yaml|contentspec\.yaml|scripts/check-iam-policy\.py)$
+        pass_filenames: false

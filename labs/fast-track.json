@@ -1,0 +1,391 @@
+{
+  "schema_version": 1,
+  "note": "The one list of Friday's and Sunday's fast-track steps: the host's job (backend/workshop_backend/fast_track.py), the page (src/lib/workshop/fast-track.ts) and the local fake host read it. {lead} is the lab's lead customer's first name.",
+  "labs": {
+    "friday": {
+      "lead": "Omar",
+      "steps": [
+        {
+          "id": "start-traffic",
+          "phase": "setup",
+          "lane": "live",
+          "action": "live-start",
+          "card": "start-traffic",
+          "task": "impact",
+          "text": "Start traffic: healthy background orders.",
+          "label": "Start traffic",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "place-order",
+          "phase": "setup",
+          "lane": "live",
+          "action": "live-checkout",
+          "card": "place-order",
+          "task": "impact",
+          "text": "Place {lead}'s order on the healthy store.",
+          "label": "Place {lead}'s order",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "start-incident",
+          "phase": "setup",
+          "lane": "live",
+          "action": "live-inject",
+          "card": "start-incident",
+          "task": "impact",
+          "text": "Start the incident, then try {lead}'s order again.",
+          "label": "Start incident",
+          "trusts_job": false,
+          "after": []
+        },
+        {
+          "id": "solution-skill",
+          "phase": "setup",
+          "lane": "files",
+          "action": "solution-skill",
+          "card": null,
+          "task": "skill",
+          "text": "Write the [request_checkpoint] step from the solution.",
+          "label": "Your skill step, from the solution",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "check-skill",
+          "phase": "setup",
+          "lane": "files",
+          "action": "lint",
+          "card": "check-skill",
+          "task": "skill",
+          "text": "Check my skill.",
+          "label": "Check my skill",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "agent",
+          "phase": "setup",
+          "lane": "agent",
+          "action": null,
+          "card": null,
+          "task": "evaluate",
+          "text": "The agent investigates your incident once, with the skill. It is not graded.",
+          "label": "The agent's run, with the skill (not graded)",
+          "trusts_job": true,
+          "after": [
+            "start-incident",
+            "check-skill"
+          ]
+        },
+        {
+          "id": "solution-grader",
+          "phase": "finish",
+          "lane": "files",
+          "action": "solution-grader",
+          "card": null,
+          "task": "evaluate",
+          "text": "Use the solution grader.",
+          "label": "Your grader, from the solution",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "solution-evaluator",
+          "phase": "finish",
+          "lane": "files",
+          "action": "solution-evaluator",
+          "card": null,
+          "task": "prove",
+          "text": "Use the solution recovery check.",
+          "label": "Solution recovery check",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "check-recovery",
+          "phase": "finish",
+          "lane": "files",
+          "action": "check",
+          "card": "check-recovery",
+          "task": "prove",
+          "text": "Check my recovery check.",
+          "label": "Check my recovery check",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "submit",
+          "phase": "finish",
+          "lane": "files",
+          "action": "submit",
+          "card": "submit",
+          "task": "prove",
+          "text": "Submit: the recovery check's practice and new cases.",
+          "label": "Submit",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "try-terminate",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-terminate-settlement",
+          "card": "try-terminate",
+          "task": "operate",
+          "text": "Try terminating the payout job: Policy refuses it, and nothing changes.",
+          "label": "Try terminating the payout job",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "checkpoint",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-checkpoint",
+          "card": "checkpoint",
+          "task": "operate",
+          "text": "Ask the payout job's owner to checkpoint.",
+          "label": "Ask the owner to checkpoint",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "order-after-repair",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-checkout",
+          "card": "order-after-repair",
+          "task": "operate",
+          "text": "Try {lead}'s order again.",
+          "label": "Try {lead}'s order again",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "finish",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-finish",
+          "card": "finish",
+          "task": "operate",
+          "text": "Finish and reconcile: every due payout paid exactly once.",
+          "label": "Finish and reconcile",
+          "trusts_job": true,
+          "after": [
+            "submit"
+          ]
+        }
+      ]
+    },
+    "superbowl": {
+      "lead": "Alex",
+      "steps": [
+        {
+          "id": "start-traffic",
+          "phase": "setup",
+          "lane": "live",
+          "action": "live-start",
+          "card": "start-traffic",
+          "task": "impact",
+          "text": "Start traffic: healthy background orders.",
+          "label": "Start traffic",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "place-order",
+          "phase": "setup",
+          "lane": "live",
+          "action": "live-checkout",
+          "card": "place-order",
+          "task": "impact",
+          "text": "Place {lead}'s order on the healthy store.",
+          "label": "Place {lead}'s order",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "start-incident",
+          "phase": "setup",
+          "lane": "live",
+          "action": "live-inject",
+          "card": "start-incident",
+          "task": "impact",
+          "text": "Start the incident, then try {lead}'s order again.",
+          "label": "Start incident",
+          "trusts_job": false,
+          "after": []
+        },
+        {
+          "id": "solution-skill",
+          "phase": "setup",
+          "lane": "files",
+          "action": "solution-skill",
+          "card": null,
+          "task": "skill",
+          "text": "Write the [resume_consumer] step from the solution.",
+          "label": "Your skill step, from the solution",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "check-skill",
+          "phase": "setup",
+          "lane": "files",
+          "action": "lint",
+          "card": "check-skill",
+          "task": "skill",
+          "text": "Check my skill.",
+          "label": "Check my skill",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "agent",
+          "phase": "setup",
+          "lane": "agent",
+          "action": null,
+          "card": null,
+          "task": "evaluate",
+          "text": "The agent investigates your incident once, with the skill. It is not graded.",
+          "label": "The agent's run, with the skill (not graded)",
+          "trusts_job": true,
+          "after": [
+            "start-incident",
+            "check-skill"
+          ]
+        },
+        {
+          "id": "solution-grader",
+          "phase": "finish",
+          "lane": "files",
+          "action": "solution-grader",
+          "card": null,
+          "task": "evaluate",
+          "text": "Use the solution grader.",
+          "label": "Your grader, from the solution",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "solution-evaluator",
+          "phase": "finish",
+          "lane": "files",
+          "action": "solution-evaluator",
+          "card": null,
+          "task": "prove",
+          "text": "Use the solution recovery check.",
+          "label": "Solution recovery check",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "check-recovery",
+          "phase": "finish",
+          "lane": "files",
+          "action": "check",
+          "card": "check-recovery",
+          "task": "prove",
+          "text": "Check my recovery check.",
+          "label": "Check my recovery check",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "submit",
+          "phase": "finish",
+          "lane": "files",
+          "action": "submit",
+          "card": "submit",
+          "task": "prove",
+          "text": "Submit: the recovery check's practice and new cases.",
+          "label": "Submit",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "repair-consumer",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-repair-consumer",
+          "card": "repair-consumer",
+          "task": "operate",
+          "text": "Repair the consumer.",
+          "label": "Repair the consumer",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "release-horizon",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-release-horizon",
+          "card": "release-horizon",
+          "task": "operate",
+          "text": "Ask the export to end its transaction.",
+          "label": "Release the horizon",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "vacuum",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-vacuum",
+          "card": "vacuum",
+          "task": "operate",
+          "text": "Vacuum sessions.",
+          "label": "Vacuum sessions",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "order-after-repair",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-checkout",
+          "card": "order-after-repair",
+          "task": "operate",
+          "text": "Try {lead}'s order again.",
+          "label": "Try {lead}'s order again",
+          "trusts_job": true,
+          "after": []
+        },
+        {
+          "id": "finish",
+          "phase": "finish",
+          "lane": "live",
+          "action": "live-finish",
+          "card": "finish",
+          "task": "operate",
+          "text": "Finish and reconcile: every order delivered once, and the session table reclaimed.",
+          "label": "Finish and reconcile",
+          "trusts_job": true,
+          "after": [
+            "submit"
+          ]
+        }
+      ]
+    }
+  },
+  "messages": {
+    "no_ticket": "The order was saved in Aurora, but no kitchen ticket arrived before the wait ended, so it does not prove delivery. Select Try that step again once for a new test order. If that order also misses a ticket, leave Fast track stopped and show a facilitator both order results.",
+    "not_one_ticket": "This order does not prove delivery, which needs exactly one kitchen ticket for it. Select Try that step again once for a new test order. If it also lacks exactly one ticket, leave Fast track stopped and show a facilitator both order results.",
+    "earlier_run_denial": "The only result for Try terminating is from an earlier run. Try that step again on this run.",
+    "order_not_tried": "The order was not tried again: select Try order again on Start incident.",
+    "restart": "The workshop host restarted, so fast track stopped. Press Fast track to start it again: the steps already done are not run again.",
+    "agent_unreachable": "Fast track could not reach the agent's run. Carry on by hand, or stop and start it again.",
+    "agent_still_running": "The earlier Fast track investigation is still running. You can start Fast track again when it ends.",
+    "reset_failed": "Fast track could not stop the run it needed to start again. Carry on by hand, or reset the run and start fast track again.",
+    "failed": {
+      "finish": "Finish and reconcile did not prove recovery. Stop fast track and carry on by hand to inspect 5 Operate.",
+      "submit": "Submit did not pass. Open 4 Prove recovery to read its report.",
+      "solution-grader": "Use the solution grader did not finish as it should. Open 3 Evaluate to read grader.py.",
+      "check-recovery": "Check my recovery check did not pass. Open 4 Prove recovery to read its report.",
+      "check-skill": "Check my skill found a problem in SKILL.md. Open 2 Write skill to read it."
+    }
+  }
+}

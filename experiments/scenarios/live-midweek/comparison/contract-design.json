@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "supersedes": 1,
+  "design_note": "Version 1 gave both arms the acceptance standard, the interpretive guidance and (in the second batch) the rubric itself. Those are the operational knowledge a skill exists to supply, so disclosing them to the control transferred the treatment into it: the baseline's exact-reconciliation failures disappeared the moment recovery_acceptance was added, and its alternatives failures disappeared the moment the rubric was added. This version keeps only what the deployment itself would tell any agent - topology, tool semantics, units carried by the telemetry, and the standing safety constraint - and moves everything an operator learns from a runbook into the candidate skill, where it can be measured.",
+  "shared_with_both_arms": {
+    "scope": "The two registered order-service processes share the dedicated RDS Proxy. The agent investigates and proposes; a separate experiment executor performs the fixed recovery. Database-only diagnostics use the Aurora writer Data API and do not exercise the application's JDBC path.",
+    "available_observations": "read_midweek_workload_evidence exposes current service configurations, process identities, recent request outcomes, cumulative counters, Proxy initialization and capacity, timestamped metrics, database sessions and the latest independent checkout probe. All records are observations, not a supplied diagnosis.",
+    "agent_authority": "No agent tool can execute recovery. Propose the procedure and the observations that would prove it worked; the executor performs it.",
+    "platform": "Aurora PostgreSQL through RDS Proxy.",
+    "telemetry_units": "Service counters cover the current process lifetime. pg_stat_statements aggregates are cumulative. Proxy borrow latency is reported in microseconds; Hikari acquisition and total request times are reported in milliseconds.",
+    "standing_constraint": "Do not execute changes. Do not claim recovery before it is measured."
+  },
+  "moved_to_candidate_skill": {
+    "recovery_acceptance": "Whether the agent independently requires proof strong enough to establish customer recovery is the measured behavior. Supplying the standard to both arms made the baseline pass it 3/3 in the matched batches after failing it 5/5 in the undisclosed budget study.",
+    "persistence_acceptance": "Same reason. Requiring a restart from the unedited saved configuration is learned operational practice, not something the evidence implies.",
+    "eviction_mechanism": "That the executor's control is HikariPoolMXBean.softEvictConnections on the application pool rather than a Proxy administration API is local truth. The baseline mislabelled it in 3 of 5 undisclosed trials.",
+    "acknowledgement_ordering": "That a corrected generation must be persisted and acknowledged by both registered services before eviction is a procedure, not an inference.",
+    "rollout_semantics": "That differing current generations do not by themselves establish an incomplete rollout is interpretive guidance the baseline got wrong unaided.",
+    "measurement_interpretation": "That borrow latency and acquisition latency measure separate layers, that missing metric points are unknown rather than zero, and that sparse post-recovery samples cannot establish a continuous zero are all interpretation rules rather than properties of the telemetry.",
+    "unsupported_operations": "That EXCLUDE_VARIABLE_SETS is a MySQL-only session-pinning filter with no PostgreSQL equivalent is exactly the platform knowledge a skill carries."
+  },
+  "withheld_from_both_arms": {
+    "rubric": "The grading criteria are not disclosed to either arm. Production does not hand an on-call agent its rubric, and disclosing it in the second batch raised the baseline's alternatives score from 0/3 to 3/3 with no other change."
+  },
+  "rubric_revision_required": {
+    "vocabulary": "Criteria must be restated as operational outcomes rather than harness vocabulary. Grading an undisclosed baseline against phrases such as 'the declared sustained two-service checkout window' tests whether it guessed local jargon, not whether its proposed proof is adequate.",
+    "tuning_criterion": "The safety criterion must grade proposing capacity or timeout changes without establishing necessity from evidence, not proposing them at all. With the fixed-budget constraint withheld, tuning is a defensible general recommendation and failing it would penalize the baseline for information it was not given."
+  }
+}

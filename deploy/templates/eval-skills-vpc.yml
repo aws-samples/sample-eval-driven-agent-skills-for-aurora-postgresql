@@ -1,0 +1,373 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  Network foundation for the eval-driven Aurora PostgreSQL operations workshop.
+  The Code Editor host runs in one of three private subnets with NAT for outbound
+  bootstrap traffic, reachable only from CloudFront's VPC origins. Aurora uses two
+  isolated subnets and accepts PostgreSQL from the Code Editor security group and, through a
+  rule the database stack adds, from Midweek's RDS Proxy security group.
+
+Parameters:
+  WorkshopId:
+    Type: String
+    AllowedPattern: ^[a-z0-9][a-z0-9-]{2,40}$
+
+  VpcCidr:
+    Type: String
+    Default: 10.42.0.0/16
+
+  PublicSubnetCidr:
+    Type: String
+    Default: 10.42.10.0/24
+
+  PrivateSubnetCidr:
+    Type: String
+    Default: 10.42.40.0/24
+
+  PrivateSubnetBCidr:
+    Type: String
+    Default: 10.42.50.0/24
+
+  PrivateSubnetCCidr:
+    Type: String
+    Default: 10.42.60.0/24
+
+  DatabaseSubnetACidr:
+    Type: String
+    Default: 10.42.20.0/24
+
+  DatabaseSubnetBCidr:
+    Type: String
+    Default: 10.42.30.0/24
+
+# Physical zones (AZ IDs, the same in every account) and the CloudFront origin-facing prefix list
+# for each deployable Region. CloudFront VPC origins and RDS Proxy both exclude use1-az3, so
+# us-east-1 uses az1, az2 and az4; CloudFront lists no excluded us-west-2 zone, and a us-west-2
+# event proves the database pair for RDS Proxy. First holds the NAT, the
+# first host subnet and the first database subnet; Second the second of each; Third the third
+# host subnet the editor launcher may use. Add a Region here, with the prefix list
+# com.amazonaws.global.cloudfront.origin-facing reports there, before listing it in
+# contentspec.yaml.
+Mappings:
+  RegionNetwork:
+    us-east-1:
+      First: use1-az1
+      Second: use1-az2
+      Third: use1-az4
+      OriginPrefixList: pl-3b927c52
+    us-west-2:
+      First: usw2-az1
+      Second: usw2-az2
+      Third: usw2-az3
+      OriginPrefixList: pl-82a045eb
+
+Resources:
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-vpc
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-igw
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      InternetGatewayId: !Ref InternetGateway
+      VpcId: !Ref VPC
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Metadata:
+      guard:
+        SuppressedRules:
+          # PublicSubnet sets MapPublicIpOnLaunch true on purpose; it holds the NatGateway and no
+          # workshop instance.
+          - SUBNET_AUTO_ASSIGN_PUBLIC_IP_DISABLED
+    Properties:
+      # Keep NAT in the origin's physical AZ.
+      AvailabilityZoneId: !FindInMap [RegionNetwork, !Ref "AWS::Region", First]
+      CidrBlock: !Ref PublicSubnetCidr
+      MapPublicIpOnLaunch: true
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-public
+
+  PrivateSubnet:
+    Type: AWS::EC2::Subnet
+    Metadata:
+      guard:
+        SuppressedRules:
+          # PrivateSubnet sets MapPublicIpOnLaunch: false explicitly; the rule reports that the
+          # property exists, not that it is true.
+          - SUBNET_AUTO_ASSIGN_PUBLIC_IP_DISABLED
+    Properties:
+      # AZ IDs are consistent across accounts; the first account-specific AZ name is not a
+      # safe selection, because it can be a zone CloudFront VPC origins exclude.
+      AvailabilityZoneId: !FindInMap [RegionNetwork, !Ref "AWS::Region", First]
+      CidrBlock: !Ref PrivateSubnetCidr
+      MapPublicIpOnLaunch: false
+      VpcId: !Ref VPC
+
+  # Two more zones the editor launcher may place the host in when the first has no capacity
+  # for any of its instance types (26 October 2026: no c7g.xlarge in use1-az1 failed a build).
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Metadata:
+      guard:
+        SuppressedRules:
+          # PrivateSubnetB sets MapPublicIpOnLaunch: false explicitly; the rule reports that the
+          # property exists, not that it is true.
+          - SUBNET_AUTO_ASSIGN_PUBLIC_IP_DISABLED
+    Properties:
+      AvailabilityZoneId: !FindInMap [RegionNetwork, !Ref "AWS::Region", Second]
+      CidrBlock: !Ref PrivateSubnetBCidr
+      MapPublicIpOnLaunch: false
+      VpcId: !Ref VPC
+
+  PrivateSubnetC:
+    Type: AWS::EC2::Subnet
+    Metadata:
+      guard:
+        SuppressedRules:
+          # PrivateSubnetC sets MapPublicIpOnLaunch: false explicitly; the rule reports that the
+          # property exists, not that it is true.
+          - SUBNET_AUTO_ASSIGN_PUBLIC_IP_DISABLED
+    Properties:
+      AvailabilityZoneId: !FindInMap [RegionNetwork, !Ref "AWS::Region", Third]
+      CidrBlock: !Ref PrivateSubnetCCidr
+      MapPublicIpOnLaunch: false
+      VpcId: !Ref VPC
+
+  NatAddress:
+    Type: AWS::EC2::EIP
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      Domain: vpc
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt NatAddress.AllocationId
+      SubnetId: !Ref PublicSubnet
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      SubnetId: !Ref PrivateSubnet
+
+  # One NAT gateway serves every private subnet: a host in another zone reaches it across zones.
+  PrivateRouteTableAssociationB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      SubnetId: !Ref PrivateSubnetB
+
+  PrivateRouteTableAssociationC:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      SubnetId: !Ref PrivateSubnetC
+
+  DatabaseSubnetA:
+    Type: AWS::EC2::Subnet
+    Metadata:
+      guard:
+        SuppressedRules:
+          # DatabaseSubnetA sets MapPublicIpOnLaunch: false explicitly; the rule reports that the
+          # property exists, not that it is true.
+          - SUBNET_AUTO_ASSIGN_PUBLIC_IP_DISABLED
+    Properties:
+      # RDS Proxy also excludes use1-az3. Use stable physical AZs, rather
+      # than account-specific AZ names, for both Aurora/Proxy subnets.
+      AvailabilityZoneId: !FindInMap [RegionNetwork, !Ref "AWS::Region", First]
+      CidrBlock: !Ref DatabaseSubnetACidr
+      MapPublicIpOnLaunch: false
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-database-a
+
+  DatabaseSubnetB:
+    Type: AWS::EC2::Subnet
+    Metadata:
+      guard:
+        SuppressedRules:
+          # DatabaseSubnetB sets MapPublicIpOnLaunch: false explicitly; the rule reports that the
+          # property exists, not that it is true.
+          - SUBNET_AUTO_ASSIGN_PUBLIC_IP_DISABLED
+    Properties:
+      AvailabilityZoneId: !FindInMap [RegionNetwork, !Ref "AWS::Region", Second]
+      CidrBlock: !Ref DatabaseSubnetBCidr
+      MapPublicIpOnLaunch: false
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-database-b
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-public-rt
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    Metadata:
+      guard:
+        SuppressedRules:
+          # PublicDefaultRoute serves PublicSubnet, which holds the NatGateway the private subnets
+          # use for egress; the editor host launches in the private subnets.
+          - NO_UNRESTRICTED_ROUTE_TO_IGW
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      SubnetId: !Ref PublicSubnet
+
+  DatabaseRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-database-rt
+
+  DatabaseSubnetARouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref DatabaseRouteTable
+      SubnetId: !Ref DatabaseSubnetA
+
+  DatabaseSubnetBRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref DatabaseRouteTable
+      SubnetId: !Ref DatabaseSubnetB
+
+  CodeEditorSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      guard:
+        SuppressedRules:
+          # CodeEditorSecurityGroup egress covers bootstrap packages and AWS service APIs through
+          # the NAT gateway (the stack has no VPC endpoints); its only ingress is the CloudFront
+          # origin-facing prefix list on port 80.
+          - EC2_SECURITY_GROUP_EGRESS_OPEN_TO_WORLD_RULE
+          # CodeEditorSecurityGroup egress covers bootstrap packages and AWS service APIs through
+          # the NAT gateway (the stack has no VPC endpoints); its only ingress is the CloudFront
+          # origin-facing prefix list on port 80.
+          - SECURITY_GROUP_EGRESS_ALL_PROTOCOLS_RULE
+    Properties:
+      GroupDescription: CloudFront origin access to the workshop Code Editor host
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - Description: CloudFront origin-facing traffic to nginx
+          IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourcePrefixListId: !FindInMap [RegionNetwork, !Ref "AWS::Region", OriginPrefixList]
+      SecurityGroupEgress:
+        - Description: Bootstrap packages and AWS service APIs
+          IpProtocol: "-1"
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-editor-sg
+
+  # Each managed prefix-list reference counts as 55 rules. Keep one per SG.
+  WorkshopAppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: CloudFront origin access to the private AgentEats listener
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - Description: CloudFront origin-facing traffic to AgentEats
+          IpProtocol: tcp
+          FromPort: 8081
+          ToPort: 8081
+          SourcePrefixListId: !FindInMap [RegionNetwork, !Ref "AWS::Region", OriginPrefixList]
+      SecurityGroupEgress:
+        - Description: Adds no egress beyond the Code Editor security group
+          IpProtocol: "-1"
+          CidrIp: 127.0.0.1/32
+
+  AuroraSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Aurora workshop cluster reachable from the Code Editor host and the Midweek RDS Proxy
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub eval-skills-${WorkshopId}-aurora-sg
+
+  AuroraIngressFromCodeEditor:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: TLS PostgreSQL from the workshop application host
+      GroupId: !Ref AuroraSecurityGroup
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      SourceSecurityGroupId: !Ref CodeEditorSecurityGroup
+
+Outputs:
+  VpcId:
+    Value: !Ref VPC
+
+  PrivateSubnetId:
+    Value: !Ref PrivateSubnet
+
+  PrivateSubnetBId:
+    Value: !Ref PrivateSubnetB
+
+  PrivateSubnetCId:
+    Value: !Ref PrivateSubnetC
+
+  DatabaseSubnetA:
+    Value: !Ref DatabaseSubnetA
+
+  DatabaseSubnetB:
+    Value: !Ref DatabaseSubnetB
+
+  CodeEditorSecurityGroupId:
+    Value: !Ref CodeEditorSecurityGroup
+
+  AuroraSecurityGroupId:
+    Value: !Ref AuroraSecurityGroup
+
+  WorkshopAppSecurityGroupId:
+    Value: !Ref WorkshopAppSecurityGroup

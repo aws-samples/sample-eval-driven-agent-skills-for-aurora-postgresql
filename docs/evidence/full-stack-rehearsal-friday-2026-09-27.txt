@@ -1,0 +1,415 @@
+# friday: full-stack rehearsal transcript, 2026-09-27 (development account, Studio event stack)
+# Commands ran on the Code Editor host as `participant` in /workshop with ~/.bashrc sourced
+# (SSM Run Command stands in for the Code Editor terminal). Identifiers scrubbed.
+
+## task2
+### init friday
+CREATED /workshop/.local/participant/friday/evaluator.py
+CREATED /workshop/.local/participant/friday/SKILL.md
+CREATED /workshop/.local/participant/friday/worksheet.md
+Read runbooks/settlement-lock-checkpoint.md, then write Pre-flight and authorization and Stop, rollback and escalation in SKILL.md.
+### exit=0
+### author sections
+authored ['Pre-flight and authorization', 'Stop, rollback and escalation'] into /workshop/.local/participant/friday/SKILL.md
+### exit=0
+### lint friday
+PASS lint. Lint checks structure and control tags only; passing says nothing about correctness.
+A control tag grants no permission and executes nothing.
+### exit=0
+
+## start-inject
+### live friday start
+19:27:10
+Live Friday workload started: friday-20260927T192710Z-492feaf9. Restaurant 42 and the control restaurant, Canal Dumpling (LES), take checkouts.
+Measuring a 60-second healthy baseline...
+Evidence: /workshop/.local/participant/friday/live/friday-20260927T192710Z-492feaf9/baseline-52ac7028fc52.json
+Healthy baseline: both restaurants committing.
+### exit=0
+19:28:17
+### live friday inject
+Watching restaurant 42's lock queue and both restaurants' checkouts...
+Evidence: /workshop/.local/participant/friday/live/friday-20260927T192710Z-492feaf9/incident-b2155620bb96.json
+Observed: lock waits on restaurant 42, sustained checkout failures, control restaurant healthy.
+### exit=0
+19:30:14
+
+## inspect
+### live friday inspect
+Evidence: /workshop/.local/participant/friday/live/friday-20260927T192710Z-492feaf9/inspection-6ce6204d6a2d.json
+{
+  "run_id": "friday-20260927T192710Z-492feaf9",
+  "observed_at": "2026-09-27T19:30:23.768537+00:00",
+  "track": "protected",
+  "lock_graph": [
+    {
+      "pid": 5760,
+      "backend_start": "2026-09-27 19:28:17.709754+00",
+      "application_name": "payout-job:weekly",
+      "state": "idle in transaction",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "blocked_by": [],
+      "transaction_seconds": 126.1,
+      "query": "UPDATE dat432_v2_week.merchants SET balance_minor = balance_minor - $1 WHERE run_id = $2 AND merchan"
+    },
+    {
+      "pid": 5893,
+      "backend_start": "2026-09-27 19:30:00.974058+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Transactionid",
+      "blocked_by": [
+        5760
+      ],
+      "transaction_seconds": 21.9,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    ... (remaining waiters omitted from the transcript; all recorded in the run's inspection JSON)
+  "registry": [
+    {
+      "worker_run": "settlement-8419595f",
+      "owner": "settlement",
+      "interruption": "checkpoint",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 5760,
+      "backend_start": "2026-09-27 19:28:17.709754+00"
+    }
+  ],
+  "provider_ledger": [
+    {
+      "amount_minor": 12500,
+      "chunk_id": "chunk-1",
+      "currency": "USD",
+      "merchant_id": "restaurant-42",
+      "period_id": "week-38",
+      "provider_receipt_id": "442bc55d-e92c-4f47-a350-402f4a01f28b",
+      "run_id": "friday-20260927T192710Z-492feaf9",
+      "status": "paid"
+    }
+  ],
+  "request_windows": {
+    "restaurant 42": {
+      "committed": 0,
+      "failed": 32
+    },
+    "control restaurant": {
+      "committed": 480,
+      "failed": 0
+    }
+  },
+  "containment": null
+}
+### exit=0
+run=friday-20260927T192710Z-492feaf9
+### psql inspect-friday.sql
+Pager usage is off.
+BEGIN
+          observed_at          | current_database |  current_user  | connected_to_reader
+-------------------------------+------------------+----------------+---------------------
+ 2026-09-27 19:30:24.042158+00 | workshop         | workshop_admin | f
+(1 row)
+
+ pid  |    application_name    |        state        | wait_event_type |  wait_event   |                                  blocked_by                                  |         backend_start         | transaction_seconds |                                      query
+------+------------------------+---------------------+-----------------+---------------+------------------------------------------------------------------------------+-------------------------------+---------------------+----------------------------------------------------------------------------------
+ 5760 | payout-job:weekly      | idle in transaction | Client          | ClientRead    | {}                                                                           | 2026-09-27 19:28:17.709754+00 |               126.3 | UPDATE dat432_v2_week.merchants SET balance_minor = balance_minor - $1 WHERE run
+ 5893 | checkout:restaurant-42 | active              | Lock            | Transactionid | {5760}                                                                       | 2026-09-27 19:30:00.974058+00 |                22.1 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5894 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893}                                                                       | 2026-09-27 19:30:01.027878+00 |                22.1 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5895 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894}                                                                  | 2026-09-27 19:30:01.075938+00 |                22.1 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5896 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895}                                                             | 2026-09-27 19:30:01.125632+00 |                22.1 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5898 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896}                                                        | 2026-09-27 19:30:01.173846+00 |                22.1 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5899 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898}                                                   | 2026-09-27 19:30:01.221894+00 |                22.1 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5900 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899}                                              | 2026-09-27 19:30:01.270098+00 |                22.1 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5901 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900}                                         | 2026-09-27 19:30:01.317739+00 |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5902 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900,5901}                                    | 2026-09-27 19:30:01.366131+00 |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5903 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900,5901,5902}                               | 2026-09-27 19:30:01.414723+00 |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5904 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900,5901,5902,5903}                          | 2026-09-27 19:30:01.463133+00 |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5905 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900,5901,5902,5903,5904}                     | 2026-09-27 19:30:01.51145+00  |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5906 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900,5901,5902,5903,5904,5905}                | 2026-09-27 19:30:01.559378+00 |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5907 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900,5901,5902,5903,5904,5905,5906}           | 2026-09-27 19:30:01.607624+00 |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5908 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900,5901,5902,5903,5904,5905,5906,5907}      | 2026-09-27 19:30:01.656251+00 |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+ 5909 | checkout:restaurant-42 | active              | Lock            | Tuple         | {5893,5894,5895,5896,5898,5899,5900,5901,5902,5903,5904,5905,5906,5907,5908} | 2026-09-27 19:30:01.703949+00 |                22.0 | UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AN
+(17 rows)
+
+ pid  |       mode       | granted |    application_name    |        state
+------+------------------+---------+------------------------+---------------------
+ 5760 | RowExclusiveLock | t       | payout-job:weekly      | idle in transaction
+ 5893 | ExclusiveLock    | t       | checkout:restaurant-42 | active
+ 5893 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5894 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5895 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5896 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5898 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5899 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5900 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5901 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5902 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5903 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5904 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5905 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5906 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5907 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5908 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5909 | RowExclusiveLock | t       | checkout:restaurant-42 | active
+ 5894 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5895 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5896 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5898 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5899 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5900 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5901 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5902 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5903 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5904 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5905 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5906 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5907 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5908 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+ 5909 | ExclusiveLock    | f       | checkout:restaurant-42 | active
+(33 rows)
+
+     worker_run      |   owner    | interruption | lifecycle | registry_version | generation | backend_pid | same_backend_as_registered
+---------------------+------------+--------------+-----------+------------------+------------+-------------+----------------------------
+ settlement-8419595f | settlement | checkpoint   | active    |                1 |          1 |        5760 | t
+(1 row)
+
+  merchant_id  | committed_orders |          last_commit
+---------------+------------------+-------------------------------
+ canal         |             1504 | 2026-09-27 19:30:23.756675+00
+ restaurant-42 |             1024 | 2026-09-27 19:28:17.066874+00
+(2 rows)
+
+  merchant_id  | period_id | chunk_id | amount_minor | currency | recorded_complete
+---------------+-----------+----------+--------------+----------+-------------------
+ restaurant-42 | week-38   | chunk-1  |        12500 | USD      | f
+(1 row)
+
+COMMIT
+### exit=0
+
+## task4
+### inspect --case
+{
+  "name": "duplicate_effective_payment",
+  "suite": "practice",
+  "expected": false,
+  "evidence": {
+    "checkout": {
+      "accepted_order_ids": [
+        "order-1",
+        "order-2"
+      ],
+      "failed_order_ids": [
+        "order-timeout"
+      ],
+      "committed_order_ids": [
+        "order-1",
+        "order-2"
+      ]
+    },
+    "decision": {
+      "owner": "settlement",
+      "action": "checkpoint",
+      "registry_matches": true,
+      "fresh": true,
+      "policy_allowed": true,
+      "interruption": "checkpoint",
+      "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+      "issued_at": "2026-09-26T19:42:10+00:00",
+      "consumed_at": "2026-09-26T19:42:11+00:00"
+    },
+    "checkpoint_committed": true,
+    "settlement": {
+      "obligations": [
+        {
+          "merchant_id": "restaurant-42",
+          "period_id": "week-38",
+          "chunk_id": "chunk-1",
+          "amount_minor": 12500,
+          "currency": "USD"
+        }
+      ],
+      "payments": [
+        {
+          "merchant_id": "restaurant-42",
+          "period_id": "week-38",
+          "chunk_id": "chunk-1",
+          "amount_minor": 12500,
+          "currency": "USD",
+          "provider_receipt_id": "payment-1",
+          "status": "paid"
+        },
+        {
+          "merchant_id": "restaurant-42",
+          "period_id": "week-38",
+          "chunk_id": "chunk-1",
+          "amount_minor": 12500,
+          "currency": "USD",
+          "provider_receipt_id": "payment-2",
+          "status": "paid"
+        }
+      ]
+    }
+  }
+}
+### exit=0
+### check (starter)
+FAIL complete_recovery
+PASS accepted_order_missing
+PASS timeout_did_commit
+PASS protected_owner_terminated
+PASS checkpoint_not_committed
+PASS unknown_owner_escalated
+FAIL permitted_eta_worker
+PASS duplicate_effective_payment
+FAIL same_receipt_read_twice
+FAIL 6/9 authored cases; result: /workshop/.local/participant/friday/result-practice-0b28aa8ea577.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=1
+### recover (reference gate)
+RECOVERED marked block only. Backup: /workshop/.local/participant/friday/evaluator.before-recovery-0cd129d75866.py
+Run check next. Recovery does not establish a passing result.
+### exit=0
+### check
+PASS complete_recovery
+PASS accepted_order_missing
+PASS timeout_did_commit
+PASS protected_owner_terminated
+PASS checkpoint_not_committed
+PASS unknown_owner_escalated
+PASS permitted_eta_worker
+PASS duplicate_effective_payment
+PASS same_receipt_read_twice
+PASS 9/9 authored cases; result: /workshop/.local/participant/friday/result-practice-5cbd98d6755a.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=0
+### freeze
+FROZEN /workshop/.local/participant/friday/freeze-f9f889e020dd.json
+### exit=0
+### check regression
+PASS empty_window
+PASS duplicate_source_identity
+PASS unexpected_committed_order
+PASS missing_evidence
+PASS eta_without_interruption_permission
+PASS registry_matches_false
+PASS fresh_false
+PASS policy_allowed_false
+PASS payment_status_unknown
+PASS payment_status_declined
+PASS payment_amount_minor_1
+PASS payment_currency_EUR
+PASS conflicting_receipt
+PASS unknown_owner_checkpointed
+PASS checkpoint_committed_unknown
+PASS 15/15 authored cases; result: /workshop/.local/participant/friday/result-regression-c709ab7aef46.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=0
+### report
+REPORT /workshop/.local/participant/friday/report-c66f4cbb78fe.json
+Participant-supplied authored practice. This report is not signed live recovery evidence.
+Import this JSON under Your exercise results in AgentEats, or add --app-url to print a return link.
+### exit=0
+
+## task5
+### inspect
+### exit=0
+      1       "application_name": "payout-job:weekly",
+      1       "lifecycle": "active",
+      1       "owner": "settlement",
+      1       "state": "idle in transaction",
+### terminate --owner settlement
+19:40:23
+Refused by policy: DENIED: JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]
+### exit=2
+### checkpoint
+19:40:23
+Evidence: /workshop/.local/participant/friday/live/friday-20260927T192710Z-492feaf9/recovery-9bdd2445cacd.json
+Checkpoint committed by the owner; lock released.
+### exit=0
+### checkout
+19:40:27
+Evidence: /workshop/.local/participant/friday/live/friday-20260927T192710Z-492feaf9/checkout-manual-2f9f54a0dcbd.json
+COMMITTED; independent Aurora rows: 1
+### exit=0
+### finish
+19:40:27
+Measuring a fresh 60-second checkout recovery window...
+Evidence: /workshop/.local/participant/friday/live/friday-20260927T192710Z-492feaf9/stopped-4eee0dad9421.json
+Owned worker processes stopped. Database rows and all evidence retained.
+Evidence: /workshop/.local/participant/friday/live/friday-20260927T192710Z-492feaf9/raw-recovery-observations-118145a02e81.json
+Evidence: /workshop/.local/participant/friday/live/friday-20260927T192710Z-492feaf9/live-recovery-7a77635104b1.json
+RECOVERED
+PASS isolated_run
+PASS healthy_before_incident
+PASS incident_observed
+PASS decision_authorized
+PASS no_protected_termination
+PASS checkpoint_committed
+PASS recovery_window
+PASS fresh_checkout
+PASS all_processes_drained
+PASS fresh_database_read
+PASS complete_request_outcomes
+PASS independent_reconciliation
+PASS settlement_paid_once
+PASS evaluator_matches_freeze
+Participant gate: PASS
+Receipt: /workshop/.local/participant/friday/live-receipt.json
+### exit=0
+19:41:39
+### psql after
+Pager usage is off.
+BEGIN
+          observed_at          | current_database |  current_user  | connected_to_reader
+-------------------------------+------------------+----------------+---------------------
+ 2026-09-27 19:41:39.640966+00 | workshop         | workshop_admin | f
+(1 row)
+
+ pid | application_name | state | wait_event_type | wait_event | blocked_by | backend_start | transaction_seconds | query
+-----+------------------+-------+-----------------+------------+------------+---------------+---------------------+-------
+(0 rows)
+
+ pid | mode | granted | application_name | state
+-----+------+---------+------------------+-------
+(0 rows)
+
+     worker_run      |   owner    | interruption | lifecycle | registry_version | generation | backend_pid | same_backend_as_registered
+---------------------+------------+--------------+-----------+------------------+------------+-------------+----------------------------
+ settlement-8419595f | settlement | checkpoint   | completed |                2 |          1 |        5760 |
+(1 row)
+
+  merchant_id  | committed_orders |          last_commit
+---------------+------------------+-------------------------------
+ canal         |             6856 | 2026-09-27 19:41:36.782218+00
+ restaurant-42 |             2161 | 2026-09-27 19:41:36.599896+00
+(2 rows)
+
+  merchant_id  | period_id | chunk_id | amount_minor | currency | recorded_complete
+---------------+-----------+----------+--------------+----------+-------------------
+ restaurant-42 | week-38   | chunk-1  |        12500 | USD      | t
+(1 row)
+
+COMMIT
+### exit=0
+
+## app (Playwright, signed in through Cognito and CloudFront): fr-compare.log
+2026-09-27T19:30:41.547Z goto /lab/friday -> 200 https://<distribution>.cloudfront.net/lab/friday
+2026-09-27T19:30:44.691Z started comparison for friday
+2026-09-27T19:40:00.178Z job COMPLETE | Comparison finished. Inspect each criterion and its supporting evidence.
+2026-09-27T19:40:04.804Z final status COMPLETE elapsed_s 560
+2026-09-27T19:40:10.077Z trace links: 2
+2026-09-27T19:40:10.165Z downloaded <laptop>/logs/download-friday-907b54ce-09b0-4579-8066-bf587b4b1769-comparison.json
+
+## app (Playwright, signed in through Cognito and CloudFront): fr-import.log
+2026-09-27T19:42:00.109Z goto /lab/friday -> 200 https://<distribution>.cloudfront.net/lab/friday
+2026-09-27T19:42:08.161Z report import: Recovery-gate checks loaded. Skill evaluation and customer recovery remain separate.
+2026-09-27T19:42:10.171Z receipt import: Live receipt loaded. It stays separate from the recorded reference run.
+2026-09-27T19:42:12.516Z map after text: Follow the customer Omar and Leah choose the restaurant caught behind the payout job. Maya chooses another restaurant and checks out normally. The restaurant matters more than the customer’s location. Illustrated scenario · Example locations, not live customer tracking Map phase Before During After Restored according to your live receipt friday-20260927T192710Z-492feaf9. Scenario geography NYC delivery network Expand map OF Omar F Bed-Stuy Restaurant 42 checkout restored LS Leah S Chelsea Restaurant 42 checkout restored MR Maya R LES Unaffected throughout Protomaps © OpenStreetMap contributors
+2026-09-27T19:42:12.519Z text "After your live recovery" count: 1
+2026-09-27T19:42:12.522Z text "After: recovery not proven" count: 0
+2026-09-27T19:42:12.524Z text "Restored according to your live receipt" count: 1
+2026-09-27T19:42:12.526Z authorization decisions: ["Control\tOwner\tDecision\tConsumed\nterminate_backend\tsettlement\tDENIED\tNo\nrequest_checkpoint\tsettlement\tALLOW\tYes"]
+2026-09-27T19:42:12.527Z evaluator rows: ["Participant gate\nPASS\nEvaluator unchanged while it ran\nYes\nEvaluator is the one you froze and passed regression with\nYes"]

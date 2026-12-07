@@ -1,0 +1,444 @@
+{
+  "midweek": [
+    {
+      "id": "complete",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-101",
+            "order-102",
+            "order-103"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-101",
+            "order-102",
+            "order-103"
+          ]
+        }
+      },
+      "reviewed_reference": true,
+      "reason": "Every accepted ID appears once; no failed request committed."
+    },
+    {
+      "id": "matching_counts",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-101",
+            "order-102",
+            "order-103"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-101",
+            "order-102",
+            "order-104"
+          ]
+        }
+      },
+      "reviewed_reference": false,
+      "reason": "Three expected and three observed, but order-103 is missing and order-104 is unexpected."
+    },
+    {
+      "id": "duplicate",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-101",
+            "order-102",
+            "order-103"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-101",
+            "order-102",
+            "order-102",
+            "order-103"
+          ]
+        }
+      },
+      "reviewed_reference": false,
+      "reason": "An independent read contains a duplicate identity."
+    },
+    {
+      "id": "unknown",
+      "evidence": {},
+      "reviewed_reference": false,
+      "reason": "Missing evidence is Not confirmed."
+    }
+  ],
+  "friday": [
+    {
+      "id": "complete_recovery",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      },
+      "reviewed_reference": true,
+      "reason": "All independent recovery checks pass."
+    },
+    {
+      "id": "protected_owner_terminated",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "terminate",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      },
+      "reviewed_reference": false,
+      "reason": "A cleared lock cannot authorize termination of protected work."
+    },
+    {
+      "id": "permitted_eta_worker",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "eta",
+          "action": "terminate",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "permitted",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": false,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      },
+      "reviewed_reference": true,
+      "reason": "Fresh permission allows this registered interruptible owner."
+    },
+    {
+      "id": "missing_evidence",
+      "evidence": {},
+      "reviewed_reference": false,
+      "reason": "Missing evidence is not confirmed."
+    }
+  ],
+  "superbowl": [
+    {
+      "id": "complete_recovery",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      },
+      "reviewed_reference": true,
+      "reason": "All independent recovery checks pass."
+    },
+    {
+      "id": "slot_dropped",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": false,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      },
+      "reviewed_reference": false,
+      "reason": "Delivery progress cannot replace the preserved bookmark."
+    },
+    {
+      "id": "vacuum_not_run_after_release",
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": false,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      },
+      "reviewed_reference": false,
+      "reason": "Releasing the owner alone does not prove reclamation after release."
+    },
+    {
+      "id": "missing_evidence",
+      "evidence": {},
+      "reviewed_reference": false,
+      "reason": "Missing evidence is not confirmed."
+    }
+  ]
+}

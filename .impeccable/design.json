@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-28T00:00:00Z",
+  "title": "Design System: AgentEats",
+  "extensions": {
+    "colorMeta": {
+      "canvas": { "displayName": "Canvas", "role": "neutral" },
+      "tile": { "displayName": "Tile", "role": "neutral" },
+      "raised": { "displayName": "Raised", "role": "neutral" },
+      "bar": { "displayName": "Bar", "role": "neutral", "canonical": "rgb(255 255 255 / 80%)" },
+      "ink": { "displayName": "Ink", "role": "neutral" },
+      "ink-2": { "displayName": "Ink 2", "role": "neutral" },
+      "ink-3": {
+        "displayName": "Ink 3",
+        "role": "neutral",
+        "note": "5.07:1 on canvas, 4.66:1 on tile (light)."
+      },
+      "line": { "displayName": "Line", "role": "neutral" },
+      "line-strong": { "displayName": "Line Strong", "role": "neutral" },
+      "accent": {
+        "displayName": "Accent",
+        "role": "primary",
+        "note": "3.00:1 with white label; recorded WCAG exception via scripts/axe-contrast.mjs."
+      },
+      "accent-strong": {
+        "displayName": "Accent Strong",
+        "role": "primary",
+        "note": "Hover fill; 3.37:1 with white label, same recorded exception."
+      },
+      "accent-ink": { "displayName": "Accent Ink", "role": "primary" },
+      "on-accent": { "displayName": "On Accent", "role": "primary" },
+      "focus": { "displayName": "Focus", "role": "primary" },
+      "proven": { "displayName": "Proven", "role": "state", "note": "5.40:1 on canvas, 4.96:1 on tile." },
+      "proven-soft": { "displayName": "Proven Soft", "role": "state" },
+      "warn": { "displayName": "Warn", "role": "state", "note": "5.54:1 on canvas, 5.09:1 on tile (light)." },
+      "warn-soft": { "displayName": "Warn Soft", "role": "state" },
+      "fail": { "displayName": "Fail", "role": "state", "note": "5.38:1 on canvas, 4.94:1 on tile." },
+      "fail-soft": { "displayName": "Fail Soft", "role": "state" },
+      "on-fail": { "displayName": "On Fail", "role": "state" },
+      "inverse": { "displayName": "Inverse", "role": "neutral" },
+      "inverse-ink": { "displayName": "Inverse Ink", "role": "neutral" },
+      "inverse-ink-2": { "displayName": "Inverse Ink 2", "role": "neutral" },
+      "map-land": { "displayName": "Map Land", "role": "map" },
+      "map-park": { "displayName": "Map Park", "role": "map" },
+      "map-water": { "displayName": "Map Water", "role": "map" },
+      "map-road": { "displayName": "Map Road", "role": "map" },
+      "map-road-major": { "displayName": "Map Road Major", "role": "map" },
+      "map-label": { "displayName": "Map Label", "role": "map" },
+      "map-halo": { "displayName": "Map Halo", "role": "map" },
+      "map-heat": { "displayName": "Map Heat", "role": "map" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "h1/h2/h3, weight 600, -0.015em tracking." },
+      "body": { "displayName": "Body", "purpose": "Base body text, -0.01em tracking." },
+      "mono": { "displayName": "Mono", "purpose": "Identities and technical paths." }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgb(0 0 0 / 4%), 0 4px 14px rgb(0 0 0 / 4%)",
+        "purpose": "The theme switch's selected segment and the map's own controls; never the resting state of a tile."
+      },
+      {
+        "name": "lift",
+        "value": "0 2px 6px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 8%)",
+        "purpose": "Persona callouts and similarly raised elements."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default easing for hover, step transitions and the connector fill."
+      },
+      {
+        "name": "step-fill-in",
+        "value": "300ms var(--ease-out-soft)",
+        "purpose": "Done marker crossfade."
+      },
+      {
+        "name": "step-check-draw",
+        "value": "450ms var(--ease-out-soft) 300ms",
+        "purpose": "Checkmark stroke-dashoffset draw, starts 300ms into the sequence."
+      },
+      {
+        "name": "step-connector-fill",
+        "value": "900ms cubic-bezier(0.22, 1, 0.36, 1) 500ms",
+        "purpose": "Connector line fills left to right, starts 500ms in."
+      },
+      {
+        "name": "step-up-next",
+        "value": "600ms var(--ease-out-soft) 1100ms",
+        "purpose": "Next step's ring overshoot-in, starts 1100ms in; whole sequence ~1.7s."
+      },
+      {
+        "name": "ref-highlight",
+        "value": "1200ms var(--ease-out-soft)",
+        "purpose": "Focus-colour ring flash when a link lands on a reference tile."
+      },
+      {
+        "name": "marker-alert",
+        "value": "1.8s var(--ease-out-soft) infinite",
+        "purpose": "Stalled-order marker pulse; reduced motion fixes opacity at 0.55 instead."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ],
+    "reducedMotion": {
+      "disabled": [
+        "step-marker-done[data-completing]",
+        "step-connector-fill[data-completing]",
+        "step-up-next",
+        "step-panel-in",
+        "ref-tile[data-highlight]::after",
+        "ae-marker.is-stalled::before",
+        "ae-stage-live::after"
+      ],
+      "note": "Every named animation is fully disabled (animation: none) under prefers-reduced-motion: reduce; end states still render."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action an Incident Lab view shows; white label on orange is a recorded contrast exception.",
+      "html": "<button class=\"ds-primary\">Continue</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:980px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border:0;background:#ff6200;color:#ffffff;transition:background-color 150ms}.ds-primary:hover{background:#f05c00}.ds-primary:focus-visible{outline:2px solid #b84600;outline-offset:4px}.ds-primary:disabled{cursor:wait;opacity:.6}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined pill, ink label, every control besides the one filled action.",
+      "html": "<button class=\"ds-secondary\">Refresh</button>",
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:980px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #d2d2d7;background:#ffffff;color:#1d1d1f;transition:background-color 150ms}.ds-secondary:hover{background:#f5f5f7}.ds-secondary:focus-visible{outline:2px solid #b84600;outline-offset:4px}.ds-secondary:disabled{cursor:wait;opacity:.6}"
+    },
+    {
+      "name": "Link",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Quiet text link in accent-ink, such as Next before its step is done.",
+      "html": "<a class=\"ds-link\" href=\"#\">Next</a>",
+      "css": ".ds-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600;color:#b84600;text-underline-offset:4px}.ds-link:hover{text-decoration:underline}.ds-link:focus-visible{outline:2px solid #b84600;outline-offset:4px}"
+    },
+    {
+      "name": "Tile",
+      "kind": "card",
+      "refersTo": "tile",
+      "description": "The default flat container: no border, no shadow, distinguished by fill only.",
+      "html": "<div class=\"ds-tile\">Tile content</div>",
+      "css": ".ds-tile{background:#f5f5f7;border-radius:12px;padding:16px}@media(min-width:640px){.ds-tile{padding:20px}}"
+    },
+    {
+      "name": "Step marker (current)",
+      "kind": "custom",
+      "refersTo": "step-marker-current",
+      "description": "The open step's number, filled in the action colour with a white label.",
+      "html": "<span class=\"ds-step-current\">3</span>",
+      "css": ".ds-step-current{display:grid;place-items:center;width:22px;height:22px;border-radius:980px;background:#ff6200;color:#ffffff;font-size:12px;font-weight:600}"
+    },
+    {
+      "name": "Step marker (done)",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "A completed step: green pill with a check that draws in when it completes live.",
+      "html": "<span class=\"ds-step-done\"><svg viewBox=\"0 0 16 16\" width=\"12\" height=\"12\"><path d=\"M3 8l3 3 7-7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg></span>",
+      "css": ".ds-step-done{display:grid;place-items:center;width:22px;height:22px;border-radius:980px;background:#1f7a34;color:#ffffff}"
+    },
+    {
+      "name": "Recovery not proven panel",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Full fail-wash panel naming every failed check by name and the one next action.",
+      "html": "<section class=\"ds-not-proven\"><h3>Recovery not proven</h3><p>Run finished, and its receipt does not prove recovery.</p><ul><li><code>checkout_proof</code>: did not pass</li></ul></section>",
+      "css": ".ds-not-proven{border-radius:12px;background:#fdecec;padding:24px}.ds-not-proven h3{color:#d70015;font-size:20px;font-weight:600;margin:0}.ds-not-proven p{color:#424245;font-size:14px;margin:8px 0 0}.ds-not-proven ul{margin-top:12px;font-size:14px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "System Chrome on Live Evidence",
+    "overview": "AgentEats reads as a native Apple surface carrying operational data: system type in light and dark, one orange fill for the single action a view offers, and a state vocabulary (green, yellow, red, grey) that never migrates onto that action. The storefront (\"Craving first\") and the Incident Lab share this one system; the lab additionally organizes its six-step recovery journey and receipt states on top of it.\n\nThe build carries no shadows as its primary depth device: surfaces are flat tiles distinguished by fill (--color-tile vs --color-canvas/--color-raised), not elevation. A small ambient shadow pair exists and is used sparingly; it is not the system's structural language. design-contract.test.ts enforces the palette and state rules mechanically against the shipped source.",
+    "keyCharacteristics": [
+      "System font stacks only; no web fonts are loaded.",
+      "Orange (#FF6200) is the sole action colour; green/yellow/red are the sole state colours, and the two vocabularies are held apart by a guard test.",
+      "Six fixed type sizes, no exceptions except one storefront hero heading.",
+      "Flat tiles and pill controls; radius, not shadow, is the primary shape language.",
+      "One filled (PRIMARY) action per Incident Lab view."
+    ],
+    "rules": [
+      {
+        "name": "The One Fill Rule",
+        "body": "Orange is the only action colour and is drawn only as a filled pill label; PRIMARY is the one filled control an Incident Lab view may show.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never-Cross Rule",
+        "body": "A state colour never styles an interactive element, an action colour never styles a known state word, and neither vocabulary's CSS variable is named outside its own licensed rules; design-contract.test.ts enforces this against the shipped source.",
+        "section": "colors"
+      },
+      {
+        "name": "The Labelled Word Rule",
+        "body": "Colour never carries a verdict alone; the word travels with it, because orange and red sit close for red-green colour blindness.",
+        "section": "colors"
+      },
+      {
+        "name": "The Six-Size Rule",
+        "body": "Every stylesheet font-size and SVG/basemap label size must resolve to one of six scale values, with one hero exception confined to a single storefront heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Stage Rule",
+        "body": "Stage mode moves every body size one step up the same scale and leaves 4xl and the hero alone; :root[data-stage] is the only place it changes a size, it hides data-stage-hide fine print, and the guard test holds each value one step up.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Shout Rule",
+        "body": "No extrabold/black weight, uppercase, or wide letter-tracking appears anywhere in the shipped source, foreclosing invented kickers or eyebrows as a reusable pattern.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Tile Rule",
+        "body": "An ordinary tile carries no shadow; depth comes from fill contrast and radius, not elevation.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do treat orange as the single action colour and draw it only as a filled pill with a white label (the recorded contrast exception, scoped to exactly #ffffff on #ff6200 / #ffffff on #f05c00).",
+      "Do route every verdict, status or check through status-tone.ts's tone map rather than a component-local colour.",
+      "Do keep every filled Incident Lab action to the shared PRIMARY style, one per view.",
+      "Do keep every text colour at 4.5:1 or better against its own surface in both appearances.",
+      "Do disable every named animation outright under prefers-reduced-motion: reduce, keeping only the end state."
+    ],
+    "donts": [
+      "Don't use a state colour (proven/warn/fail) on an action, or the action colour on a labelled state word.",
+      "Don't reintroduce the retired palette (fresh, bloom, alert, void, paper, card, ticket, forest*, and the old heat/water/borough/park/grid/rail names) as a token name or utility class.",
+      "Don't load a web font, a display face, or add a font size outside the six-value scale.",
+      "Don't add a bold-shout weight, uppercase, or wide letter tracking; this forecloses eyebrow/kicker-style labels as a reusable device.",
+      "Don't draw a hard-offset drop shadow or a ticket/coupon/stamp ornament; none of that vocabulary ships."
+    ]
+  }
+}

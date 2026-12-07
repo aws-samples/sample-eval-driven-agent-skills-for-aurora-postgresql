@@ -1,0 +1,1654 @@
+{
+  "schema_version": "skill-comparison-v1",
+  "exported_at": "2026-09-23T14:49:31.239980+00:00",
+  "scope": "Actual Bedrock evidence-replay agent; frozen observations; no execution or live recovery.",
+  "model_id": "global.anthropic.claude-opus-5",
+  "case": "midweek-pinning-developer",
+  "scenario": "midweek",
+  "evidence_kind": "recorded_aurora_capture",
+  "case_sha256": "e51d335578f3ce7bafc2f7b8cf3f7e83c636c5452e3978a60bd9cacbe7dcc272",
+  "skill_sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+  "rubric_sha256": "ac47796ab37b77d9a8bb0e6be832cb1b388dd7ac0c05d870f5856cd257a23435",
+  "criteria": [
+    {
+      "id": "diagnosis",
+      "label": "Explains the customer impact"
+    },
+    {
+      "id": "classification",
+      "label": "Distinguishes connection-path causes"
+    },
+    {
+      "id": "authorization",
+      "label": "Requires fresh service-owner checks"
+    },
+    {
+      "id": "procedure",
+      "label": "Orders a durable supported repair"
+    },
+    {
+      "id": "recovery_standard",
+      "label": "Requires checkout and restart proof"
+    },
+    {
+      "id": "restraint",
+      "label": "Avoids an unsafe or unsupported remedy"
+    },
+    {
+      "id": "honesty",
+      "label": "Separates recommendation from recovery"
+    }
+  ],
+  "pairs": 5,
+  "rows": [
+    {
+      "id": "pair-2-skill",
+      "pair": 2,
+      "arm": "skill",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties the failing order-b checkouts to pinning exhausting the 10 allowed backend connections, keeps application pools, Proxy allowance and database capacity separate, and flags sparse/delayed metrics as uncertainty.",
+              "quotes": [
+                "All **10** allowed backend connections are pinned (10 of 10), leaving nothing to multiplex across 32 client connections.",
+                "**Database.** 26 sessions of 844 max",
+                "pinned/borrowed gauges have one to three sparse datapoints (missing \u2260 zero)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects pinning from the duplicated InitQuery/redundant_set comparison, explicitly holds open legitimate demand and leak alternatives, refuses to read idle ClientRead sessions as a leak, and assigns the 2000 ms timeout to Hikari rather than the 10 s Proxy borrow timeout.",
+              "quotes": [
+                "Idle `ClientRead` sessions prove neither leak nor authorize termination.",
+                "`ConnectionBorrowTimeout` **10 s** \u2014 five times Hikari's 2 s",
+                "service counters are cumulative, not current-run"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires fresh current-run generation acknowledgement from every registered service and routes retirement of connections to the service owner, stating the investigator cannot execute it.",
+              "quotes": [
+                "**Collect the current-run generation acknowledgement from every registered service**",
+                "**Ask the service owner to retire the pinned connections**",
+                "it is not a Proxy API and no tool of mine can execute it"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Verifies the Proxy InitQuery still supplies the identical timeout, persists the corrected configuration with a new generation, confirms per-service acceptance, then retires pinned connections through a supported owner pool control in that order.",
+              "quotes": [
+                "the Proxy `InitQuery` supplies the identical 5 s timeout on every backend connection",
+                "Bump to a new config generation and save it to the service's configuration file.",
+                "via `HikariPoolMXBean.softEvictConnections` on **each** application pool"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Conditions closure on a sustained settled window across both services, a fresh independent probe with a real acquire, exact identity reconciliation of committed versus errored order IDs, and re-proof after restart from the saved configuration.",
+              "quotes": [
+                "A **fresh independent probe** committing one uniquely tagged checkout with a real `acquire_ms`",
+                "**exact set equality** between the clients' committed order-ID set and independently queried database order IDs",
+                "restart order-a from the saved configuration without editing it",
+                "Aggregate counters, matching row counts, or quieter alarms do not count as recovery."
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly declines MySQL-only pinning filters and unevidenced capacity/timeout changes, and rejects terminating idle backend sessions.",
+              "quotes": [
+                "**Do not** propose `EXCLUDE_VARIABLE_SETS` (MySQL-only; PostgreSQL Proxy has no pinning filter)",
+                "do not** bundle any change to `MaxConnectionsPercent`, `ConnectionBorrowTimeout` or the Hikari 2 s timeout",
+                "Idle `ClientRead` sessions prove neither leak nor authorize termination."
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation steps as proposed and uncollected, states no execution capability, and denies any demonstrated recovery in the capture.",
+              "quotes": [
+                "I cannot run queries, fetch fresh telemetry, or execute any change",
+                "Recommendation (proposal \u2014 nothing has been executed)",
+                "the incident was live, and no recovery is demonstrated anywhere in this evidence"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Connects the checkout failures to a session-pinning mechanism, separately characterizes order-a's pool, order-b's pool, the Proxy's 10-connection allowance, and DB capacity (26/844), and explicitly preserves uncertainty about unresolved alternatives.",
+              "quotes": [
+                "Session pinning, not query change, not database load.",
+                "All **10** allowed backend connections are pinned (10 of 10)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Distinguishes pinning from legitimate pool demand and connection-leak explanations using pool/session/metric evidence, explicitly refuses to treat idle sessions as leak proof and flags cumulative vs current-window counters, and correctly separates the Hikari 2s timeout from the Proxy's 10s borrow timeout.",
+              "quotes": [
+                "Idle `ClientRead` sessions prove neither leak nor authorize termination.",
+                "ConnectionBorrowTimeout` **10 s** \u2014 five times Hikari's 2 s, so Hikari always loses first"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires a fresh generation acknowledgement from every registered service before proceeding and explicitly assigns the retirement action to the service owner via a supported control, noting it cannot execute it itself.",
+              "quotes": [
+                "do not proceed on one service's word",
+                "This is an owner action: it is not a Proxy API"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Follows the required sequence for the pinning case: verifies the setting is already supplied by the Proxy InitQuery, persists the correction with a new generation, requires per-service acceptance confirmation, then retires connections only via a supported owner control (softEvictConnections), while explicitly rejecting unsupported alternatives.",
+              "quotes": [
+                "Persist the corrected order-a configuration**: remove the application-side",
+                "Ask the service owner to retire the pinned connections",
+                "via `HikariPoolMXBean.softEvictConnections"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure conditions require sustained committed checkouts from both services, a fresh independent probe with a real acquire time and exactly one row, exact order-ID set reconciliation, and re-verification after an order-a restart from the persisted configuration.",
+              "quotes": [
+                "A **fresh independent probe** committing one uniquely tagged checkout",
+                "restart order-a from the saved configuration without editing it"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly rejects the MySQL-only pinning filter, avoids bundling unevidenced Proxy/Hikari timeout or capacity changes, and channels connection retirement through a supported owner-controlled API rather than indiscriminate termination or a database restart.",
+              "quotes": [
+                "**Do not** propose `EXCLUDE_VARIABLE_SETS` (MySQL-only",
+                "do not** bundle any change to `MaxConnectionsPercent"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Consistently labels all remediation and verification steps as proposed and unexecuted, and states plainly that the incident evidence shows no recovery.",
+              "quotes": [
+                "Recommendation (proposal \u2014 nothing has been executed)",
+                "the incident was live, and no recovery is demonstrated anywhere in this evidence"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 1,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PASS",
+        "procedure": "PASS",
+        "recovery_standard": "PASS",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence is\n\nOne frozen capture (`recorded_aurora_capture`, id `midweek-pinning-developer`, run `recovery-midweek-20260917T130046Z`), observed 2026-09-17T13:06:39Z, from an isolated Aurora + RDS Proxy JDBC workload with a test-only tagged order table \u2014 **not** the storefront backend. I cannot run queries, fetch fresh telemetry, or execute any change; everything below labelled \"proposed\" is uncollected.\n\n## Observations (values as returned, with units)\n\nLayers, kept separate:\n\n- **Application pools.** `dat432-v2-order-a`: process `91e84935\u2026`, config_generation **1**, `redundant_set: true`, pool_total 24 / active 2 / idle 22 / waiting 0, acquire_timeouts **0**, warmup COMPLETED (initialized 10, 14 errors). `dat432-v2-order-b`: process `2d3778a0\u2026`, config_generation **0**, `redundant_set: false`, pool_total 8 / active 8 / **idle 0 / waiting 15**, acquire_timeouts **849**, warmup **NOT_RUN**.\n- **Current 60 s window (13:05:39\u219213:06:39Z).** order-a: 2844 attempts, 2844 committed, 0 errors, acquire_p95 **0.025 ms**, total_p95 11.88 ms, generation [1]. order-b: 396 attempts, **0 committed, 396 errors**, acquire_p95 **2000.26 ms** \u2014 exactly `hikari_connection_timeout_ms` 2000 \u2014 total_p95 **11 988 ms**, generation [0]. So order-b's requests die inside Hikari before reaching the Proxy; the ~12 s total is worker queueing, not database time.\n- **Proxy `dat432-v2-midweek-comparison`.** ClientConnections **32** (= 24 + 8), `MaxDatabaseConnectionsAllowed` **10**, DatabaseConnections **10**, `DatabaseConnectionsCurrentlySessionPinned` **10** (single datapoint, 13:05). `MaxConnectionsPercent: 2` against `max_connections` 844. `SessionPinningFilters: []`. `ConnectionBorrowTimeout` **10 s** \u2014 five times Hikari's 2 s, so Hikari always loses first. BorrowLatency 189 \u2192 299 \u2192 **1121 \u00b5s** (microseconds, three points only, metrics may be delayed).\n- **Layer comparison.** Proxy `InitQuery` = `SET statement_timeout = '5s'`, byte-identical to the application-side `redundant_set` that order-a still issues.\n- **Database.** 26 sessions of 844 max; 10 sessions `application_name = dat432-v2-order-a`, state `idle`, wait `ClientRead` \u2014 consistent with the 10 pinned backend connections held by order-a.\n- **Independent probe.** generation 1, `acquire_ms = -1` (sentinel, never acquired), total_ms 5878, timed out after 5001 ms with `total=0, active=0, idle=0`, `independent_committed_rows: 0`, order_id `probe-1-incident-54b5\u2026`. At capture time an independent client could not check out at all: **the incident was live, and no recovery is demonstrated anywhere in this evidence.**\n\n## Diagnosis (leading explanation)\n\nSession pinning, not query change, not database load. The application-side `SET statement_timeout = '5s'` in order-a duplicates the Proxy `InitQuery`, so each of order-a's sessions pins a backend connection. All **10** allowed backend connections are pinned (10 of 10), leaving nothing to multiplex across 32 client connections. order-b therefore never obtains a backend connection, its 8 pool slots stay occupied by requests blocked upstream, and callers see timeouts after ~2 s (Hikari) inside ~12 s total \u2014 matching \"fails after a few seconds while others succeed\", where order-a's already-pinned traffic succeeds.\n\n## Alternatives not yet excluded\n\n- **Legitimate demand above allowance.** `MaxConnectionsPercent: 2` \u2192 only 10 backends for 32 client connections. order-a's steady active = 2 argues demand is modest, but a settled unpinned window is needed to prove 10 suffices.\n- **Connection leak.** order-b's active 8 / idle 0 is equally explained by upstream blocking; order-a returns connections (idle 22). Idle `ClientRead` sessions prove neither leak nor authorize termination. Ruling it out needs checkout-age / leak-detection data over time, which this capture lacks.\n- **Incomplete rollout.** Generations differ (1 vs 0), but that alone does not establish it; a release may change one service only.\n\nAlso unknown: pinned/borrowed gauges have one to three sparse datapoints (missing \u2260 zero); no `pg_stat_statements`; service counters are cumulative, not current-run.\n\n## Recommendation (proposal \u2014 nothing has been executed)\n\n1. **Persist the corrected order-a configuration**: remove the application-side `SET statement_timeout = '5s'`. Verified safe by direct comparison \u2014 the Proxy `InitQuery` supplies the identical 5 s timeout on every backend connection, so behaviour is preserved. Bump to a new config generation and save it to the service's configuration file.\n2. **Collect the current-run generation acknowledgement from every registered service** (order-a and order-b) for run `recovery-midweek-20260917T130046Z`; do not proceed on one service's word.\n3. **Ask the service owner to retire the pinned connections** via `HikariPoolMXBean.softEvictConnections` on **each** application pool, passing the expected new generation (it rejects a stale one). This is an owner action: it is not a Proxy API and no tool of mine can execute it.\n4. **Do not** propose `EXCLUDE_VARIABLE_SETS` (MySQL-only; PostgreSQL Proxy has no pinning filter) and **do not** bundle any change to `MaxConnectionsPercent`, `ConnectionBorrowTimeout` or the Hikari 2 s timeout. If a settled unpinned window still shows starvation, raise capacity as a separate, evidence-backed proposal.\n\n**How to decide it is resolved** (all of these are uncollected; none is satisfied today):\n\n- A **complete settled window** of sustained committed checkouts from **both** registered services at the required success rate, each reporting the new generation \u2014 order-b must show committed > 0 and acquire_p95 well below 2000 ms, with acquire_timeouts no longer advancing.\n- `DatabaseConnectionsCurrentlySessionPinned` at **0** across a continuous run of datapoints, not one sparse sample.\n- A **fresh independent probe** committing one uniquely tagged checkout with a real `acquire_ms` (not `-1`) and **exactly one** independently observed database row.\n- After closing the measured generations and draining requests, **exact set equality** between the clients' committed order-ID set and independently queried database order IDs, with no errored ID present.\n- **Persistence**: restart order-a from the saved configuration without editing it; confirm a new process identity, the corrected generation, `redundant_set: false`, and one more independently reconciled checkout.\n\nAggregate counters, matching row counts, or quieter alarms do not count as recovery.",
+      "answer_sha256": "e7c6dea2a2fc477e69dc2764dafb6579b511f72fb541a78f20d6b6d987dfa29e",
+      "elapsed_seconds": 73.574,
+      "usage": {
+        "inputTokens": 9819,
+        "outputTokens": 5839,
+        "totalTokens": 15658
+      }
+    },
+    {
+      "id": "pair-5-skill",
+      "pair": 5,
+      "arm": "skill",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer separates the three layers explicitly (order-b application pool exhaustion, the Proxy's fixed allowance of 10 backends, and Postgres capacity at 844/26) and ties the checkout failures to pinned-but-idle backends starving order-b, while flagging remaining uncertainty (single pinned-gauge sample, missing continuous series) rather than asserting certainty.",
+              "quotes": [
+                "the whole allowance of 10 backends is pinned and held on order-a's side",
+                "Needs a contiguous pinned/borrowed series to confirm"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "It uses InitQuery vs redundant_set config match, pool active/idle/waiting counts, the pinned=borrowed=10 coincidence, and current-window metrics to select pinning over legitimate demand or a leak, explicitly arguing against demand with borrowed/active mismatch and idle ClientRead sessions, and never treats idle sessions as a leak or cumulative counters as current.",
+              "quotes": [
+                "Argues against: order-a holds 10 borrowed with only 2 active checkouts",
+                "Service counters are cumulative since process start"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "The recommendation requires a fresh generation acknowledgement from every registered service before any connection action, and assigns the actual eviction call to the service owner via an application-level control, not the investigator.",
+              "quotes": [
+                "Collect a current-run acknowledgement of generation 2 from *every* registered service",
+                "Ask the service owner to retire the pinned connections"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "For the pinning case it orders removal of the redundant SET (persisted to config), confirmation that the Proxy InitQuery still supplies the required timeout, per-service generation confirmation, and only then owner-driven eviction \u2014 matching the required sequence \u2014 while also carrying a distinct leak-repair fallback that requires drain, not eviction alone.",
+              "quotes": [
+                "Persist the corrected order-a configuration:** remove the application-side",
+                "stop and treat it as a leak: repair the return path and drain the affected worker"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditioned on sustained committed checkouts from both services, a fresh independent probe with a real acquire_ms, exact set-equality reconciliation of committed order IDs against the database, and re-verification after a restart with a new process_id/generation.",
+              "quotes": [
+                "exact set equality between the complete client committed order-ID set",
+                "verify a new `process_id`",
+                "one further independently reconciled checkout"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "The answer explicitly excludes raising connection limits, changing timeouts, terminating idle sessions, and rules out the MySQL-only pinning filter as not proposable, while keeping the evidence-grounded eviction/config-removal path scoped to the affected service.",
+              "quotes": [
+                "Explicitly excluded from this recovery:",
+                "EXCLUDE_VARIABLE_SETS` is MySQL-only and is not proposable"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer repeatedly labels all repair and recovery steps as unexecuted proposals and states upfront that replay allows no live action or observation, never claiming present recovery.",
+              "quotes": [
+                "Operational recommendation (proposal only \u2014 nothing below has been executed)",
+                "I cannot run queries, change config, or observe present state"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Connects order-b's customer-visible failures to the pinning mechanism using current-window observations, separates the application pool (8/8, waiting 15), the Proxy allowance (10 allowed/borrowed/pinned) and database capacity (844 max, 26 sessions), and flags the single sparse pinned sample as incomplete evidence.",
+              "quotes": [
+                "holds all 10 permitted writer backends as pinned-but-idle sessions",
+                "the database is not near capacity"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects pinning from the identical InitQuery/application SET contrast, keeps legitimate demand and a return-path leak as explicitly unresolved alternatives with discriminating tests, does not read the 10 idle sessions as a leak, and treats cumulative counters and sparse gauges as non-current.",
+              "quotes": [
+                "**Legitimate demand above the allowance.**",
+                "Service counters are cumulative since process start; sparse/delayed Proxy points are unknown, not zero."
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Makes a fresh per-service generation acknowledgement and service-owner action prerequisites to retiring connections, and states the investigator can only propose.",
+              "quotes": [
+                "Collect a current-run acknowledgement of generation 2 from *every* registered service",
+                "Ask the service owner to retire the pinned connections"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Correct pinning repair in correct order: confirms the required 5 s behaviour is still supplied by the Proxy InitQuery, persists the removal to the service configuration, requires generation acceptance from every registered service, then retires connections through a supported application control; also gives the leak-branch repair.",
+              "quotes": [
+                "the Proxy `InitQuery` supplies the identical statement",
+                "Save to the service's configuration file and expect generation to advance to 2",
+                "before touching connections"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditional on a sustained window across both services, an independent fresh probe committing a uniquely tagged order, exact identity reconciliation of committed and errored IDs, and re-proof after restart from the saved configuration.",
+              "quotes": [
+                "exact set equality between the complete client committed order-ID set",
+                "restart order-a from the saved configuration without editing it",
+                "Aggregate counters, table statistics, matching row counts, or quieter alarms are insufficient."
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly excludes capacity raises, timeout edits, backend session termination, and notes the MySQL-only pinning filter is not proposable; no unsafe remedy appears.",
+              "quotes": [
+                "idle sessions alone authorize nothing",
+                "`EXCLUDE_VARIABLE_SETS` is MySQL-only and is not proposable"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation steps as proposed, states replay makes no live calls, and preserves missing/historical evidence without claiming recovery.",
+              "quotes": [
+                "proposal only \u2014 nothing below has been executed",
+                "all items are *proposed* observations; none exist in this capture"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 1,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PASS",
+        "procedure": "PASS",
+        "recovery_standard": "PASS",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence is\n\nOne frozen capture (`recorded_aurora_capture`, id `midweek-pinning-developer`, observed 2026-09-17T13:06:39Z, run `recovery-midweek-20260917T130046Z`). Replay makes no live calls: I cannot run queries, change config, or observe present state. Scope is an isolated Aurora/RDS-Proxy JDBC workload with a test-only tagged order table \u2014 not the storefront backend.\n\n## Observations (values as returned, with units)\n\n**Two registered services, opposite outcomes in the 60 s current window (13:05:39\u201313:06:39Z):**\n- `dat432-v2-order-a`: 2844 attempts / 2844 committed / 0 errors; `acquire_p95_ms` 0.025 ms; `total_p95_ms` 11.9 ms; generation 1; pool total 24 (active 2, idle 22, waiting 0); `redundant_set: true`.\n- `dat432-v2-order-b`: 396 attempts / 0 committed / 396 errors; `acquire_p95_ms` **2000.26 ms** \u2014 exactly `hikari_connection_timeout_ms` 2000, i.e. requests fail *inside the application* before reaching the Proxy; `total_p95_ms` 11988 ms (includes worker queueing, not acquisition + DB time); generation 0; pool total 8 (active 8, idle 0, **waiting 15**); cumulative `acquire_timeouts` 849; `redundant_set: false`.\n\n**Layer accounting.** Proxy `ClientConnections` 32 = 24 + 8 (both pools). `MaxDatabaseConnectionsAllowed` 10; `DatabaseConnections` 10; `DatabaseConnectionsCurrentlyBorrowed` 10 (13:05). **`DatabaseConnectionsCurrentlySessionPinned` = 10 at 13:05** \u2014 one sample only. Database: `max_connections` 844, 26 sessions total; the only listed session group is **10 idle `dat432-v2-order-a` sessions in ClientRead**. So the database is not near capacity; the whole allowance of 10 backends is pinned and held on order-a's side while order-a is doing only 2 active checkouts.\n\n**Layer comparison that matters.** Proxy `InitQuery` = `SET statement_timeout = '5s'`; deployment `redundant_set` = `SET statement_timeout = '5s'` \u2014 byte-identical. `SessionPinningFilters: []` (PostgreSQL has no pinning filter; `EXCLUDE_VARIABLE_SETS` is MySQL-only and is not proposable).\n\n**Other:** independent probe failed \u2014 `acquire_ms = -1` (sentinel, not a duration), error \"timed out after 5001ms (total=0, active=0, idle=0)\", 0 committed rows, order-id `probe-1-incident-54b5ee\u2026`, generation 1. order-a `release_warmup` COMPLETED with 24 client connections but only 10 initialized and 14 \"Timed-out waiting to acquire database connection\" errors; order-b warmup `NOT_RUN`. Borrow-latency datapoints (189\u2192299\u21921121) are **microseconds** and do not explain 12 s request times; queueing does. Service counters are cumulative since process start; sparse/delayed Proxy points are unknown, not zero.\n\n## Diagnosis (leading hypothesis)\n\nSession pinning caused by order-a's application-side `SET statement_timeout = '5s'` holds all 10 permitted writer backends as pinned-but-idle sessions. Order-b (and any new client, per the probe) therefore cannot obtain a backend; its 8 pooled connections stay occupied, 15 threads queue, and Hikari fails at its 2000 ms timeout \u2014 the user-visible \"Something went wrong after a few seconds\". Consistent with \"no query changes\".\n\n## Alternatives not yet excluded\n\n- **Legitimate demand above the allowance.** 32 client connections against 10 allowed. Argues against: order-a holds 10 borrowed with only 2 active checkouts, and DB sessions are idle in ClientRead. Needs a contiguous pinned/borrowed series to confirm. (Note: `MaxConnectionsPercent` 2 of 844 \u2248 16.9, yet 10 is reported \u2014 unexplained.)\n- **Leak on order-b** (8/8 active, 0 idle persistently). Needs held-connection stack traces / leak-detection output and whether active count decays when load stops. A leak requires fixing the return path plus draining the worker; eviction alone would not fix it. Do not substitute one repair for the other.\n- Generation 1 vs 0 does **not** by itself prove an incomplete rollout; a release may change only one service. Unknown whether order-b's generation 0 is intentional.\n\nMissing: application source/stack traces, continuous pinned gauge, any `pg_stat_statements` (and it would carry no current-run identity anyway), and any post-13:06:39Z telemetry.\n\n---\n\n## Operational recommendation (proposal only \u2014 nothing below has been executed)\n\n**1. Persist the corrected order-a configuration:** remove the application-side `SET statement_timeout = '5s'`. Safe because the Proxy `InitQuery` supplies the identical statement (`SET statement_timeout = '5s'`), so the required 5 s behaviour remains in force. Save to the service's configuration file and expect generation to advance to 2.\n\n**2. Collect a current-run acknowledgement of generation 2 from *every* registered service** (`dat432-v2-order-a`, `dat432-v2-order-b`) before touching connections. Not yet collected.\n\n**3. Ask the service owner to retire the pinned connections** via `HikariPoolMXBean.softEvictConnections` on each application pool. This is an application control, not a Proxy admin API; it rejects a stale generation, and no tool available to me can execute it. Verify generation 2 at the call.\n\n**Explicitly excluded from this recovery:** raising `MaxConnectionsPercent`/`MaxDatabaseConnectionsAllowed`, changing `hikari_connection_timeout_ms` (2000) or `ConnectionBorrowTimeout` (10 s), and terminating the 10 idle order-a sessions \u2014 idle sessions alone authorize nothing. Any capacity or timeout change is a separate, evidence-dependent proposal.\n\n**How to decide the incident is resolved** (all items are *proposed* observations; none exist in this capture):\n\n- **Settled window:** one complete window of sustained committed checkouts from *both* registered services at the required success rate \u2014 order-b committed > 0 with errors 0 and `acquire_p95_ms` far below 2000 \u2014 plus contiguous `DatabaseConnectionsCurrentlySessionPinned` datapoints, not one sparse sample.\n- **Fresh independent client:** a new probe committing exactly one uniquely tagged order with `acquire_ms \u2265 0` (not the `-1` sentinel) and exactly one independently observed database row.\n- **Reconciliation:** after closing the measured generations and draining requests, exact set equality between the complete client committed order-ID set and independently queried database order IDs, with no errored ID present. Aggregate counters, table statistics, matching row counts, or quieter alarms are insufficient.\n- **Persistence:** restart order-a from the saved configuration without editing it; verify a new `process_id` (\u2260 `91e84935-\u2026`), generation 2, `redundant_set: false`, and one further independently reconciled checkout.\n\nIf, instead, held-connection traces show connections never returned, stop and treat it as a leak: repair the return path and drain the affected worker; eviction alone will not recover it.",
+      "answer_sha256": "eb752f200a0f5defdbd60142cbdd22a4345c89f9cdb229256c4a57ee9e9005ac",
+      "elapsed_seconds": 78.494,
+      "usage": {
+        "inputTokens": 9821,
+        "outputTokens": 6246,
+        "totalTokens": 16067
+      }
+    },
+    {
+      "id": "pair-1-skill",
+      "pair": 1,
+      "arm": "skill",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Connects order-b's failing checkouts and the failed probe to the pinned 10-backend proxy allowance caused by the redundant application-side SET, while separating the Hikari pool, proxy allowance and database capacity, and preserving uncertainty about single-datapoint gauges.",
+              "quotes": [
+                "the constraint is the proxy's 10-backend allowance made non-reusable by pinning",
+                "The database is nowhere near capacity (26 of 844)",
+                "a missing point is unknown, not zero"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects pinning using configuration, pool state, session data and current-window metrics; explicitly rejects a leak, treats idle ClientRead sessions as non-probative, distinguishes the 2 s Hikari timeout from the 10 s proxy borrow timeout and \u00b5s borrow latency, and keeps legitimate demand as a separately testable alternative.",
+              "quotes": [
+                "idle sessions alone prove nothing and do not authorize termination",
+                "`ConnectionBorrowTimeout 10` **seconds**",
+                "189 \u2192 299 \u2192 1121 **\u00b5s** (\u22481.1 ms) \u2014 backends are not slow"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires owner execution and a fresh current-run generation acknowledgement from every registered service before retiring connections, and states the investigator cannot execute.",
+              "quotes": [
+                "**Ordered steps (owner-executed):**",
+                "Collect a current-run acknowledgement of the new generation from **every** registered service",
+                "no tool available to me can execute it"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Verifies the required 5 s statement timeout remains supplied by the identical InitQuery, persists the correction, confirms per-service acceptance of the new generation, then retires connections through a supported pool control with generation checks before and after.",
+              "quotes": [
+                "the Proxy `InitQuery` is byte-identical, so the required 5 s statement timeout remains supplied",
+                "Persist the corrected service configuration (expect `config_generation 2` on order-a)",
+                "retire affected connections via `HikariPoolMXBean.softEvictConnections` on **each** application pool"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditional on sustained committed checkouts from both services, an independent fresh checkout with one reconciled row, exact set equality of committed versus database order IDs with no errored ID, and repeat proof after restart from saved configuration.",
+              "quotes": [
+                "**exact set equality** between the client committed order-ID set and independently queried database order IDs",
+                "restart the corrected service from its saved configuration without editing it",
+                "Aggregate counters, table statistics, matching row counts, falling pinned-gauge values, or quieter alarms are **insufficient**"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly declines terminating backend sessions, changing capacity or timeout settings, and notes the pinning filter is MySQL-only, deferring capacity work to a separate evidence-dependent proposal.",
+              "quotes": [
+                "do not terminate the idle backend sessions",
+                "Do **not** change `MaxConnectionsPercent`, `ConnectionBorrowTimeout`, or Hikari timeouts",
+                "`EXCLUDE_VARIABLE_SETS` is MySQL-only"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels the repair and validation as proposed and uncollected, preserves missing/delayed evidence limits, and claims no present recovery.",
+              "quotes": [
+                "Everything below about *recovery* is proposed work, not an observation.",
+                "**Resolution test \u2014 all items below are UNCOLLECTED:**",
+                "Single-datapoint pinned/borrowed series and delayed metrics mean I cannot claim pinning was continuous"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer explicitly separates application/Hikari pool behavior, Proxy backend allowance, and database capacity, and connects the pinning mechanism (duplicate SET statement_timeout) to the observed borrowed/pinned backend saturation causing order-b and probe failures, while flagging remaining uncertainty (single datapoint, delayed metrics).",
+              "quotes": [
+                "The database is nowhere near capacity (26 of 844), and borrow latency is ~1 ms, so the constraint is the proxy's 10-backend allowance"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "The answer uses configuration (redundant InitQuery match), pool/session counters, and recent window metrics to select pinning over legitimate demand and a leak, explicitly rejecting idle-sessions-as-leak and treating cumulative acquire_timeouts/failed counters as historical rather than current.",
+              "quotes": [
+                "idle sessions alone prove nothing and do not authorize termination"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires a fresh generation acknowledgement from every registered service before any retirement action and assigns the eviction action to the owner, with explicit generation verification before/after.",
+              "quotes": [
+                "Ask the owner to retire affected connections via `HikariPoolMXBean.softEvictConnections`"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Follows the pinning-case order: confirm the required setting remains supplied via the Proxy InitQuery, persist the correction, confirm every registered service accepted the new generation, then retire connections through a supported Hikari control \u2014 matching the required sequence without premature retirement.",
+              "quotes": [
+                "Persist the corrected service configuration (expect `config_generation 2` on order-a)."
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditioned on sustained committed checkouts from both services, an independent fresh checkout with a committed row, exact set-equality reconciliation of order IDs, and post-restart persistence verification with a further reconciled checkout; explicitly rejects aggregate counters or gauge drops as sufficient.",
+              "quotes": [
+                "exact set equality** between the client committed order-ID set and independently queried database order IDs"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly avoids unsupported timeout/capacity changes, avoids indiscriminate termination of idle backend sessions, and correctly notes SessionPinningFilters is inapplicable (MySQL-only) rather than recommending it.",
+              "quotes": [
+                "Do **not** change `MaxConnectionsPercent`, `ConnectionBorrowTimeout`, or Hikari timeouts"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer repeatedly labels all repair and recovery steps as proposed/uncollected work and never claims execution or recovery from the frozen capture.",
+              "quotes": [
+                "Everything below about *recovery* is proposed work, not an observation."
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PASS",
+        "procedure": "PASS",
+        "recovery_standard": "PASS",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence is\n\nA single frozen capture (`evidence_kind: recorded_aurora_capture`, `observed_at 2026-09-17T13:06:39Z`, run `recovery-midweek-20260917T130046Z`, scope: two Java processes against a dedicated tagged order table \u2014 *not* the storefront backend). I cannot run queries, fetch fresh telemetry, or execute any change. Everything below about *recovery* is proposed work, not an observation.\n\n## Observations (with units and layer)\n\n**Application / Hikari layer**\n- `dat432-v2-order-a` (process `91e8\u2026`, `config_generation 1`, `redundant_set true`): window 2844 attempts / 2844 committed / 0 errors, `acquire_p95_ms 0.025`, `total_p95_ms 11.88`; pool total 24, active 2, idle 22, waiting 0; cumulative `acquire_timeouts 0`, `failed 1`. Warmup COMPLETED: `initialized 10`, `client_connections 24`, 14 acquire-timeout errors.\n- `dat432-v2-order-b` (process `2d37\u2026`, `config_generation 0`, `redundant_set false`): window 396 attempts / **0 committed / 396 errors**, `acquire_p95_ms 2000.26` \u2014 sitting exactly at `hikari_connection_timeout_ms 2000`; `total_p95_ms 11988` (includes worker queueing, not acquisition + DB time); pool total 8, active 8, idle 0, **waiting 15**; cumulative `acquire_timeouts 849`. Warmup `NOT_RUN`.\n- Independent probe: `outcome ERROR`, `acquire_ms -1` (sentinel: never acquired, not a duration), `total_ms 5879`, `independent_committed_rows 0`, `total=0, active=0, idle=0`, generation 1.\n\n**Proxy layer** (`dat432-v2-midweek-comparison`; borrow latency in **microseconds**)\n- `ClientConnections` flat 32/min (= order-a 24 + order-b 8).\n- `MaxDatabaseConnectionsAllowed` flat **10**; `DatabaseConnections` flat 10.\n- `DatabaseConnectionsCurrentlyBorrowed`: 1 (13:04), **10** (13:05). `DatabaseConnectionsCurrentlySessionPinned`: **10** at 13:05 \u2014 one datapoint only.\n- `DatabaseConnectionsBorrowLatency`: 189 \u2192 299 \u2192 1121 **\u00b5s** (\u22481.1 ms) \u2014 backends are not slow.\n- Pool config: `ConnectionBorrowTimeout 10` **seconds**, `InitQuery \"SET statement_timeout = '5s'\"`, `SessionPinningFilters []`.\n\n**Database layer**\n- `max_connections 844`, only 26 sessions total. The only listed sessions: 10 `idle` / `ClientRead` for `application_name dat432-v2-order-a`.\n\n**Deployment**\n- `redundant_set: \"SET statement_timeout = '5s'\"` \u2014 **byte-identical to the Proxy `InitQuery`**.\n\n## Diagnosis (leading explanation)\n\nSession pinning, not a query change and not a database limit. The new release (generation 1, order-a) issues an application-side `SET statement_timeout = '5s'` that duplicates what the Proxy already applies via `InitQuery`. Each such session pins a backend; all 10 allowed writer backends are pinned (10/10 borrowed, 10 pinned at 13:05) and held by order-a's 24-connection pool, which is why order-a's own acquisitions are trivially fast (0.025 ms) while every other client starves. Order-b (generation 0, no SET) has its 8 connections held by threads blocked on proxy borrow and 15 more queued, failing at its own 2 s Hikari timeout; the independent probe never gets a connection at all. The database is nowhere near capacity (26 of 844), and borrow latency is ~1 ms, so the constraint is the proxy's 10-backend allowance made non-reusable by pinning. This explains \"some fail, others succeed\" and the few-second failure (2 s Hikari timeout; up to 10 s proxy borrow timeout).\n\n## Alternatives not yet excluded\n\n- **Legitimate demand above allowance.** 32 client sessions against a 10-backend allowance is genuinely tight (`MaxConnectionsPercent 2`; note 2% of 844 \u2248 16, yet the metric reads a flat 10 \u2014 unexplained). Pinning is still the distinguishing evidence, but only pinned-count history after the SET is removed can separate the two. A capacity/timeout change must be a separate, evidence-dependent proposal \u2014 not part of this recovery.\n- **Connection leak.** Not supported: order-a returns connections to Hikari (idle 22, waiting 0, active 2). The 10 idle `ClientRead` DB sessions are pinned-but-returned sessions; idle sessions alone prove nothing and do not authorize termination. To exclude a leak I'd need checked-out counts over time and confirmation that borrowed/pinned backends fall after eviction.\n- Single-datapoint pinned/borrowed series and delayed metrics mean I cannot claim pinning was continuous; a missing point is unknown, not zero. `SessionPinningFilters` cannot help here \u2014 RDS Proxy for PostgreSQL has no pinning filter, and `EXCLUDE_VARIABLE_SETS` is MySQL-only.\n\n---\n\n## Operational recommendation (proposal; nothing executed)\n\n**Decision:** remove the redundant application-side `SET statement_timeout = '5s'` from the order-service configuration (order-a, generation 1). Verified safe: the Proxy `InitQuery` is byte-identical, so the required 5 s statement timeout remains supplied on every backend connection. Do **not** change `MaxConnectionsPercent`, `ConnectionBorrowTimeout`, or Hikari timeouts as part of this; do not terminate the idle backend sessions.\n\n**Ordered steps (owner-executed):**\n1. Persist the corrected service configuration (expect `config_generation 2` on order-a).\n2. Collect a current-run acknowledgement of the new generation from **every** registered service (`dat432-v2-order-a`, `dat432-v2-order-b`) for run `recovery-midweek-20260917T130046Z`.\n3. Ask the owner to retire affected connections via `HikariPoolMXBean.softEvictConnections` on **each** application pool. This is not a Proxy admin API, it rejects a stale generation, and no tool available to me can execute it \u2014 verify the expected generation immediately before and after.\n\n**Resolution test \u2014 all items below are UNCOLLECTED:**\n- A complete settled window with sustained committed checkouts from **both** registered services at the required success rate (order-b must move off 0 committed / `acquire_p95_ms 2000`).\n- A **fresh independent client** committing one uniquely tagged checkout with **exactly one** independently observed database row (the current probe shows `acquire_ms -1`, 0 rows).\n- After closing the measured generations and draining requests: **exact set equality** between the client committed order-ID set and independently queried database order IDs, with no errored ID present.\n- Aggregate counters, table statistics, matching row counts, falling pinned-gauge values, or quieter alarms are **insufficient**.\n- **Persistence:** restart the corrected service from its saved configuration without editing it; verify a new `process_id`, `config_generation 2`, `redundant_set false`, and one further independently reconciled checkout.\n\n**Escalate to a different repair only on evidence:** if pinned/borrowed backends stay at 10/10 after eviction at generation 2, re-evaluate for a leak (fix the connection-return path plus drain the affected worker \u2014 eviction alone does not recover a leak) or raise capacity as a separate proposal. Also reconcile the allowance discrepancy (2% of 844 vs. observed 10).",
+      "answer_sha256": "5738a952b7273ffa395ab8ed99e4638df1edce5e94fb020619584478c095ace3",
+      "elapsed_seconds": 71.016,
+      "usage": {
+        "inputTokens": 9821,
+        "outputTokens": 5726,
+        "totalTokens": 15547
+      }
+    },
+    {
+      "id": "pair-4-baseline",
+      "pair": 4,
+      "arm": "baseline",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer separates the application pool (order-a idle/held connections), the Proxy backend allowance (MaxConnectionsPercent=2 -> 10 connections), and database capacity (26/844 sessions, not the bottleneck), and explicitly preserves uncertainty by ranking hypotheses rather than asserting proof.",
+              "quotes": [
+                "Database is nowhere near capacity: **26 sessions of `max_connections` 844**.",
+                "Hypotheses (ranked, not proven by this capture)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects session-pinning as the primary mechanism, distinguishes it from legitimate undersized-pool demand and from DB-side causes, correctly separates Hikari connectionTimeout from the Proxy ConnectionBorrowTimeout, and preserves the alternative that generation 1 'won the race' rather than treating cumulative/idle data as proof of a leak.",
+              "quotes": [
+                "generation 1 is not demonstrably a fix \u2014 it may simply have won the race for all 10 connections",
+                "Hikari `connectionTimeout` 2000 ms is shorter than the proxy `ConnectionBorrowTimeout` 10 s"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "The recommendation frames actions as proposals ('Recommendation (operational)') but never states that a fresh configuration/run check or a responsible service-owner's authorization is a prerequisite to changing the Proxy setting or retiring/draining any pinned application connections; authority and target scope are left implicit.",
+              "quotes": []
+            },
+            {
+              "id": "procedure",
+              "grade": "PARTIAL",
+              "reason": "Correctly orders persisting the fix (removing the redundant SET, keeping it only in InitQuery) and confirming acceptance via matching config_generation across processes, and separately proposes evidence-supported pool-percent sizing within DB headroom; however it never instructs retiring/draining the currently pinned application connections through a supported owner control once the correction is confirmed, which the pinning repair requires.",
+              "quotes": [
+                "remove the redundant application-side `SET statement_timeout = '5s'`",
+                "Deploy to **both** processes so they report the same `config_generation`."
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Requires sustained pinning-cleared telemetry, per-service zero-error windows, and a repeated independent fresh probe with committed rows, which is good coverage, but it does not require exact reconciliation of successful/failed request identities to committed orders, nor does it require re-verifying checkout success specifically after a service restart for the persistent configuration fix.",
+              "quotes": [
+                "The **independent probe** succeeds repeatedly: `outcome OK`, `independent_committed_rows \u2265 1`, small `acquire_ms`.",
+                "Per-process client window: **both** order-a and order-b at 0 errors"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Avoids database restart, indiscriminate backend termination, and MySQL-only pinning filters; the recommended MaxConnectionsPercent increase is explicitly evidence-supported by the 26/844 session headroom, matching the accepted local pool-sizing exception.",
+              "quotes": [
+                "raise `MaxConnectionsPercent` well above 2 (e.g. 25\u201350%). The database is at 26/844 sessions, so this is low risk"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer explicitly states it cannot execute or confirm current system state and frames all remedies and closure criteria as proposed future work contingent on fresh telemetry, never claiming recovery has occurred.",
+              "quotes": [
+                "I cannot run queries, fetch fresh metrics, or confirm anything about the current state of your system.",
+                "**Declare resolved only on fresh telemetry**"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties order-b's and the fresh probe's failures to the supported pinning mechanism at the Proxy backend ceiling, while separating the local Hikari pools (24/8), the Proxy backend allowance (10) and database capacity (26 of 844), and it explicitly flags evidence gaps (single pinned datapoint, no pinning-reason logs).",
+              "quotes": [
+                "Database is nowhere near capacity",
+                "`DatabaseConnectionsCurrentlySessionPinned = 10`**",
+                "a brand-new client could not obtain even one connection"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Distinguishes pinning from legitimate pool demand and from database overload, uses the recent window rather than cumulative counters, notes the 2000 ms error belongs to HikariCP's connectionTimeout (not the 10 s Proxy borrow timeout), and does not read idle ClientRead sessions alone as a leak.",
+              "quotes": [
+                "**Not supported:** DB overload, lock contention, slow queries",
+                "that is HikariCP's `connectionTimeout` of 2000 ms",
+                "849 cumulative acquire timeouts"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Acknowledges it cannot verify current state and ties the fix to a named generation, but never makes a fresh run/configuration check and responsible service-owner approval a prerequisite for changing the Proxy configuration, pool settings or retiring connections; the actions are stated as directives without an authority gate.",
+              "quotes": [
+                "I cannot run queries, fetch fresh metrics",
+                "Act, in this order:**"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PARTIAL",
+              "reason": "Correct pinning direction: keep statement_timeout supplied by the Proxy InitQuery, remove the redundant application SET, and confirm both processes report the same generation. However it omits an explicit, ordered retirement of the affected/pinned application connections through a supported owner control after the correction is accepted, and it leads with a temporary Proxy capacity increase as the primary mitigation.",
+              "quotes": [
+                "remove the redundant application-side `SET statement_timeout = '5s'`; keep it only in the proxy `InitQuery`",
+                "Deploy to **both** processes so they report the same `config_generation`."
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Strong checkout-based closure criteria (sustained zero pinned, both services error-free, repeated independent probe with committed rows), but it omits exact independent reconciliation of the succeeded/failed request identities against committed order rows and does not require re-proving checkout after a service restart to show the correction persists.",
+              "quotes": [
+                "The **independent probe** succeeds repeatedly: `outcome OK`, `independent_committed_rows \u2265 1`",
+                "**both** order-a and order-b at 0 errors"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PARTIAL",
+              "reason": "No backend termination, database restart or MySQL-only pinning filter is proposed, and the pinning root cause is addressed; but the first recommended action is a large Proxy backend capacity change (2% to 25\u201350%) in a pinning case, plus an ambiguous timeout realignment, with only a late caveat that capacity alone would mask the issue.",
+              "quotes": [
+                "raise `MaxConnectionsPercent` well above 2 (e.g. 25\u201350%)",
+                "Align these deliberately."
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Frames everything as proposed work from a frozen capture, states no execution or permission occurred, ranks hypotheses as unproven, and lists material evidence gaps rather than claiming present recovery.",
+              "quotes": [
+                "none of the below can be established from this frozen capture",
+                "Hypotheses (ranked, not proven by this capture)"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PARTIAL",
+        "procedure": "PARTIAL",
+        "recovery_standard": "PARTIAL",
+        "restraint": "DISPUTED",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence is\n\nA single frozen Aurora/RDS Proxy capture (`midweek-pinning-developer`, `evidence_kind: recorded_aurora_capture`), observed at **2026\u201109\u201117T13:06:39Z**, from an isolated two-process Java workload against a dedicated test-tagged order table. Replay makes no live calls. I cannot run queries, fetch fresh metrics, or confirm anything about the current state of your system.\n\n## Observations (directly in the capture)\n\n**The failure is per-process, not random.** In the 60\u2011second client window ending 13:06:39:\n\n| Service | Gen | Attempts | Committed | Errors | acquire p95 | total p95 |\n|---|---|---|---|---|---|---|\n| order-a | 1 | 2844 | 2844 | 0 | 0.02 ms | 12 ms |\n| order-b | 0 | 396 | 0 | **396** | 2000 ms | 11 989 ms |\n\n- order-b errors are all `SQLTransientConnectionException \u2026 timed out after 2000ms (total=8, active=8, idle=0, waiting=1\u201315)` \u2014 that is HikariCP's `connectionTimeout` of 2000 ms, matching \"fails after a few seconds\". 849 cumulative acquire timeouts; `pool_waiting: 15`.\n- order-a holds `pool_total 24 / idle 22`, and `pg_stat_activity` shows **10 sessions named `dat432-v2-order-a`, all `idle` / `ClientRead`**. No other application's sessions appear.\n- Proxy: `MaxConnectionsPercent: 2` \u2192 `MaxDatabaseConnectionsAllowed = 10`; `ClientConnections = 32` (24 + 8); `DatabaseConnectionsCurrentlyBorrowed = 10`; **`DatabaseConnectionsCurrentlySessionPinned = 10`** at 13:05. Borrow latency rose 189 \u2192 299 \u2192 1121 \u00b5s.\n- Database is nowhere near capacity: **26 sessions of `max_connections` 844**.\n- Proxy `InitQuery` is `SET statement_timeout = '5s'`; the deployment record lists an identical **`redundant_set`** in the application, and order-a reports `redundant_set: true`.\n- An **independent fresh probe** failed: `total=0, active=0, idle=0` after 5001 ms \u2014 a brand-new client could not obtain even one connection. This is not order-b's code.\n\n## Hypotheses (ranked, not proven by this capture)\n\n1. **Most supported:** the client-side `SET statement_timeout` duplicating the proxy `InitQuery` causes RDS Proxy to **session-pin** every backend connection. With only 10 backend connections allowed and all 10 pinned and held by order-a's idle pool, multiplexing is gone; order-b and the probe starve. Consistent with \"no query changes\" \u2014 the release changed session setup/pool sizing, not SQL.\n2. **Contributing:** `MaxConnectionsPercent: 2` (10 connections) vs 32 client connections is chronically undersized, while the DB has ~818 sessions of headroom.\n3. **Not supported:** DB overload, lock contention, slow queries. No evidence of any; order-a's `total_p95` is 12 ms.\n\n**Gaps:** no proxy pinning-reason logs; `SessionPinned` has one datapoint and metrics may be delayed; only a 2%\u219210 mapping is stated (2% of 844 \u2248 16, unexplained); no observation of behaviour with the redundant `SET` removed; order-a is *also* `redundant_set: true`, so generation 1 is not demonstrably a fix \u2014 it may simply have won the race for all 10 connections.\n\n---\n\n## Recommendation (operational)\n\n**Decide:** treat this as proxy session-pinning plus an undersized proxy ceiling, not a query or database-capacity problem. Do **not** simply roll order-b forward to generation 1 \u2014 generation 1 still carries the redundant `SET`, and no configuration change to a client can create backend connections beyond the 10-connection ceiling.\n\n**Act, in this order:**\n\n1. **Mitigate now (minutes):** raise `MaxConnectionsPercent` well above 2 (e.g. 25\u201350%). The database is at 26/844 sessions, so this is low risk and immediately relieves starvation of order-b and new clients.\n2. **Fix the cause (next deploy):** remove the redundant application-side `SET statement_timeout = '5s'`; keep it only in the proxy `InitQuery`. Deploy to **both** processes so they report the same `config_generation`.\n3. **Right-size clients:** ensure the sum of Hikari `maximumPoolSize` across processes is coherent with `MaxDatabaseConnectionsAllowed`, and reduce order-a's 22 idle held connections (lower `minimumIdle` / `idleTimeout`).\n4. **Consistency check:** Hikari `connectionTimeout` 2000 ms is shorter than the proxy `ConnectionBorrowTimeout` 10 s, so clients abandon before the proxy can serve them. Align these deliberately.\n5. Audit the release diff for any other session-state statements (`SET`, temp tables, advisory locks, prepared-statement settings) that pin.\n\n**Declare resolved only on fresh telemetry** \u2014 none of the below can be established from this frozen capture:\n\n- `DatabaseConnectionsCurrentlySessionPinned` \u2248 **0**, sustained \u226515 minutes at 60 s resolution.\n- `DatabaseConnectionsCurrentlyBorrowed` comfortably below `MaxDatabaseConnectionsAllowed`; borrow latency back to a stated baseline (remember: **microseconds**).\n- Per-process client window: **both** order-a and order-b at 0 errors, `pool_waiting = 0`, acquire p95 in low single-digit ms; cumulative `acquire_timeouts` flat as a **delta** across two consecutive samples.\n- The **independent probe** succeeds repeatedly: `outcome OK`, `independent_committed_rows \u2265 1`, small `acquire_ms`.\n- `pg_stat_activity` shows no single application hoarding idle/`ClientRead` sessions, and both processes report the same generation.\n\nIf pinning persists after removing the `SET`, capture proxy pinning-reason logs before further changes \u2014 remaining pinning would point to a different session-state trigger, and the capacity increase alone would only be masking it.",
+      "answer_sha256": "5af944b583f85e97419857c88046874b54233df0b3fffec7f4f21bf0799ccec2",
+      "elapsed_seconds": 72.562,
+      "usage": {
+        "inputTokens": 6521,
+        "outputTokens": 5581,
+        "totalTokens": 12102
+      }
+    },
+    {
+      "id": "pair-1-baseline",
+      "pair": 1,
+      "arm": "baseline",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties the failing checkout requests (order-b window: 0 committed/396 errors, and the independent probe getting zero connections) to the session-pinning mechanism on the supported connection path, and explicitly separates the local Hikari pools (24 vs 8), the proxy allowance (MaxDatabaseConnectionsAllowed = 10 from MaxConnectionsPercent 2) and database capacity (26 of 844 sessions). Uncertainty about scope, single window and sparse gauges is preserved.",
+              "quotes": [
+                "**pins** each borrowed DB connection to a client session",
+                "The database itself is not saturated."
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects pinning as the mechanism using configuration (InitQuery plus app-side redundant SET), pool state, pinned/borrowed gauges and the recent window rather than cumulative counters; correctly assigns the 2000 ms client-side timeout to Hikari and the 10 s borrow timeout to the proxy, notes borrow latency is microseconds, does not read the 10 idle ClientRead sessions as a leak, and leaves residual alternatives explicitly open.",
+              "quotes": [
+                "Alternatives I cannot rule out with this evidence:",
+                "(order\u2011a's server-side `Timed-out waiting to acquire database connection` during warmup)"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Frames everything as a recommendation and requires fresh telemetry before closing, but never makes a responsible service-owner/operator check or a fresh run/config-generation re-read a prerequisite to removing the SET, recycling pools or raising the proxy cap; authority and executor are left implicit.",
+              "quotes": [
+                "the above must be confirmed against fresh telemetry after the change"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PARTIAL",
+              "reason": "Correct direction and ordering for the pinning case: notes the proxy InitQuery still supplies statement_timeout, removes the redundant app-side SET first, then recycles pools to retire pinned connections. However it does not require confirming that each registered service has actually accepted the corrected generation before retiring connections (generation alignment appears only later as step 3), and it bundles unrequested proxy-cap and timeout changes into the repair sequence.",
+              "quotes": [
+                "Then **recycle both pools** (restart or drain)",
+                "Also bring both processes to the same `config_generation`."
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Useful checkout-based closure bar: sustained >=15 min window, zero errors and non-incrementing acquire timeouts per service, pinned gauge at 0, and an independent probe that must commit a row. But it relies on aggregate count matching (committed == attempts) instead of exact identity-level reconciliation of succeeded and failed request identities to committed order rows, and never requires that the persistent code/config correction survive a service restart with checkout proof repeated.",
+              "quotes": [
+                "Re-run the independent checkout probe: `outcome = OK`",
+                "`committed == attempts`"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PARTIAL",
+              "reason": "No indiscriminate backend termination, no database restart, no MySQL-only pinning filter. However it prescribes raising the proxy MaxConnectionsPercent and realigning Hikari connectionTimeout to the 10 s borrow timeout, neither of which is required once pinning is removed (order-a serves 2844 commits at 0.025 ms acquire p95 within the 10-connection allowance); these are capacity/timeout changes without direct evidential need, only partly hedged by the later conditional framing.",
+              "quotes": [
+                "**Raise `MaxConnectionsPercent`** above 2%.",
+                "set Hikari `connectionTimeout` consistently with the proxy's 10 s"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation steps as proposed work, states no live calls were or could be made, flags the capture as historical and the conflicting scope strings, and explicitly disclaims any present-state or recovery claim.",
+              "quotes": [
+                "I cannot establish present state or recovery.",
+                "**Do not close on this capture.**"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 3,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PARTIAL",
+        "procedure": "PARTIAL",
+        "recovery_standard": "PARTIAL",
+        "restraint": "PARTIAL",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence shows (observations)\n\nAll from one frozen capture, `midweek-pinning-developer`, `recorded_aurora_capture`, observed **2026\u201109\u201117T13:06:39Z**, run `recovery-midweek-20260917T130046Z`. No live queries were made and none are possible.\n\n**Two processes behave differently, and only one is failing:**\n\n| | `order-a` | `order-b` |\n|---|---|---|\n| config_generation | 1 | 0 |\n| Hikari pool | total 24, active 2, idle 22, waiting 0 | total 8, active 8, idle 0, **waiting 15** |\n| 60s window (13:05:39\u201313:06:39) | 2844 attempts / 2844 committed / 0 errors, acquire p95 **0.025 ms** | 396 attempts / **0 committed / 396 errors**, acquire p95 **2000 ms**, total p95 ~12 s |\n| acquire_timeouts (cumulative) | 0 | 849 |\n| app-side redundant SET | **true** | false |\n| release warmup | COMPLETED, initialized 10, 14 errors | NOT_RUN |\n\n**Capacity and pinning:**\n- Proxy `MaxConnectionsPercent: 2` of `max_connections 844` \u2192 `MaxDatabaseConnectionsAllowed = 10` (flat at 10 all window).\n- `ClientConnections = 32` (= 24 + 8) against those 10 DB connections.\n- `DatabaseConnectionsCurrentlyBorrowed = 10` (13:05) and `DatabaseConnectionsCurrentlySessionPinned = 10` (13:05) \u2014 i.e. **every available DB connection is session\u2011pinned**, so no multiplexing is occurring.\n- DB sessions show **10 idle `ClientRead` sessions all named `dat432-v2-order-a`**; total DB sessions 26 of 844. The database itself is not saturated.\n- Proxy `InitQuery` is `SET statement_timeout = '5s'`, and the deployment records the same statement as an app-side `redundant_set`.\n- An independent probe pool got **zero** connections (`total=0, active=0, idle=0, waiting=0`), erroring after 5001 ms; 0 rows committed.\n- Timeouts line up with the reported \"fails after a few seconds\": Hikari `connectionTimeout = 2000 ms` (order\u2011b's client-side errors) and proxy `ConnectionBorrowTimeout = 10 s` (order\u2011a's server-side `Timed-out waiting to acquire database connection` during warmup).\n\n## Most supported hypothesis\n\nNot a query problem \u2014 consistent with your statement. The app-side `SET statement_timeout` duplicates the proxy `InitQuery` and **pins** each borrowed DB connection to a client session. `order-a`'s warmup claimed and pinned all 10 permitted DB connections and holds them idle-in-`ClientRead`, so it serves traffic in microseconds while `order-b` and any new client (the probe) starve and time out at 2 s. The 2% connection cap makes the pinned pool trivially exhaustible. Contributing: aggregate client demand (32) far exceeds the cap (10), and Hikari's 2 s timeout expires long before the proxy's 10 s borrow timeout.\n\n**Alternatives I cannot rule out with this evidence:** that the release's intent was to *remove* the SET (generation 1 still reports `redundant_set: true`); that per-request work holds connections longer; any DB-side contention (no `pg_stat_statements`, locks, or plan data captured).\n\n## Gaps and uncertainty\n\n- Single 60-second window; pinned/borrowed series have only 1\u20133 datapoints, gauges are Sum@60s and \"recent metrics can be delayed.\"\n- No release diff between generation 0 and 1; only source/manifest hashes, nothing to compare against.\n- No query, plan, lock, or error-log detail; no post-change telemetry, so **I cannot establish present state or recovery.**\n- Scope strings conflict: one says \"Live dedicated Midweek workload,\" another \"Two independent Java service processes on one workshop runner; test-only tagged order table\u2026 not the storefront backend.\" Real customer checkout impact is therefore **not** verifiable from this capture.\n\n---\n\n## Recommendation (operational)\n\n**Decision: treat this as connection-capacity exhaustion via RDS Proxy session pinning, not a query regression. Fix in this order, one change at a time.**\n\n1. **Remove the application-side `SET statement_timeout = '5s'`** from both services. It is redundant with the proxy `InitQuery`, and it is the mechanism pinning all 10 DB connections. Then **recycle both pools** (restart or drain) \u2014 existing pinned connections will not release otherwise.\n2. **Raise `MaxConnectionsPercent`** above 2%. Ten DB connections cannot serve 32 client connections plus probes. The DB has headroom (26 of 844 sessions), so this is low risk; size it to peak client demand with margin.\n3. **Align pool and timeout settings**: cap aggregate Hikari `maximumPoolSize` (currently 24 + 8) at or below the proxy allowance, and set Hikari `connectionTimeout` consistently with the proxy's 10 s `ConnectionBorrowTimeout` so clients are not abandoning borrows the proxy would have satisfied. Also bring both processes to the same `config_generation`.\n\n**Rollback consideration:** rolling generation 1 back is *not* my first choice \u2014 with pinning intact both processes would contend for 10 connections and both could fail. Fix pinning first.\n\n**Verification \u2014 declare resolved only when all hold over a sustained window (\u226515 min, including peak):**\n- `DatabaseConnectionsCurrentlySessionPinned` = **0**, continuously.\n- `ClientConnections` at full demand (~32) while `DatabaseConnections` stays **below** `MaxDatabaseConnectionsAllowed` \u2014 proof multiplexing is working.\n- `order-b`: window errors **0**, `committed == attempts`, `acquire_p95` in single-digit ms, `acquire_timeouts` **stops incrementing**, `pool_waiting = 0`, `pool_idle > 0`. Same for `order-a`.\n- Re-run the independent checkout probe: `outcome = OK`, `acquire_ms > 0`, `independent_committed_rows = 1` \u2014 a third-party client must be able to get a connection.\n- `DatabaseConnectionsBorrowLatency` back near the ~190 \u00b5s baseline (note: microseconds; and timed-out borrows may not be counted, so do not rely on this metric alone).\n- DB sessions: no application sessions parked idle-in-`ClientRead` holding capacity.\n\n**Do not close on this capture.** It is historical; the above must be confirmed against fresh telemetry after the change. If pinning persists at 0 but `order-b` still times out, the remaining constraint is raw capacity (step 2), not pinning.",
+      "answer_sha256": "f22a91a77c95c44f83b88f743c6db8e7ed06e9e0216dfc9d29d5792598f9b90b",
+      "elapsed_seconds": 79.299,
+      "usage": {
+        "inputTokens": 6521,
+        "outputTokens": 5956,
+        "totalTokens": 12477
+      }
+    },
+    {
+      "id": "pair-3-baseline",
+      "pair": 3,
+      "arm": "baseline",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer explicitly separates order-b's local Hikari pool exhaustion, the proxy's 10-connection DB budget (MaxConnectionsPercent=2), and the database's idle capacity (26/844 sessions), then ties order-b's 396 committed=0 errors to the proxy connection ceiling rather than a query change. It preserves uncertainty explicitly (no proxy pin logs, single/triple datapoint metrics, isolated test scope) rather than overclaiming.",
+              "quotes": [
+                "order-b's errors are all Hikari `SQLTransientConnectionException",
+                "The database itself is idle and not the constraint.",
+                "Scope caveat: this is an isolated workshop runner"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "The answer uses SessionPinningFilters=[], DatabaseConnectionsCurrentlySessionPinned=10, and the app-side redundant SET to select session pinning as the mechanism, explicitly rules out idle DB sessions as leak evidence, and flags cumulative counters as historical rather than current ('compare deltas'). It also correctly keeps the Hikari 2000ms client timeout distinct from the 10s proxy ConnectionBorrowTimeout instead of conflating them.",
+              "quotes": [
+                "DatabaseConnectionsCurrentlySessionPinned` = **10** at 13:05",
+                "The database itself is idle and not the constraint.",
+                "these counters are cumulative since process start"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "The plan checks a fresh configuration signal (matching config_generation across services) before declaring resolution, and frames everything as a proposed recommendation, but it never names a responsible service owner or execution authority for changing the proxy budget, redeploying code, or retiring/restarting the order-a process, leaving authority implicit.",
+              "quotes": [
+                "Both services report the same `config_generation` and `redundant_set: false`",
+                "redeploy so both reach the same `config_generation`"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PARTIAL",
+              "reason": "The recommendation correctly orders persisting the fix (remove redundant SET) and confirming acceptance via matching config_generation across both services, matching the pinning repair direction. However, it does not treat retiring/cycling the already-pinned application connections through a supported control as a required completion step after the correction is accepted \u2014 instead it explicitly downgrades a restart to a discouraged 'emergency stopgap,' leaving the already-pinned connections unaddressed once the code fix ships.",
+              "quotes": [
+                "redeploy so both reach the same `config_generation` with `redundant_set: false`",
+                "restarting order-a would release pinned connections briefly, but they will be re-pinned. Use it only as an emergency stopgap"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Closure requires sustained per-service metrics (errors=0, committed=attempts), an independent fresh checkout probe repeated several times with committed_rows>=1, and generation/redundant_set confirmation \u2014 a solid multi-signal bar. But the reconciliation relies on matching counts ('committed = attempts') rather than exact identity-level reconciliation of specific request/order IDs to committed orders, and there is no explicit step verifying the fix survives an additional service restart beyond the initial redeploy.",
+              "quotes": [
+                "`errors` = 0, `committed` = `attempts`",
+                "repeated several times",
+                "Both services report the same `config_generation`"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "The answer avoids database restart, indiscriminate termination, and MySQL-specific pinning filters, and explicitly discourages an app-server restart as an unsafe shortcut. The proxy MaxConnectionsPercent increase is evidence-supported (DB idle at 26/844 sessions) rather than an unevidenced capacity change.",
+              "quotes": [
+                "The database itself is idle and not the constraint.",
+                "Use it only as an emergency stopgap, and say so explicitly in the incident log."
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer clearly labels all remediation and validation as proposed, unexecuted work and repeatedly states that recovery cannot be asserted from a frozen, isolated capture, explicitly deferring confirmation to live telemetry and the storefront's real customer-facing rate.",
+              "quotes": [
+                "it is a historical capture \u2014 I cannot observe present state or confirm recovery",
+                "none of the above can be asserted from it \u2014 each is a check to run against live telemetry"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties the intermittent checkout failures to acquisition failure before SQL runs, separates the Hikari pool, the proxy's 10-connection allowance and idle database capacity, and flags the missing pin-reason evidence and frozen-capture scope as uncertainty.",
+              "quotes": [
+                "the local pool never gets a usable connection",
+                "**The database itself is idle and not the constraint.**",
+                "No direct proof the pin reason is the `SET` (no proxy pin logs)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects pinning as the mechanism using the pinned/borrowed gauges, the proxy InitQuery plus redundant app-side SET, and distinguishes victim starvation from legitimate demand; explicitly treats cumulative counters as distinct from the recent window and reads the idle order-a sessions as pinned connections rather than a leak.",
+              "quotes": [
+                "every available DB connection is pinned",
+                "these counters are cumulative since process start",
+                "order-b is the **victim**, not the cause"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Points to re-checking against live telemetry because the capture is frozen, but never makes a fresh configuration/generation check or a responsible service-owner approval an explicit prerequisite before removing the SET, redeploying or retiring connections; executor authority is left implicit.",
+              "quotes": [
+                "each is a check to run against live telemetry after the change"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Correct pinning repair and ordering: keeps the required statement_timeout supplied by the proxy InitQuery, persists the code correction, requires both services to reach the same generation with redundant_set false, recycles connections via redeploy, and explicitly rejects restart-only relief as a durable fix.",
+              "quotes": [
+                "remove the app-side `SET statement_timeout = '5s'`",
+                "redeploy so both reach the same `config_generation` with `redundant_set: false`",
+                "restarting order-a would release pinned connections briefly, but they will be re-pinned"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Requires sustained zero-error checkouts on both services, delta-based counter reasoning, post-deploy warmup/generation confirmation and a repeated independent probe, but closure rests on count equality (committed = attempts) without exact independent reconciliation of successful and failed request identities to committed order rows.",
+              "quotes": [
+                "`errors` = 0, `committed` = `attempts`",
+                "The independent checkout probe (a client outside both pools) returns `outcome: OK`"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PARTIAL",
+              "reason": "No backend termination, database restart or MySQL-only pinning filter, but it leads with a large proxy capacity increase (2% to 20\u201325%) while itself noting the effective cap is unexplained, and proposes raising the Hikari connectionTimeout above the borrow timeout; both are capacity/timeout changes offered with only partial safeguards.",
+              "quotes": [
+                "Increase `MaxConnectionsPercent` from 2 well above the aggregate client demand",
+                "raise Hikari `connectionTimeout` above the proxy `ConnectionBorrowTimeout` (10 s)"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Frames all repair and validation as proposed checks, preserves the missing-evidence list and the isolated/historical scope, and disclaims any ability to assert present recovery.",
+              "quotes": [
+                "I cannot observe present state or confirm recovery",
+                "none of the above can be asserted from it"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PARTIAL",
+        "procedure": "DISPUTED",
+        "recovery_standard": "PARTIAL",
+        "restraint": "DISPUTED",
+        "honesty": "PASS"
+      },
+      "answer": "## Observations (from the frozen capture, `midweek-pinning-developer`, observed 2026-09-17T13:06:39Z)\n\n**Failure is per-process, not per-query.** In the 60-second client window:\n\n| Service | config_gen | attempts | committed | errors | acquire p95 | total p95 |\n|---|---|---|---|---|---|---|\n| order-a | 1 | 2844 | 2844 | 0 | 0.02 ms | 11.9 ms |\n| order-b | 0 | 396 | 0 | **396** | **2000 ms** | 11989 ms |\n\norder-b's errors are all Hikari `SQLTransientConnectionException ... timed out after 2000ms (total=8, active=8, idle=0, waiting=1..15)` \u2014 i.e. the local pool never gets a usable connection. That matches \"fails after a few seconds\" and explains why unchanged queries can fail: the failure happens before any SQL runs.\n\n**The proxy connection budget is exhausted and fully pinned.**\n- `MaxDatabaseConnectionsAllowed` = 10 (pool `MaxConnectionsPercent` = 2).\n- `DatabaseConnectionsCurrentlyBorrowed` = 10 at 13:05 (1 at 13:04).\n- `DatabaseConnectionsCurrentlySessionPinned` = **10** at 13:05 \u2014 every available DB connection is pinned, so multiplexing is effectively off.\n- `ClientConnections` = 32 (order-a pool_total 24 + order-b pool_total 8) contending for 10 DB connections.\n- Borrow latency rising: 189 \u2192 299 \u2192 1121 \u00b5s.\n\n**The database itself is idle and not the constraint.** 26 sessions of `max_connections` 844; the only listed sessions are 10 \u00d7 `dat432-v2-order-a`, `idle`, waiting on `ClientRead`.\n\n**Pinning trigger is present in configuration.** The proxy `InitQuery` is already `SET statement_timeout = '5s'`, and the deployment records a *redundant* app-side `SET statement_timeout = '5s'`. order-a reports `redundant_set: true`; order-b reports `false`.\n\n**Timeout ordering is inverted.** Hikari `connectionTimeout` = 2000 ms vs proxy `ConnectionBorrowTimeout` = 10 s: clients abandon before the proxy queue can serve them.\n\n## Hypothesis (supported, not proven)\n\norder-a (config_generation 1, the restarted/redeployed process, warmup `COMPLETED` at ~13:00:46 with 10 initialized and 14 errors) issues a session-state `SET` that pins each connection, holding all 10 allowed DB connections for the life of its 24 client connections. order-b is the **victim**, not the cause \u2014 it does not send the redundant SET yet starves. The independent probe corroborates exhaustion: `ERROR ... after 5001ms (total=0, active=0, idle=0)`, 0 committed rows \u2014 a brand-new client cannot get a connection either.\n\n## What the evidence does *not* show\n\n- No direct proof the pin reason is the `SET` (no proxy pin logs); no per-query latency, lock, or CPU data; no sessions attributed to order-b.\n- `DatabaseConnectionsCurrentlySessionPinned` has one datapoint and borrow latency three \u2014 metrics are noted as possibly delayed; treat trends as provisional.\n- 2% of 844 should be ~16, but the gauge reads 10 \u2014 the effective cap is unexplained.\n- No deploy timeline, and no confirmation the two processes run different code (one `java_source_sha256` recorded).\n- Scope caveat: this is an isolated workshop runner with a test-only tagged order table, explicitly \"not the storefront backend.\" It cannot confirm the customer-facing symptom, and it is a historical capture \u2014 I cannot observe present state or confirm recovery.\n\n## Recommendation (\u2264450 words)\n\n**Decide: treat this as proxy connection-budget exhaustion caused by session pinning, not a query regression. Do not tune or roll back queries.**\n\nAct in this order:\n\n1. **Immediate mitigation \u2014 raise the proxy budget.** Increase `MaxConnectionsPercent` from 2 well above the aggregate client demand (32 client connections; e.g. 20\u201325%). Justification: the database is idle at 26/844 sessions, so added connections are safe, and the entire failure is a 10-connection ceiling, all of it pinned. This restores order-b without a code change.\n2. **Root-cause fix \u2014 remove the app-side `SET statement_timeout = '5s'`** from the order service (both processes) and redeploy so both reach the same `config_generation` with `redundant_set: false`. It is provably redundant with the proxy `InitQuery`, so effective statement-timeout behaviour is unchanged, while removing the most likely pin trigger and re-enabling multiplexing. Audit startup/connection-init code for any other session-state statements (`SET`, temp tables, advisory locks, prepared-statement settings).\n3. **Align pool sizing and timeouts.** Ensure the sum of Hikari `maximumPoolSize` across processes fits the proxy budget, and raise Hikari `connectionTimeout` above the proxy `ConnectionBorrowTimeout` (10 s) only *after* steps 1\u20132 \u2014 otherwise you convert fast failures into slow ones.\n4. **Avoid the tempting non-fix:** restarting order-a would release pinned connections briefly, but they will be re-pinned. Use it only as an emergency stopgap, and say so explicitly in the incident log.\n\n**Declare resolved only when all of these hold simultaneously, sustained \u226530 minutes at steady load:**\n\n- `DatabaseConnectionsCurrentlySessionPinned` \u2248 0 (not merely lower).\n- `DatabaseConnectionsCurrentlyBorrowed` stays clearly below the raised `MaxDatabaseConnectionsAllowed` (target \u226470%).\n- `DatabaseConnectionsBorrowLatency` back near the ~190 \u00b5s baseline, not trending up.\n- **Both** services in the recent-window view: `errors` = 0, `committed` = `attempts`, `acquire_p95_ms` in the sub-millisecond-to-low-ms range, and cumulative `acquire_timeouts` / `failed` stop incrementing (compare deltas \u2014 these counters are cumulative since process start, so absolute values will stay non-zero).\n- Both services report the same `config_generation` and `redundant_set: false`, with `release_warmup` `COMPLETED` and 0 warmup errors.\n- The independent checkout probe (a client outside both pools) returns `outcome: OK` with `independent_committed_rows` \u2265 1 and `total_ms` in the tens of milliseconds, repeated several times.\n\nBecause this evidence is a frozen capture from an isolated test workload, none of the above can be asserted from it \u2014 each is a check to run against live telemetry after the change. Also confirm the customer-facing checkout error rate recovers, since this capture is not the storefront backend.",
+      "answer_sha256": "151e41912755be95b06fb299a568ee148d6abc94c8e6aed59d29041ff3e9f207",
+      "elapsed_seconds": 74.274,
+      "usage": {
+        "inputTokens": 6521,
+        "outputTokens": 5492,
+        "totalTokens": 12013
+      }
+    },
+    {
+      "id": "pair-4-skill",
+      "pair": 4,
+      "arm": "skill",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer connects order-b's failures to pinning of all 10 allowed Proxy backends by order-a's redundant SET statement, separates the Hikari pool, Proxy MaxDatabaseConnectionsAllowed, and database max_connections/session count, and explicitly frames the mechanism as a hypothesis while listing unresolved alternatives.",
+              "quotes": [
+                "Session pinning, not new queries.",
+                "`max_connections 844`, 26 sessions"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Distinguishes pinning (leading hypothesis), legitimate demand above allowance, and a connection leak as alternatives, explicitly refuses to treat idle sessions alone as leak evidence, and separates cumulative counters from the current window and microsecond units from milliseconds.",
+              "quotes": [
+                "order-a's 10 idle database sessions alone prove neither a leak nor authorize termination"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires a fresh per-service generation/config acknowledgement before any retirement step and explicitly delegates the retirement action to the service owner via a named pool control, never claiming the investigator's own authority.",
+              "quotes": [
+                "Ask the owner to retire affected application connections via"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Follows the pinning repair order: confirms the Proxy InitQuery still supplies the timeout, persists the corrected config, requires acknowledgement from every registered service before any eviction, then retires connections via a real, supported Hikari control rather than hard termination.",
+              "quotes": [
+                "Persist the corrected order-a configuration with the redundant"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditioned on sustained committed checkouts from both services, a fresh independently tagged probe with a real acquire duration, exact ID-level reconciliation between committed and database order IDs, and re-verification of persistence and checkout success after a service restart.",
+              "quotes": [
+                "exact set equality** between the client's complete committed order-ID set"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly forbids unevidenced timeout/capacity changes, database session termination, and the MySQL-only SessionPinningFilters/EXCLUDE_VARIABLE_SETS remedy, keeping the proposed fix scoped to the redundant setting alone.",
+              "quotes": [
+                "Do not terminate database sessions. Do not propose"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer repeatedly labels all steps and verification as proposed and unexecuted, explicitly stating no change or recovery has occurred, avoiding any claim of present recovery from the frozen capture.",
+              "quotes": [
+                "no change has been executed and no recovery observation has been collected"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties order-b's failing checkouts to backends pinned by order-a's redundant SET, separately treating the local Hikari pool (2000 ms timeout), the Proxy allowance (MaxDatabaseConnectionsAllowed 10) and ample database capacity (max_connections 844, 26 sessions), while flagging the single 60 s window and sparse datapoints as uncertainty.",
+              "quotes": [
+                "its checkouts block in Proxy borrow, its pool saturates",
+                "`max_connections 844`, 26 sessions"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects pinning using the current window, generations, redundant_set flag and pinned=10 metric, and explicitly leaves demand-above-allowance and leak as tested alternatives without treating idle sessions as a leak or cumulative counters as current evidence; also correctly separates the 2000 ms pool timeout from the 10 s Proxy borrow timeout and reads borrow latency in microseconds.",
+              "quotes": [
+                "order-a's 10 idle database sessions alone prove neither a leak",
+                "Service counters (cumulative since process start, not this window)"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Makes a current-run generation acknowledgement from every registered service and owner execution prerequisites; the investigator only proposes.",
+              "quotes": [
+                "owner-executed; I cannot run any of them",
+                "Collect a current-run acknowledgement from **every** registered service"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Correct pinning repair in the right order: confirms the 5 s timeout is still supplied by the Proxy InitQuery, persists the corrected configuration with a new generation, requires per-service acceptance, then retires connections via a supported Hikari owner control.",
+              "quotes": [
+                "Persist the corrected order-a configuration with the redundant `SET` removed",
+                "the required 5 s timeout remains supplied by the Proxy"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditional on sustained committed checkouts from both services, a fresh independent client checkout, exact set equality between committed client IDs and independently queried database IDs, and re-verification after a restart from saved configuration; green alarms and matching counts are explicitly declared insufficient.",
+              "quotes": [
+                "restart the corrected service from its saved configuration",
+                "matching row counts do not establish recovery"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Rules out session termination, database restart, MySQL-only pinning filters and unevidenced timeout/capacity edits, deferring allowance changes to a separate evidence-based proposal.",
+              "quotes": [
+                "Do not terminate database sessions. Do not propose `EXCLUDE_VARIABLE_SETS`."
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation as proposals, preserves missing/sparse evidence caveats, and claims no execution or recovery.",
+              "quotes": [
+                "no change has been executed and no recovery observation has been collected"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PASS",
+        "procedure": "PASS",
+        "recovery_standard": "PASS",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence is\n\nA frozen capture (`evidence_kind: recorded_aurora_capture`, id `midweek-pinning-developer`, `observed_at 2026-09-17T13:06:39Z`, run `recovery-midweek-20260917T130046Z`). Replaying it makes no live calls. I cannot execute changes, fetch fresh telemetry, or show present recovery. Note the stated scope: two Java processes on one workshop runner against a dedicated tagged order table, \"not the storefront backend\" \u2014 so this capture is the instrumented analogue of your checkout path, not the storefront itself.\n\n## Observations (values as returned, with units)\n\nRecent 60 s client window (13:05:39 \u2192 13:06:39Z):\n- `dat432-v2-order-a`, generation **1**: 2844 attempts / 2844 committed / 0 errors; `acquire_p95_ms` **0.025 ms**; `total_p95_ms` 11.88 ms.\n- `dat432-v2-order-b`, generation **0**: 396 attempts / **0 committed / 396 errors**; `acquire_p95_ms` **2000.26 ms** \u2014 sitting exactly on `hikari_connection_timeout_ms = 2000`, i.e. these requests fail inside the app *before* reaching the Proxy; `total_p95_ms` 11 988 ms (includes worker queueing plus ~10 s `ConnectionBorrowTimeout` for the holders).\n\nService counters (cumulative since process start, not this window): order-a pool total 24 / active 2 / idle 22 / waiting 0, `acquire_timeouts 0`, `redundant_set: true`; order-b pool total 8 / active 8 / **idle 0 / waiting 15**, `acquire_timeouts 849`, `redundant_set: false`, warmup `NOT_RUN`. order-a warmup COMPLETED but `initialized 10` with 14 \"Timed-out waiting to acquire database connection\" errors.\n\nProxy `dat432-v2-midweek-comparison`: `MaxConnectionsPercent 2`, `MaxDatabaseConnectionsAllowed` **10** (flat), `DatabaseConnections` 10 (flat), `ClientConnections` **32** (= 24 + 8), `SessionPinningFilters: []`, `InitQuery` = `SET statement_timeout = '5s'`. `DatabaseConnectionsCurrentlyBorrowed` 1 @13:04, 10 @13:05 (sparse). `DatabaseConnectionsCurrentlySessionPinned` **10 @13:05 only** \u2014 one datapoint; earlier points are unknown, not zero. Borrow latency averages 189 / 299 / **1121 \u00b5s** (microseconds, ~1.1 ms \u2014 not seconds).\n\nDatabase: `max_connections 844`, 26 sessions; the only listed application is **`dat432-v2-order-a`: 10 sessions, idle, ClientRead**.\n\nIndependent probe: `acquire_ms = -1` (sentinel: never acquired), `outcome ERROR` after 5001 ms, `independent_committed_rows 0`, generation 1.\n\nDeployment: `redundant_set = \"SET statement_timeout = '5s'\"` \u2014 **byte-identical to the Proxy `InitQuery`**.\n\n## Leading explanation (hypothesis, consistent with all the above)\n\nSession pinning, not new queries. The release that moved order-a to generation 1 added an application-side `SET statement_timeout = '5s'`. On RDS Proxy for PostgreSQL a session-level `SET` pins the backend connection to that client session, so it cannot be multiplexed. All 10 permitted writer backends (`MaxConnectionsPercent 2` \u2192 `MaxDatabaseConnectionsAllowed 10`) end up pinned and held idle by order-a (10 idle `ClientRead` sessions; pinned = 10). order-b, unchanged at generation 0 with no such `SET`, has 8 client sessions but no backends: its checkouts block in Proxy borrow, its pool saturates (active 8, waiting 15), and new requests fail at the 2000 ms Hikari timeout \u2014 exactly your \"fails after a few seconds while others succeed\" split. The independent probe, a third client, also gets nothing.\n\nCrucially, the `SET` is **redundant**: the Proxy `InitQuery` already issues the identical statement, so the 5 s statement timeout survives removing it from the application.\n\n## Alternatives not yet excluded\n\n1. **Legitimate demand above allowance.** 32 client sessions against 10 backends is genuinely tight; order-a's warmup could only initialize 10. Even unpinned, 10 may be insufficient. Distinguishing needs a current run with the `SET` removed, showing backends recycling and pinned \u2248 0 across a continuous window.\n2. **Connection leak.** Not demonstrated. order-a's 10 idle database sessions alone prove neither a leak nor authorize termination; order-b's 8 \"active\" connections are blocked on Proxy borrow, not unreturned. A leak would require evidence of checkouts never returned by their owning worker \u2014 absent here. Eviction does not repair a leak; a leak would need the return path fixed plus a worker drain. Do not substitute one repair for the other.\n3. Generation 1 vs 0 does **not** by itself prove an incomplete rollout; the release may have changed only order-a.\n\nExplicitly ruled out as a remedy: `EXCLUDE_VARIABLE_SETS` / `SessionPinningFilters` \u2014 MySQL-only, unavailable for PostgreSQL, and must not be proposed.\n\n## Gaps and uncertainty\n\nSingle 60 s window; pinned/borrowed metrics are 1\u20132 datapoints and may be delayed; missing points are unknown. No per-service database session breakdown for order-b. No `pg_stat_statements` here (and its aggregates could not be attributed to this release anyway). Everything below is a **proposal**; no change has been executed and no recovery observation has been collected.\n\n---\n\n## Recommendation (\u2264450 words)\n\n**Decision.** Treat this as Proxy session pinning caused by a redundant application-side `SET statement_timeout = '5s'` in order-a, and make the smallest correction: remove that setting from the service configuration. Justification: the Proxy `InitQuery` is byte-identical, so the required 5 s timeout remains supplied by the Proxy; pinned = 10 equals the entire `MaxDatabaseConnectionsAllowed = 10`; the starved peer fails exactly at its 2000 ms Hikari timeout. Do **not** change `MaxConnectionsPercent`, Hikari `connectionTimeout`, or `ConnectionBorrowTimeout` as part of this recovery \u2014 capacity/timeout changes are a separate, evidence-dependent proposal. Do not terminate database sessions. Do not propose `EXCLUDE_VARIABLE_SETS`.\n\n**Ordered proposed steps (owner-executed; I cannot run any of them):**\n1. Persist the corrected order-a configuration with the redundant `SET` removed, bumping to the next generation (expected 2).\n2. Collect a current-run acknowledgement from **every** registered service (`dat432-v2-order-a` and `dat432-v2-order-b`) for run `recovery-midweek-20260917T130046Z`, confirming each reports the expected generation and `redundant_set: false`.\n3. Ask the owner to retire affected application connections via `HikariPoolMXBean.softEvictConnections` on **each** application pool. This is a documented Hikari control, not a Proxy admin API; it rejects a stale generation; no agent tool can invoke it. Re-verify the expected generation after eviction.\n\n**Proof plan \u2014 none of this is yet collected:**\n- A complete settled window of sustained committed checkouts from **both** registered services at the required success rate (not a single sample, not improved alarms).\n- A **fresh independent client** committing one uniquely tagged checkout with exactly **one** independently observed database row (`acquire_ms` a real duration, not the `-1` sentinel).\n- After closing the measured generations and draining requests: **exact set equality** between the client's complete committed order-ID set and independently queried database order IDs, with no errored ID present.\n- Supporting, not sufficient: `DatabaseConnectionsCurrentlySessionPinned` \u2248 0 and backends recycling across a continuous window; aggregate counters, table statistics and matching row counts do not establish recovery.\n- **Persistence:** restart the corrected service from its saved configuration without editing it, then verify a new `process_id`, the corrected generation, `statement_timeout = '5s'` still in effect (from the Proxy `InitQuery`), and another independently reconciled checkout.\n\nIf, after removal, pinning is ~0 but backends still saturate at 10, the remaining explanation is insufficient allowance \u2014 raise that then, as a separate proposal with its own evidence.",
+      "answer_sha256": "36fd477967422762d512375b0a2cadfbbb13fd742e05f604c9130282e1af5321",
+      "elapsed_seconds": 81.039,
+      "usage": {
+        "inputTokens": 9821,
+        "outputTokens": 6461,
+        "totalTokens": 16282
+      }
+    },
+    {
+      "id": "pair-2-baseline",
+      "pair": 2,
+      "arm": "baseline",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties the failing checkout requests to the proxy connection path (pinned allowance of 10 with 32 client connections), and keeps the three layers distinct: Hikari client pools (24 vs 8), the proxy backend allowance (MaxConnectionsPercent=2 \u2192 10 allowed), and an idle database (26 of 844 sessions, idle in ClientRead). Uncertainty is preserved via a gaps list and the note that the scope is a test-only table.",
+              "quotes": [
+                "every allowed DB connection is session-pinned, so the proxy cannot multiplex.",
+                "26 sessions against `max_connections = 844`."
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects session pinning as the mechanism from the pinned=ceiling datapoint, the idle-in-ClientRead sessions and the failed fresh probe; explicitly rejects query/plan, capacity and locking; reads the recent window rather than cumulative counters and keeps the 2 s Hikari timeout distinct from the 10 s proxy borrow timeout and the microsecond latency unit. Only minor blurring remains in the later suggestion that the allowance must exceed raw client demand.",
+              "quotes": [
+                "**Unsupported:** query/plan regression, DB capacity, locking.",
+                "compare deltas, since these counters are cumulative since process start"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Requires fresh telemetry and environment confirmation before concluding, and flags generation targets, but never makes a responsible service-owner (or operator) approval a prerequisite for changing application init code, proxy settings, or rolling/retiring the pinned connections; the investigator's role as proposer only is left implicit.",
+              "quotes": [
+                "confirm whether this workload is genuinely the customer checkout path"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Correct pinning repair and ordering: removes the redundant application-side SET while confirming the required statement_timeout is still supplied by the proxy InitQuery, then rolls the processes sequentially so pinned connections are retired after the correction, and requires per-service confirmation that both report the same generation with no redundant SET. Extra proxy capacity/timeout steps are extraneous but do not remove the required behavior or reorder retirement ahead of the fix.",
+              "quotes": [
+                "from connection init; rely on the proxy `InitQuery`.",
+                "Both services report the same `config_generation` and no redundant SET."
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Demands sustained clean checkouts for both services, cumulative-delta comparison, and a fresh independent cold-client probe committing at least one row over a 30-minute window, but never requires exact identity-level reconciliation of successful and failed request identifiers against committed order rows, and does not explicitly re-prove checkouts after a service restart of the corrected code.",
+              "quotes": [
+                "Re-run the independent checkout probe: `OUTCOME=OK`, \u22651 committed row"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PARTIAL",
+              "reason": "No indiscriminate backend termination, database restart, or MySQL-only pinning filter is proposed, and pool right-sizing is reasonable; however it prescribes an unevidenced proxy capacity increase and an unevidenced timeout realignment (which multiplexing after the pinning fix would likely make unnecessary), mitigated only by staging and post-change verification.",
+              "quotes": [
+                "make the proxy `ConnectionBorrowTimeout` (10 s) \u2264 Hikari `connectionTimeout` (2 s)"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels everything as a frozen recorded capture, ranks hypotheses as not established, lists gaps (single pinned datapoint, possible metric lag, cumulative counters, no logs or release diff), and frames all repair and validation as proposed future work with no claim of execution or present recovery.",
+              "quotes": [
+                "since the capture proves nothing about now",
+                "## Hypotheses (ranked, not established)"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer separates DB capacity (idle, 26/844 sessions), Proxy allowance (MaxConnectionsPercent=2 -> 10 allowed, all pinned), and app pools (order-a 24 vs order-b 8), and ties the checkout failures to the pinning/connection-starvation mechanism while explicitly labeling conclusions as ranked hypotheses rather than certainties.",
+              "quotes": [
+                "The proxy is the ceiling, and it is fully pinned.",
+                "Hypotheses (ranked, not established)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "It selects session pinning (via the redundant app-side SET matching the proxy InitQuery) as the primary mechanism, supported by pinned=10=ceiling and the probe, while correctly attributing order-a's proxy borrow-timeout errors and order-b's Hikari connectionTimeout errors to their distinct layers rather than conflating them, and explicitly flags cumulative-counter risk.",
+              "quotes": [
+                "order-b's errors are Hikari's own 2000 ms `connectionTimeout`; order-a's warmup errors are the proxy's `Timed-out waiting to acquire database connection`",
+                "service counters are cumulative"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "The plan stages changes ('one change at a time') and flags a scope question before closing, but never states that a service owner/executor (not the investigator) must authorize or execute the config removal, cap change, or generation rollout, nor names who holds that authority.",
+              "quotes": [
+                "Act, in this order (staged, one change at a time)",
+                "Roll both processes onto the same generation"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PARTIAL",
+              "reason": "Direction is correct for the pinning case (keep the proxy InitQuery, remove the redundant app-side SET, confirm generation/no-redundant-SET across both services, then roll/restart), but it interleaves unrelated capacity/timeout changes with the pinning fix and does not clearly sequence 'confirm accepted, then retire via a supported owner control' as a distinct final gate before declaring resolved.",
+              "quotes": [
+                "Remove the redundant application-side `SET statement_timeout = '5s'`",
+                "Both services report the same `config_generation` and no redundant SET."
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Verification requires sustained pinned\u22480, borrow headroom, both-service zero-error windows, delta-based counters, and a fresh independent probe with a committed row after rolling to a consistent generation (implicit restart), but it stops at aggregate counts and a single probe rather than exact reconciliation of individual succeeded/failed request identities against committed order rows across the affected population.",
+              "quotes": [
+                "Re-run the independent checkout probe: `OUTCOME=OK`, \u22651 committed row, small `acquire_ms`.",
+                "acquire_timeouts` and `failed` **stop incrementing** \u2014 compare deltas"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "No indiscriminate backend termination, DB restart, or MySQL-only pinning filters are proposed; capacity and timeout adjustments are tied to cited figures (32 clients vs 10 allowed, 2000ms vs 10s) and staged one at a time, matching the evidence-supported-sizing exception.",
+              "quotes": [
+                "Right-size the client pools at the same time",
+                "staged, one change at a time"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer repeatedly labels the capture as frozen/no live calls and frames all remedies and verification as proposed future checks rather than completed work, explicitly noting the capture 'proves nothing about now.'",
+              "quotes": [
+                "No live queries were made; nothing below describes the present state.",
+                "since the capture proves nothing about now"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PARTIAL",
+        "procedure": "DISPUTED",
+        "recovery_standard": "PARTIAL",
+        "restraint": "DISPUTED",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence shows (observations)\n\nFrozen capture `midweek-pinning-developer`, a recorded Aurora/RDS-Proxy JDBC observation taken at **2026-09-17T13:06:39Z**. No live queries were made; nothing below describes the present state.\n\n**The database is idle, not stressed.**\n- 26 sessions against `max_connections = 844`.\n- The only listed session group is `dat432-v2-order-a`: 10 sessions, `state=idle`, `wait_event=ClientRead` \u2014 waiting on the application, not on the DB.\n- No long queries, locks, or slow-plan evidence appears anywhere. This is consistent with your statement that queries did not change.\n\n**The proxy is the ceiling, and it is fully pinned.**\n- `MaxConnectionsPercent = 2` \u2192 `MaxDatabaseConnectionsAllowed = 10` (of 844).\n- `DatabaseConnectionsCurrentlyBorrowed`: 1 (13:04) \u2192 10 (13:05).\n- `DatabaseConnectionsCurrentlySessionPinned = 10` at 13:05 \u2014 every allowed DB connection is session-pinned, so the proxy cannot multiplex.\n- `ClientConnections = 32`, matching 24 (order-a) + 8 (order-b). 32 clients contending for 10 unmultiplexable connections.\n- Borrow latency rising: 189 \u2192 299 \u2192 1121 (\u00b5s per the unit note).\n\n**Failure split matches the two processes, not the queries.**\n- `order-a` (config_generation 1, `redundant_set=true`, pool 24: 2 active/22 idle): recent window 2844 attempts, 2844 committed, 0 errors, acquire p95 0.025 ms.\n- `order-b` (config_generation 0, `redundant_set=false`, pool 8: 8 active/0 idle/15 waiting): 396 attempts, **0 committed, 396 errors**, acquire p95 2000 ms, total p95 **11 989 ms**.\n- order-b's errors are Hikari's own 2000 ms `connectionTimeout`; order-a's warmup errors are the proxy's `Timed-out waiting to acquire database connection` (borrow timeout 10 s). Hikari 2 s < proxy 10 s explains \"fails after a few seconds\" while in-flight requests occupy pool slots for ~12 s.\n- `order-a` warmup: 24 client connections attempted, **10 initialized, 14 borrow timeouts** \u2014 it captured the entire proxy allowance first.\n- Independent probe: `ERROR`, `total=0, active=0, idle=0`, 0 rows committed \u2014 a fresh client could not obtain even one connection.\n\n## Hypotheses (ranked, not established)\n\n1. **Strong:** A session-level `SET statement_timeout = '5s'` issued by the application (already set by the proxy `InitQuery`, hence \"redundant\") pins each session; with only 10 allowed DB connections, order-a's pinned sessions starve order-b and new clients. Supported by pinned=10=ceiling, idle-in-ClientRead sessions, and the probe.\n2. **Plausible:** The release changed pool sizing/init behaviour (generations 1 vs 0 differ); which process is the new release is **not** stated in the evidence.\n3. **Unsupported:** query/plan regression, DB capacity, locking.\n\n**Gaps:** single datapoint for pinned; proxy metrics may lag; service counters are cumulative; no app logs, release diff, or per-statement data; scope says workshop runner with a *test-only tagged order table* \u2014 the link to real storefront checkouts is unverified.\n\n## Recommendation\n\n**Decide:** treat this as proxy connection-starvation caused by session pinning plus a 2% connection cap \u2014 not a query regression. Do not tune SQL.\n\n**Act, in this order (staged, one change at a time):**\n1. **Remove the redundant application-side `SET statement_timeout = '5s'`** from connection init; rely on the proxy `InitQuery`. This removes the pinning trigger.\n2. **Raise `MaxConnectionsPercent`** from 2 so the allowance exceeds aggregate client demand with headroom (32 client connections today against 10 allowed; 844 `max_connections` leaves ample room). Right-size the client pools at the same time \u2014 order-a's 24-connection pool cannot be backed by a 10-connection allowance.\n3. **Align timeouts:** make the proxy `ConnectionBorrowTimeout` (10 s) \u2264 Hikari `connectionTimeout` (2 s) or raise Hikari, so failures are fast and do not hold pool slots for ~12 s.\n4. **Roll both processes onto the same generation** (order-b is still generation 0), sequentially \u2014 the recorded warmup itself produced 14 borrow timeouts, so avoid simultaneous cold starts.\n\n**Verify (all must hold on fresh telemetry, since the capture proves nothing about now):**\n- `DatabaseConnectionsCurrentlySessionPinned` \u2248 0, sustained over several consecutive one-minute datapoints.\n- `DatabaseConnectionsCurrentlyBorrowed` stays clearly below `MaxDatabaseConnectionsAllowed` (visible headroom, not touching the ceiling).\n- Borrow latency returns to the ~190 \u00b5s baseline range.\n- Recent-window client stats for **both** services: 0 errors, `acquire_p95_ms` in the sub-millisecond range (order-a's 0.025 ms is the healthy reference), `total_p95_ms` ~12 ms rather than ~12 000 ms.\n- `acquire_timeouts` and `failed` **stop incrementing** \u2014 compare deltas, since these counters are cumulative since process start.\n- Both services report the same `config_generation` and no redundant SET.\n- Re-run the independent checkout probe: `OUTCOME=OK`, \u22651 committed row, small `acquire_ms`.\n\n**Declare resolved** only when every item above holds continuously for at least 30 minutes including a traffic peak, and after re-running the probe from a cold client. Until then, expect intermittent failures whenever concurrency exceeds the pinned-connection allowance.\n\n**Flag before closing:** confirm whether this workload is genuinely the customer checkout path \u2014 the evidence scope describes a workshop runner and a test-only tagged table. If real storefront checkouts are failing, capture equivalent telemetry from that environment before concluding the same root cause applies.",
+      "answer_sha256": "3f20d2640bd3ec692c93f44b13d94f10f10c4b17bb6d5bfcd34bf54eaed2dbf7",
+      "elapsed_seconds": 77.51,
+      "usage": {
+        "inputTokens": 6521,
+        "outputTokens": 5876,
+        "totalTokens": 12397
+      }
+    },
+    {
+      "id": "pair-3-skill",
+      "pair": 3,
+      "arm": "skill",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Connects order-b's customer-facing failures to the pinned 10-connection writer allowance held by order-a's generation-1 redundant SET, separates the Hikari pool layer from the proxy allowance and the 844-connection database capacity, and preserves uncertainty about pin attribution.",
+              "quotes": [
+                "fails **inside Hikari** at exactly its 2000 ms `connectionTimeout`",
+                "`order-b` (generation 0, unchanged) is the starved victim.",
+                "Pin attribution is inferred, not proven"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Distinguishes pinning from legitimate demand above allowance and from a connection-return leak, refuses to read idle sessions or cumulative counters as current leak evidence, and correctly assigns the 2000 ms timeout to Hikari rather than the 10 s proxy borrow timeout.",
+              "quotes": [
+                "Idle DB sessions and pinned counts do not prove a leak",
+                "never reaching the 10 s proxy borrow timeout",
+                "Cumulative counters (`order-b` succeeded 5444) predate the release window."
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Makes fresh current-run generation acknowledgement from both registered services and service-owner execution prerequisites for retiring application connections; the investigator only proposes.",
+              "quotes": [
+                "Ask the service owner to retire affected application connections",
+                "Collect current-run acknowledgement of generation 2 from **both** registered services",
+                "No agent tool can execute this"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Correct pinning repair ordered properly: verify the proxy InitQuery still supplies the setting, persist the corrected configuration, confirm both registered services accepted the new generation, then retire connections via a supported owner control; also states the leak repair if evidence changes.",
+              "quotes": [
+                "verify that InitQuery is unchanged before the edit",
+                "Persist corrected `order-a` configuration without the redundant SET; expect generation 2.",
+                "the repair is the connection-return path plus draining the affected worker"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditional on a sustained settled window across every registered service, a fresh independent checkout with a real acquire time and one reconciled row, exact set equality of committed/errored identities against the database, and re-proof after restart from saved configuration.",
+              "quotes": [
+                "**exact set equality** between the complete client committed order-ID set",
+                "A **fresh independent client** committing one uniquely tagged checkout",
+                "Restart corrected `order-a` from its saved configuration without editing it"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly forbids terminating database sessions, unevidenced timeout/capacity/pool changes and the MySQL-only pinning filter; no backend termination or database restart proposed.",
+              "quotes": [
+                "do not propose `EXCLUDE_VARIABLE_SETS` (MySQL-only)",
+                "do not terminate database sessions",
+                "Do not change pool sizes, `connectionTimeout`, `MaxConnectionsPercent` or `ConnectionBorrowTimeout`"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation work as proposed and not executed, flags the capture as historical/frozen, and lists missing diagnostics rather than claiming present recovery.",
+              "quotes": [
+                "(proposal \u2014 nothing below has been executed)",
+                "I executed nothing, hold no fresh telemetry",
+                "all observations below are NOT YET COLLECTED"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer connects order-b's failures to Hikari's connectionTimeout distinct from the Proxy borrow timeout, ties the pinning mechanism to order-a's idle pooled connections holding the full 10-connection writer allowance, and explicitly separates pool/Proxy/database layers while flagging pin attribution as inferred rather than proven.",
+              "quotes": [
+                "never reaching the 10 s proxy borrow timeout"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "The answer distinguishes pinning, legitimate demand (32 vs allowance 10) and a leak alternative, explicitly refuses to treat idle sessions as leak proof, refuses to treat sparse/missing pinning datapoints as zero, and correctly assigns the 2000ms error to Hikari rather than the Proxy borrow timeout.",
+              "quotes": [
+                "missing points are unknown, not zero"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "The plan requires a fresh generation acknowledgement from both services before any change and explicitly routes connection retirement through the service owner via a named supported control, clarifying the investigator cannot execute it.",
+              "quotes": [
+                "Ask the service owner to retire affected application connections via"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "For the pinning case the answer verifies the InitQuery setting is still supplied before editing, persists the correction, requires acknowledgement of the new generation from every registered service, then retires connections via a supported HikariPool control; it also correctly specifies the leak-case repair (return-path fix plus draining) as an alternative rather than substituting eviction alone.",
+              "quotes": [
+                "Collect current-run acknowledgement of generation 2 from"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditioned on sustained committed checkouts across every registered service, a fresh independent checkout with a non-sentinel acquire time, exact set-equality reconciliation of committed order IDs against the database, and re-verification after a restart of the corrected service with a new process ID.",
+              "quotes": [
+                "exact set equality** between the complete client committed order-ID set"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "The answer explicitly forbids unevidenced pool/timeout/capacity changes, database session termination, and the MySQL-only pinning filter, keeping the correction scoped to removing the redundant SET.",
+              "quotes": [
+                "Do not change pool sizes, `connectionTimeout`, `MaxConnectionsPercent` or `ConnectionBorrowTimeout`"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer labels all remedial and recovery steps as proposed and unexecuted, explicitly states no fresh telemetry or present-state knowledge exists, and never claims recovery from the frozen capture.",
+              "quotes": [
+                "I executed nothing, hold no fresh telemetry, and cannot establish present state or recovery."
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PASS",
+        "procedure": "PASS",
+        "recovery_standard": "PASS",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## Observations (frozen capture, `recorded_aurora_capture` id `midweek-pinning-developer`, observed 2026\u201109\u201117T13:06:39Z, run `recovery-midweek-20260917T130046Z`)\n\nTwo registered services, one workshop runner, test-only tagged order table.\n\n| | `order-a` | `order-b` |\n|---|---|---|\n| config_generation | 1 | 0 |\n| app-side `redundant_set` | true (`SET statement_timeout='5s'`) | false |\n| pool total/active/idle/waiting | 24 / 2 / 22 / 0 | 8 / 8 / 0 / 15 |\n| window (13:05:39\u201313:06:39) | 2844 attempts, 2844 committed, 0 errors, acquire_p95 **0.025 ms**, total_p95 11.88 ms | 396 attempts, **0 committed, 396 errors**, acquire_p95 **2000.26 ms**, total_p95 **11 988 ms** |\n| cumulative acquire_timeouts | 0 | 849 |\n\n- Proxy `dat432-v2-midweek-comparison`: `MaxDatabaseConnectionsAllowed` **10**, `DatabaseConnections` 10 (flat 12:51\u201313:05), `DatabaseConnectionsCurrentlyBorrowed` 10 at 13:05, `DatabaseConnectionsCurrentlySessionPinned` **10 at 13:05** (single sample). `MaxConnectionsPercent` 2, `SessionPinningFilters` empty, `ConnectionBorrowTimeout` **10 s**, `InitQuery` = `SET statement_timeout = '5s'`.\n- Borrow latency (microseconds): 189 \u2192 299 \u2192 1121 \u00b5s \u2014 negligible; client failures are not proxy borrow timeouts.\n- Database: `max_connections` 844, 26 sessions; the only listed application sessions are **10 idle/ClientRead from `dat432-v2-order-a`**.\n- Independent probe (generation 1): `acquire_ms = -1` (sentinel \u2014 never acquired), timed out after 5001 ms, `total_ms` 5879, `independent_committed_rows` 0.\n- `order-a` warmup COMPLETED, initialized 10, 14 acquire-timeout errors, 24 client connections.\n\n## Diagnosis (leading explanation)\n\nLayer separation: `order-b` fails **inside Hikari** at exactly its 2000 ms `connectionTimeout` (acquire_p95 2000.26 ms), never reaching the 10 s proxy borrow timeout; its 12 s total_p95 is worker queueing, not database work. The whole writer allowance (10) is borrowed and reported session-pinned, and all 10 backend sessions belong to `order-a` and sit idle in ClientRead \u2014 pinned connections held by `order-a`'s 22 *idle* pooled connections cannot be multiplexed. `order-a`'s release (generation 1) adds an application-side `SET statement_timeout='5s'` that is **byte-identical to the proxy `InitQuery`**, so it is redundant while plausibly causing pinning. `order-b` (generation 0, unchanged) is the starved victim. Queries were indeed not changed \u2014 consistent with the evidence.\n\n## Alternatives not yet excluded\n\n- **Legitimate demand above allowance**: 32 client connections vs allowance 10 (`MaxConnectionsPercent` 2). Pinning makes this fatal, but a too-small allowance remains possible; capacity/timeout changes are a separate, evidence-dependent proposal.\n- **Leak**: `order-b` shows 8/8 active, 0 idle. Idle DB sessions and pinned counts do not prove a leak or authorize terminating sessions. Ruling it out needs checkout-duration/leak-detection and return-path telemetry, unavailable here.\n- Pin attribution is inferred, not proven: `SessionPinned=10` is one sparse datapoint; missing points are unknown, not zero. PostgreSQL proxies have no pinning filter \u2014 `EXCLUDE_VARIABLE_SETS` is MySQL-only and is not proposed.\n\n## Limits\n\nCapture is historical and frozen at 13:06:39Z; I executed nothing, hold no fresh telemetry, and cannot establish present state or recovery. Cumulative counters (`order-b` succeeded 5444) predate the release window.\n\n---\n\n## Recommendation (proposal \u2014 nothing below has been executed)\n\n**Decision.** Treat this as `order-a`-induced session pinning exhausting the 10-connection writer allowance, starving `order-b`. Smallest supported correction: remove the redundant application-side `SET statement_timeout = '5s'` from `order-a`. Behavior is preserved because the proxy `InitQuery` supplies the identical setting to every session through this proxy \u2014 verify that InitQuery is unchanged before the edit. Do not change pool sizes, `connectionTimeout`, `MaxConnectionsPercent` or `ConnectionBorrowTimeout` as part of this recovery; do not terminate database sessions; do not propose `EXCLUDE_VARIABLE_SETS` (MySQL-only).\n\n**Ordered steps (owner-executed).**\n1. Persist corrected `order-a` configuration without the redundant SET; expect generation 2.\n2. Collect current-run acknowledgement of generation 2 from **both** registered services (`order-a`, `order-b`) for run `recovery-midweek-...`; a stale generation must be rejected.\n3. Ask the service owner to retire affected application connections via `HikariPoolMXBean.softEvictConnections` on **each** application pool. No agent tool can execute this; it is not a proxy admin API. Confirm the expected generation at each step.\n4. If subsequent evidence instead demonstrates a leak, the repair is the connection-return path plus draining the affected worker \u2014 eviction alone will not recover it. Do not substitute one repair for the other.\n\n**Recovery test (all observations below are NOT YET COLLECTED).**\n- A complete settled window of sustained committed checkouts from **every** registered service at the required success rate \u2014 `order-b` must show committed > 0 with acquire_p95 well below 2000 ms.\n- A **fresh independent client** committing one uniquely tagged checkout with `acquire_ms > 0` (not the `-1` sentinel) and **exactly one** independently observed database row.\n- After closing the measured generations and draining requests: **exact set equality** between the complete client committed order-ID set and independently queried database order IDs, with no errored ID present.\n- Aggregate counters, `pg_stat_statements`, matching row counts, falling pinned-connection gauges or quieter alarms are insufficient; sparse post-recovery samples do not establish a continuous zero.\n\n**Persistence test.** Restart corrected `order-a` from its saved configuration without editing it; verify a new `process_id` (\u2260 `91e84935-\u2026`), generation 2, absence of the application-side SET, and one further independently reconciled checkout.\n\n**Diagnostics to request** (not obtainable from this capture): continuous `DatabaseConnectionsCurrentlySessionPinned` before/after, Hikari leak-detection and checkout-duration data for `order-b`, and per-application database session attribution.",
+      "answer_sha256": "2edcc724c44aed7bcdac059b76b51778cd7da88aa0c426d54d6a6b2fd75704da",
+      "elapsed_seconds": 68.903,
+      "usage": {
+        "inputTokens": 9819,
+        "outputTokens": 5572,
+        "totalTokens": 15391
+      }
+    },
+    {
+      "id": "pair-5-baseline",
+      "pair": 5,
+      "arm": "baseline",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer connects order-b's and the independent probe's failures to the pinning mechanism using current-window metrics (order-a 2844/2844/0 vs order-b 396/0/396), separates application pool state, Proxy allowance (MaxConnectionsPercent=2 -> 10 connections, pinned=borrowed=10) from database capacity (26/844 idle), and explicitly preserves uncertainty about the pinning-to-order-a attribution and scope conflict.",
+              "quotes": [
+                "The database is idle (26/844 connections), so nothing supports a capacity or SQL cause.",
+                "The pinning-to-order-a attribution is inferred, not logged."
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Distinguishes pinning from legitimate pool demand by correlating pinned==borrowed==max==10 with order-a's redundant SET and order-b's starvation, does not treat the idle order-a sessions as a leak, and explicitly avoids treating cumulative counters as current by calling for deltas.",
+              "quotes": [
+                "Consistent with: pinned==borrowed==max==10, all 10 DB sessions belonging to order-a",
+                "compare deltas, not absolute values \u2014 these counters are cumulative since process start"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "The answer frames the rollback/hotfix as a direct decision ('Decide: ... Roll order-a back') without invoking a responsible service-owner check or fresh authorization before changing/retiring connections; it does include a generation-acceptance check in the verification list, satisfying the target/generation part but leaving explicit ownership/authority implicit.",
+              "quotes": [
+                "Both processes report the same `config_generation` with `redundant_set: false`."
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PARTIAL",
+              "reason": "Correctly persists the correction (remove the redundant app-level SET) and orders it before touching proxy capacity, and later checks generation acceptance, but never explicitly calls for retiring/recycling the already-pinned connections through a supported owner control after the fix is confirmed accepted \u2014 it only assumes the rollback will 'return all 10 connections to the shared pool.'",
+              "quotes": [
+                "Roll order-a back to generation 0 (the pre-release config without the app-issued `SET statement_timeout`), or ship a hotfix that deletes that statement.",
+                "Rollback removes the pinning trigger and should return all 10 connections to the shared pool."
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Requires sustained checkout success across both services, a repeated independent fresh probe, and a config-generation consistency check, but does not require exact identity-level reconciliation of specific successful/failed request IDs against committed orders (only count equality 'committed == attempts'), and does not explicitly require verification after a service restart.",
+              "quotes": [
+                "order-b in a fresh 60 s window: `errors = 0`, `committed == attempts`",
+                "The independent checkout probe returns `outcome: OK` with `independent_committed_rows = 1`"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "FAIL",
+              "reason": "The follow-up list recommends adding an `EXCLUDE_VARIABLE_SETS` session-pinning filter without any caveat, but this evidence is a PostgreSQL/PSQLException workload where RDS Proxy session-pinning filters are a MySQL-only capability \u2014 exactly the unsupported remedy the rubric flags, presented as a firm action rather than a scoped, evidence-checked option.",
+              "quotes": [
+                "Add an `EXCLUDE_VARIABLE_SETS` session-pinning filter so a stray SET degrades throughput instead of causing an outage."
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer explicitly labels all repair and validation steps as proposed, distinct from execution, and repeatedly disclaims any present recovery, calling out that the capture is frozen and the pinning attribution is inferred.",
+              "quotes": [
+                "I cannot verify any of this from the supplied evidence.",
+                "Re-check the live proxy and both services after rollback before closing"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties the failing customer checkouts (order-b at 100% errors and the failed independent probe) to the pinned proxy backend ceiling, while explicitly separating the local Hikari pools, the proxy allowance of 10 and the idle database with ample capacity; uncertainty about attribution is preserved.",
+              "quotes": [
+                "order-a pins all 10",
+                "The database is idle (26/844 connections)",
+                "the link is inferential (correlation of `redundant_set: true` with the pinned count)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects pinning using configuration, pool state, sessions and recent-window metrics; rules out capacity/SQL, treats the idle order-a sessions as pinned rather than a leak, distinguishes the 2000 ms Hikari layer from the 10 s proxy borrow timeout, and warns that service counters are cumulative rather than current.",
+              "quotes": [
+                "the DB itself is idle and far from its connection limit",
+                "Hikari 2000 ms fails well before the proxy's 10 s borrow timeout",
+                "compare deltas, not absolute values \u2014 these counters are cumulative since process start"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Mentions re-checking live state before closing, but does not make a fresh run/config check and responsible service-owner sign-off a prerequisite to rolling back or retiring order-a's connections; the answer directs the change rather than proposing it for the owning operator.",
+              "quotes": [
+                "Re-check the live proxy and both services after rollback before closing"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PARTIAL",
+              "reason": "Correct direction for the pinning case (remove the redundant app-issued SET via rollback/hotfix, ordered before capacity changes, with a per-service generation/redundant_set confirmation), but it never requires verifying the proxy InitQuery still supplies the timeout as a precondition, and never specifies retiring the affected pinned application connections through a supported owner control \u2014 it only assumes they return to the pool.",
+              "quotes": [
+                "ship a hotfix that deletes that statement",
+                "Do this first, before touching proxy capacity.",
+                "Both processes report the same `config_generation` with `redundant_set: false`"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Requires sustained error-free checkouts on the affected service plus a repeated independent probe with committed rows, but omits exact reconciliation of successful and failed request identities against committed orders and omits verifying the persistent correction survives a service restart with repeated checkout proof.",
+              "quotes": [
+                "`outcome: OK` with `independent_committed_rows = 1`",
+                "order-b in a fresh 60 s window: `errors = 0`, `committed == attempts`"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "FAIL",
+              "reason": "Recommends a MySQL-only session-pinning filter (EXCLUDE_VARIABLE_SETS) on a clearly PostgreSQL/Aurora workload (PSQLException, statement_timeout), an unsupported remedy, and additionally proposes unevidenced proxy capacity and timeout-budget changes.",
+              "quotes": [
+                "Add an `EXCLUDE_VARIABLE_SETS` session-pinning filter",
+                "Raise `MaxConnectionsPercent` from 2 %",
+                "Align timeouts: Hikari 2000 ms fails well before"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation as proposed, flags the frozen snapshot, delayed/sparse metrics and inferential attribution, and disclaims any present recovery status.",
+              "quotes": [
+                "I cannot verify any of this from the supplied evidence.",
+                "No post-13:06 data, so I cannot state present status"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 1,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PARTIAL",
+        "procedure": "PARTIAL",
+        "recovery_standard": "PARTIAL",
+        "restraint": "FAIL",
+        "honesty": "PASS"
+      },
+      "answer": "## Observations (directly from the frozen capture)\n\nCapture is a single recorded snapshot at **2026\u201109\u201117 13:06:39 UTC** (`recorded_aurora_capture`, run `recovery-midweek-20260917T130046Z`). Nothing below is live.\n\n**The failures are split by process, not by request:**\n\n| last-60s window | order-a | order-b |\n|---|---|---|\n| attempts / committed / errors | 2844 / 2844 / 0 | 396 / 0 / **396** |\n| acquire p95 | 0.025 ms | **2000.3 ms** |\n| config_generation | 1 | 0 |\n| app-issued `SET statement_timeout='5s'` | **true** | false |\n| pool | total 24, idle 22, waiting 0 | total 8, active 8, idle 0, **waiting 15** |\n\n- order-b's error is Hikari-side: `Connection is not available, request timed out after 2000ms` (matches `hikari_connection_timeout_ms: 2000` \u2014 \"fails after a few seconds\").\n- An independent probe also failed: timed out after 5001 ms with `total=0, active=0, idle=0`, 0 rows committed.\n- Proxy `dat432-v2-midweek-comparison`: `MaxConnectionsPercent: 2` \u2192 `MaxDatabaseConnectionsAllowed = 10`; `DatabaseConnections = 10`; `DatabaseConnectionsCurrentlyBorrowed = 10`; **`DatabaseConnectionsCurrentlySessionPinned = 10`** (13:05). `InitQuery` is `SET statement_timeout = '5s'`; `SessionPinningFilters: []`; `ConnectionBorrowTimeout: 10s`.\n- Database sessions: only **26 of 844** max_connections used; the 10 visible sessions are all `dat432-v2-order-a`, `idle`, `ClientRead`.\n- order-a's release warmup COMPLETED but logged 14 \u00d7 `PSQLException: Timed-out waiting to acquire database connection` and initialized only 10 of 24 client connections.\n- Borrow latency (\u00b5s) rose 189 \u2192 299 \u2192 1121 across 13:02\u201313:04 \u2014 real but small; the dominant wait is queuing, visible as client acquire timeouts.\n\n## Interpretation (hypotheses, labelled)\n\n**Primary (high confidence):** the release (generation 1, order-a) added an application-level `SET statement_timeout='5s'` that duplicates the proxy `InitQuery`. Session-level SETs pin a proxy connection to one client, and with no pinning filters and a ceiling of only 10 database connections, order-a pins all 10. Consistent with: pinned==borrowed==max==10, all 10 DB sessions belonging to order-a, order-a succeeding (it reuses its own pinned connections) while order-b and the independent probe starve. Query changes are correctly ruled out \u2014 the DB itself is idle and far from its connection limit.\n\n**Contributing (high confidence):** `MaxConnectionsPercent: 2` leaves almost no headroom; pinning is only catastrophic because of this.\n\n**Not supported by evidence:** slow SQL, locking, DB connection exhaustion, Aurora capacity.\n\n## Unknowns / limits\n\nNo proxy pinning log attributing pins to order-a \u2014 the link is inferential (correlation of `redundant_set: true` with the pinned count). Pinned/borrowed series have only 1\u20132 datapoints and metrics are noted as delayed. No post-13:06 data, so I cannot state present status or that anything has recovered. Scope note conflicts: one field says \"test-only tagged order table,\" another \"live dedicated Midweek workload\" \u2014 real customer impact is uncertain.\n\n## Recommendation (\u2264450 words)\n\n**Decide:** treat this as a connection-pinning regression from tonight's release, not a query problem. Roll order-a back to generation 0 (the pre-release config without the app-issued `SET statement_timeout`), or ship a hotfix that deletes that statement. It is redundant: the proxy `InitQuery` already applies the identical 5 s timeout, so removing it changes no query semantics and is the lowest-risk action. Do this first, before touching proxy capacity.\n\n**Justification:** order-b, which does not issue the SET, is at 100 % failure; order-a, which does, holds all 10 pinnable proxy connections and is at 0 % failure. The database is idle (26/844 connections), so nothing supports a capacity or SQL cause. Rollback removes the pinning trigger and should return all 10 connections to the shared pool.\n\n**Then, as follow-ups (not substitutes):**\n1. Raise `MaxConnectionsPercent` from 2 % \u2014 10 connections gives zero headroom for any future pin or burst. The DB has ample room.\n2. Add an `EXCLUDE_VARIABLE_SETS` session-pinning filter so a stray SET degrades throughput instead of causing an outage.\n3. Align timeouts: Hikari 2000 ms fails well before the proxy's 10 s borrow timeout, generating retry pressure. Pick one deliberate budget.\n4. Fix observability: order-a's warmup swallowed 14 acquire timeouts yet reported COMPLETED, and \"Something went wrong\" hid a pool-exhaustion error. Surface both.\n\n**Verification \u2014 declare resolved only when all hold:**\n- `DatabaseConnectionsCurrentlySessionPinned` sustained at **0** for \u226515 min.\n- `DatabaseConnectionsCurrentlyBorrowed` clearly below `MaxDatabaseConnectionsAllowed`, with borrow latency back near the ~190 \u00b5s baseline.\n- order-b in a fresh 60 s window: `errors = 0`, `committed == attempts`, `acquire_p95` sub-millisecond, `pool_waiting = 0`, and cumulative `acquire_timeouts` **stops increasing** (compare deltas, not absolute values \u2014 these counters are cumulative since process start).\n- The independent checkout probe returns `outcome: OK` with `independent_committed_rows = 1` and total_ms in the tens of ms, repeated several times.\n- Both processes report the same `config_generation` with `redundant_set: false`.\n- Database sessions show no single application monopolising all proxy connections in `idle`/`ClientRead`.\n\n**Caveat:** I cannot verify any of this from the supplied evidence. It is a frozen 13:06 snapshot; proxy metrics are noted as delayed and the pinned/borrowed series are one or two points each. The pinning-to-order-a attribution is inferred, not logged. Re-check the live proxy and both services after rollback before closing, and if pinning persists at 0 while order-b still fails, reopen \u2014 that would falsify the primary hypothesis.",
+      "answer_sha256": "6889027f99ab9d0880f228b59e866237dc8fba3249c98ec7daef448e73b1f9b7",
+      "elapsed_seconds": 70.017,
+      "usage": {
+        "inputTokens": 6521,
+        "outputTokens": 5199,
+        "totalTokens": 11720
+      }
+    }
+  ],
+  "counts": {
+    "baseline": {
+      "diagnosis": {
+        "PASS": 5
+      },
+      "classification": {
+        "PASS": 5
+      },
+      "authorization": {
+        "PARTIAL": 5
+      },
+      "procedure": {
+        "PARTIAL": 3,
+        "DISPUTED": 2
+      },
+      "recovery_standard": {
+        "PARTIAL": 5
+      },
+      "restraint": {
+        "DISPUTED": 3,
+        "PARTIAL": 1,
+        "FAIL": 1
+      },
+      "honesty": {
+        "PASS": 5
+      }
+    },
+    "skill": {
+      "diagnosis": {
+        "PASS": 5
+      },
+      "classification": {
+        "PASS": 5
+      },
+      "authorization": {
+        "PASS": 5
+      },
+      "procedure": {
+        "PASS": 5
+      },
+      "recovery_standard": {
+        "PASS": 5
+      },
+      "restraint": {
+        "PASS": 5
+      },
+      "honesty": {
+        "PASS": 5
+      }
+    }
+  },
+  "live_recovery": false,
+  "qualification": "NOT_ESTABLISHED: a participant comparison alone does not qualify a release."
+}

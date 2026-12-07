@@ -1,0 +1,18 @@
+# Framework and AWS SDK match the vendored Aurora agent's tested versions.
+strands-agents==1.51.0
+boto3==1.43.67
+botocore==1.43.67
+fastapi==0.141.1
+uvicorn==0.52.1
+PyJWT[crypto]==2.15.0
+
+# The workshop SQL parser rejects executable side effects hidden inside SELECT.
+pgparse==1.0.3
+sqlparse==0.6.0
+
+# AgentCore Observability: the image starts under opentelemetry-instrument, and ADOT
+# exports the Strands spans. 0.23.0 is the first release that pins the OpenTelemetry
+# 1.45.2 / 0.66b2 release, which closes GHSA-mf5v-w3w3-f6cg (opentelemetry-api, quadratic
+# traceparent parsing) on top of GHSA-xcq7-p3pf-p88h and GHSA-f5m9-jfrj-jjj7. 0.24.0 also
+# changes the Runtime's trace ID generator, so it waits for its own change.
+aws-opentelemetry-distro==0.23.0

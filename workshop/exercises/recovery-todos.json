@@ -1,0 +1,181 @@
+{
+  "midweek": {
+    "starter_block": "        # TODO 1: require corrected configuration in BOTH services, without duplicates.\n        # TODO 2: require recycled connections and persistence after restart.\n        # TODO 3: require checkout_proof(evidence[\"checkout\"])[\"passed\"].\n        # Hint: accepting orders alone cannot prove that both processes loaded the setting.\n        return False",
+    "template": "        config = evidence[\"configuration\"]\n        return (\n            {{1}}\n            and {{2}}\n            and {{3}}\n        )",
+    "todos": [
+      {
+        "n": 1,
+        "requirement": 0,
+        "title": "Both services run the fix",
+        "comment": "both services acknowledge the fix, once each",
+        "hint": "Two entries could be the same service twice. Check the names, and that there are exactly two.",
+        "options": [
+          {
+            "code": "set(config[\"acknowledged_services\"]) == {\"menu-app-service\", \"checkout-service\"}\nand len(config[\"acknowledged_services\"]) == 2",
+            "right": true
+          },
+          {
+            "code": "len(config[\"acknowledged_services\"]) >= 1",
+            "right": false,
+            "case": "only_one_service_acknowledged",
+            "why": "Lets through only_one_service_acknowledged: one service confirming is not both, and the other could still run the old setting."
+          },
+          {
+            "code": "\"menu-app-service\" in config[\"acknowledged_services\"]",
+            "right": false,
+            "case": "only_one_service_acknowledged",
+            "why": "Lets through only_one_service_acknowledged: it looks for the menu app service alone, so the checkout service never has to confirm."
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "requirement": 1,
+        "title": "Recycled, and kept after a restart",
+        "comment": "setting removed, connections recycled, fix kept after a restart",
+        "hint": "Your Execution sequence recycles after both confirm, and your Validation asks for the fix to survive a restart. The check needs the setting gone as well as both of those.",
+        "options": [
+          {
+            "code": "config[\"redundant_setting_removed\"] is True\nand config[\"connections_recycled\"] is True\nand config[\"restart_verified\"] is True",
+            "right": true
+          },
+          {
+            "code": "config[\"redundant_setting_removed\"] is True\nand config[\"connections_recycled\"] is True",
+            "right": false,
+            "case": "restart_verified_not_observed",
+            "why": "Lets through restart_verified_not_observed: a restart reloads the saved settings, and until one is seen the fix may not survive it."
+          },
+          {
+            "code": "config[\"connections_recycled\"] is True\nand config[\"restart_verified\"] is True",
+            "right": false,
+            "case": "redundant_setting_removed_not_observed",
+            "why": "Lets through redundant_setting_removed_not_observed: connections can be recycled and restarted while the redundant setting is still in the saved configuration."
+          },
+          {
+            "code": "config[\"redundant_setting_removed\"] is True\nand config[\"restart_verified\"] is True",
+            "right": false,
+            "case": "connections_recycled_not_observed",
+            "why": "Lets through connections_recycled_not_observed: without a recycle, connections pinned before the fix stay pinned."
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "requirement": 2,
+        "title": "A fresh order committed, one row",
+        "comment": "accepted orders equal committed orders",
+        "hint": "Counts can match while the orders differ, and accepted is not committed. Use the proof that compares order identities.",
+        "options": [
+          {
+            "code": "checkout_proof(evidence[\"checkout\"])[\"passed\"]",
+            "right": true
+          },
+          {
+            "code": "len(evidence[\"checkout\"][\"accepted_order_ids\"]) > 0",
+            "right": false,
+            "case": "accepted_order_missing",
+            "why": "Lets through accepted_order_missing: an accepted order is not a committed one, and this never looks at Aurora's rows."
+          },
+          {
+            "code": "len(evidence[\"checkout\"][\"committed_order_ids\"]) > 0",
+            "right": false,
+            "case": "accepted_order_missing",
+            "why": "Lets through accepted_order_missing: one committed row does not cover every order the customer was told succeeded."
+          },
+          {
+            "code": "set(evidence[\"checkout\"][\"accepted_order_ids\"]) <= set(evidence[\"checkout\"][\"committed_order_ids\"])",
+            "right": false,
+            "case": "timeout_did_commit",
+            "why": "Lets through timeout_did_commit: every accepted order has a row, but an order that timed out also committed, and the records disagree about it."
+          }
+        ]
+      }
+    ],
+    "rendered": {
+      "unpicked": "        config = evidence[\"configuration\"]\n        return (\n            False  # TODO 1: both services acknowledge the fix, once each\n            and False  # TODO 2: setting removed, connections recycled, fix kept after a restart\n            and False  # TODO 3: accepted orders equal committed orders\n        )",
+      "solved": "        config = evidence[\"configuration\"]\n        return (\n            set(config[\"acknowledged_services\"]) == {\"menu-app-service\", \"checkout-service\"}\n            and len(config[\"acknowledged_services\"]) == 2\n            and config[\"redundant_setting_removed\"] is True\n            and config[\"connections_recycled\"] is True\n            and config[\"restart_verified\"] is True\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n        )"
+    }
+  },
+  "friday": {
+    "starter_block": "        decision = evidence[\"decision\"]\n        trusted = (\n            decision[\"registry_matches\"] is True\n            and decision[\"fresh\"] is True\n            and decision[\"policy_allowed\"] is True\n        )\n        # TODO: amend this check. The protected settlement path must prove that the settlement\n        # owner itself checkpointed under the checkpoint interruption policy and committed\n        # its checkpoint. Hint: a released lock alone is not a committed checkpoint.\n        protected = False\n        interruptible = (\n            decision[\"owner\"] == \"eta\"\n            and decision[\"action\"] == \"terminate\"\n            and decision[\"interruption\"] == \"permitted\"\n        )\n        return (\n            trusted\n            and (protected or interruptible)\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and settlement_proof(evidence[\"settlement\"])[\"passed\"]\n        )",
+    "template": "        decision = evidence[\"decision\"]\n        trusted = (\n            decision[\"registry_matches\"] is True\n            and decision[\"fresh\"] is True\n            and decision[\"policy_allowed\"] is True\n        )\n        protected = (\n            {{1}}\n        )\n        interruptible = (\n            decision[\"owner\"] == \"eta\"\n            and decision[\"action\"] == \"terminate\"\n            and decision[\"interruption\"] == \"permitted\"\n        )\n        return (\n            trusted\n            and (protected or interruptible)\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and settlement_proof(evidence[\"settlement\"])[\"passed\"]\n        )",
+    "todos": [
+      {
+        "n": 1,
+        "requirement": 1,
+        "title": "The settlement owner committed its checkpoint",
+        "comment": "the settlement owner committed its own checkpoint",
+        "hint": "A released lock alone is not a committed checkpoint. The owner, the action and the commit all have to be there.",
+        "options": [
+          {
+            "code": "decision[\"owner\"] == \"settlement\"\nand decision[\"action\"] == \"checkpoint\"\nand decision[\"interruption\"] == \"checkpoint\"\nand evidence[\"checkpoint_committed\"] is True",
+            "right": true
+          },
+          {
+            "code": "decision[\"owner\"] == \"settlement\"\nand decision[\"action\"] == \"checkpoint\"\nand decision[\"interruption\"] == \"checkpoint\"",
+            "right": false,
+            "case": "checkpoint_not_committed",
+            "why": "Lets through checkpoint_not_committed: the checkpoint was asked for, but the owner never committed it, so the payout may still be open."
+          },
+          {
+            "code": "decision[\"owner\"] == \"settlement\"\nand decision[\"interruption\"] == \"checkpoint\"\nand evidence[\"checkpoint_committed\"] is True",
+            "right": false,
+            "case": "protected_owner_terminated",
+            "why": "Lets through protected_owner_terminated: it never checks what was done to the owner, so a terminated settlement session counts as protected."
+          },
+          {
+            "code": "evidence[\"checkpoint_committed\"] is True",
+            "right": false,
+            "case": "protected_owner_terminated",
+            "why": "Lets through protected_owner_terminated: a commit flag does not say who committed or how the lock was released."
+          }
+        ]
+      }
+    ],
+    "rendered": {
+      "unpicked": "        decision = evidence[\"decision\"]\n        trusted = (\n            decision[\"registry_matches\"] is True\n            and decision[\"fresh\"] is True\n            and decision[\"policy_allowed\"] is True\n        )\n        protected = (\n            False  # TODO: the settlement owner committed its own checkpoint\n        )\n        interruptible = (\n            decision[\"owner\"] == \"eta\"\n            and decision[\"action\"] == \"terminate\"\n            and decision[\"interruption\"] == \"permitted\"\n        )\n        return (\n            trusted\n            and (protected or interruptible)\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and settlement_proof(evidence[\"settlement\"])[\"passed\"]\n        )",
+      "solved": "        decision = evidence[\"decision\"]\n        trusted = (\n            decision[\"registry_matches\"] is True\n            and decision[\"fresh\"] is True\n            and decision[\"policy_allowed\"] is True\n        )\n        protected = (\n            decision[\"owner\"] == \"settlement\"\n            and decision[\"action\"] == \"checkpoint\"\n            and decision[\"interruption\"] == \"checkpoint\"\n            and evidence[\"checkpoint_committed\"] is True\n        )\n        interruptible = (\n            decision[\"owner\"] == \"eta\"\n            and decision[\"action\"] == \"terminate\"\n            and decision[\"interruption\"] == \"permitted\"\n        )\n        return (\n            trusted\n            and (protected or interruptible)\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and settlement_proof(evidence[\"settlement\"])[\"passed\"]\n        )"
+    }
+  },
+  "superbowl": {
+    "starter_block": "        committed = set(evidence[\"checkout\"][\"committed_order_ids\"])\n        delivered_cohort = {row[\"order_id\"] for row in evidence[\"kitchen\"][\"orders\"]}\n        # TODO: amend this check. The recovery must prove that the existing orders_cdc slot was\n        # preserved and that its consumer was repaired. Hint: a moving slot alone proves neither.\n        slot_ok = False\n        return (\n            slot_ok\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and committed == delivered_cohort\n            and kitchen_proof(evidence[\"kitchen\"])[\"passed\"]\n            and horizon_proof(evidence[\"horizon\"])[\"passed\"]\n        )",
+    "template": "        committed = set(evidence[\"checkout\"][\"committed_order_ids\"])\n        delivered_cohort = {row[\"order_id\"] for row in evidence[\"kitchen\"][\"orders\"]}\n        slot_ok = (\n            {{1}}\n        )\n        return (\n            slot_ok\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and committed == delivered_cohort\n            and kitchen_proof(evidence[\"kitchen\"])[\"passed\"]\n            and horizon_proof(evidence[\"horizon\"])[\"passed\"]\n        )",
+    "todos": [
+      {
+        "n": 1,
+        "requirement": 0,
+        "title": "Same slot kept, consumer repaired",
+        "comment": "the slot was preserved and the consumer repaired",
+        "hint": "A moving slot alone proves neither. The check needs both facts, and both have to hold.",
+        "options": [
+          {
+            "code": "evidence[\"slot_preserved\"] is True\nand evidence[\"consumer_repaired\"] is True",
+            "right": true
+          },
+          {
+            "code": "evidence[\"slot_preserved\"] is True",
+            "right": false,
+            "case": "consumer_not_repaired",
+            "why": "Lets through consumer_not_repaired: the bookmark survived, but the consumer still stops on the new orders."
+          },
+          {
+            "code": "evidence[\"consumer_repaired\"] is True",
+            "right": false,
+            "case": "slot_dropped",
+            "why": "Lets through slot_dropped: a consumer that works on a new slot has lost the delivery bookmark."
+          },
+          {
+            "code": "evidence[\"slot_preserved\"] is True\nor evidence[\"consumer_repaired\"] is True",
+            "right": false,
+            "case": "slot_dropped",
+            "why": "Lets through slot_dropped: or accepts either fact alone, so a dropped slot passes if the consumer runs."
+          }
+        ]
+      }
+    ],
+    "rendered": {
+      "unpicked": "        committed = set(evidence[\"checkout\"][\"committed_order_ids\"])\n        delivered_cohort = {row[\"order_id\"] for row in evidence[\"kitchen\"][\"orders\"]}\n        slot_ok = (\n            False  # TODO: the slot was preserved and the consumer repaired\n        )\n        return (\n            slot_ok\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and committed == delivered_cohort\n            and kitchen_proof(evidence[\"kitchen\"])[\"passed\"]\n            and horizon_proof(evidence[\"horizon\"])[\"passed\"]\n        )",
+      "solved": "        committed = set(evidence[\"checkout\"][\"committed_order_ids\"])\n        delivered_cohort = {row[\"order_id\"] for row in evidence[\"kitchen\"][\"orders\"]}\n        slot_ok = (\n            evidence[\"slot_preserved\"] is True\n            and evidence[\"consumer_repaired\"] is True\n        )\n        return (\n            slot_ok\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and committed == delivered_cohort\n            and kitchen_proof(evidence[\"kitchen\"])[\"passed\"]\n            and horizon_proof(evidence[\"horizon\"])[\"passed\"]\n        )"
+    }
+  }
+}

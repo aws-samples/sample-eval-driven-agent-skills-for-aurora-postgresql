@@ -1,0 +1,76 @@
+{
+  "schema_version": "dat432-hosted-acceptance-v1",
+  "date": "2026-10-11",
+  "scope": "Agent-driven participant run of all three labs in a new Workshop Studio test event, through the Incident Lab's own buttons in headless Chromium signed in through Cognito. Machine timing only; no person ran the labs. The fixes this run led to are source changes for future deployments and were not installed into the event, except the WAF hotpatch below.",
+  "source_revision": "10dc7d5c829b5ccdd83a510ab0d1b1d820765da1",
+  "studio_build": "72a019be-efbf-4a88-ab27-c15225f351e8",
+  "archive_sha256": "27a8f7b69270013ac28170651e6c2581781a71138ff0f5346a7b3e4e3e8c39fb",
+  "platform": {
+    "cloudformation": "6/6 CREATE_COMPLETE",
+    "bootstrap": "completed",
+    "services": "Code Editor, backend, app and agent specialist active",
+    "aurora": "PostgreSQL 18.4, Database Insights advanced",
+    "cognito": "participant signed in"
+  },
+  "midweek": {
+    "run": "midweek-20261011T173133Z-44d5f464",
+    "incident": "established and captured",
+    "comparison": {"id": "82a2d781-4b03-40a6-98c0-c80ffc3c0a90", "status": "COMPLETE", "without_skill": "2 of 7", "with_skill": "7 of 7", "pairs": 1},
+    "gate": {"practice": "7/7", "regression": "9/9"},
+    "grader": "agrees on 4 of 4",
+    "recovery": {"verdict": "RECOVERED", "checks": 15, "total": 15, "accepted_orders": 76164, "committed": 76164},
+    "kit": "check passed with python3 -S outside the checkout",
+    "machine_minutes": 27
+  },
+  "midweek_second_run": {
+    "purpose": "Deck capture of Operate before the repair; started with live midweek start from the host, because the app offers no Start traffic after a RECOVERED finish.",
+    "run": "midweek-20261011T183658Z-13a35bf1",
+    "comparisons": [
+      {"id": "d13cc090-fe9a-4f75-b1f0-0047c0ccb20e", "status": "COMPLETE", "complete": false, "reason": "Opus 5's review of the With skill answer left out diagnosis_sentences and classification_sentences; the locked reviewer rejected it (Missing, repeated or unknown criterion field.)"},
+      {"id": "ff5391e0-93ed-47ff-8786-0eae5c2c38ab", "status": "COMPLETE", "without_skill": "2 of 7", "with_skill": "7 of 7"}
+    ],
+    "started_through": "POST /api/workshop/agenteats/agent/comparisons from the signed-in page, because Run live comparison stayed disabled after the re-freeze (finding F15)",
+    "recovery": {"verdict": "RECOVERED", "accepted_orders": 109792, "committed": 109792}
+  },
+  "friday": {
+    "run": "friday-20261011T175900Z-7ceec882",
+    "incident": "established and captured in about 3 minutes",
+    "comparison": {"id": "eecb92dc-b157-4a16-9de6-b715ae79163c", "status": "COMPLETE", "without_skill": "2 of 7", "with_skill": "7 of 7", "pairs": 1},
+    "gate": {"practice": "9/9", "regression": "15/15"},
+    "recovery": {"verdict": "RECOVERED", "checks": 14, "total": 14, "authorization": [{"control": "terminate_backend", "owner": "settlement", "decision": "DENIED"}, {"control": "request_checkpoint", "owner": "settlement", "decision": "ALLOW"}]},
+    "refusal_text": "Refused by policy: DENIED: JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+    "kit": "check passed with python3 -S outside the checkout",
+    "machine_minutes": 21
+  },
+  "superbowl": {
+    "run": "superbowl-20261011T181853Z-5d85c17a",
+    "incident": "established and captured in about 2 minutes",
+    "comparison": {"id": "8a88c103-50de-4383-95d3-0bf6bfba01bc", "status": "COMPLETE", "without_skill": "1 of 7", "with_skill": "7 of 7", "pairs": 1, "minutes": 10},
+    "gate": {"practice": "12/12", "regression": "13/13"},
+    "recovery": {"verdict": "RECOVERED", "checks": 20, "total": 20, "orders": 10767, "tickets": 10767, "dead_tuples_pinned": 124194, "dead_tuples_after_vacuum": 1054},
+    "kit": "check passed with python3 -S outside the checkout",
+    "machine_minutes": 18
+  },
+  "participant_role_console": {
+    "cloudwatch_metrics_link": "loaded the graph with DatabaseConnectionsCurrentlySessionPinned, CPUUtilization and DatabaseConnections",
+    "genai_observability_link": "loaded: one agent, its sessions, traces and tokens",
+    "trace_link": "loaded 318 spans; no service-map permission banner",
+    "database_insights_link": "opened Fleet Health, which showed no data within 14 seconds; the participant role read db.load.avg and the top wait events through the pi API"
+  },
+  "agent_feed": {
+    "span_lag_seconds": {"min": 0.2, "max": 5.1},
+    "arguments_and_results": "absent: the outer Strands execute_tool span records neither; the nested MCP client span records both (finding F16)"
+  },
+  "waf": {
+    "rule": "WorkshopAppApiRateLimit, 300 /api/ requests per 5 minutes per IP",
+    "blocked": "17:37-17:39Z on Write skill during Start incident, and from 17:47Z on Evaluate during a comparison; every /api/workshop call then answered CloudFront 403",
+    "measured_rate_per_minute": {"write_skill_during_start_incident": 78, "evaluate_during_comparison": 76},
+    "event_hotpatch": "limit raised to 3000 on this test event's web ACL at 17:50:56Z; the template change is in the Studio repository"
+  },
+  "limitations": [
+    "One pair per lab, driven by an agent, so no statistical skill-effect claim and no human timing.",
+    "Friday ETA, Sunday stopped-kitchen, NOT PROVEN recovery and multi-pair comparisons were not run.",
+    "The WAF limit was raised on this event midway through Midweek; later measurements ran under the raised limit.",
+    "The fixes are local until a Studio build carries them; this event ran source 10dc7d5c."
+  ]
+}

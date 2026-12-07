@@ -1,0 +1,40 @@
+{
+  "record": "cognito-renewal-2026-10-08",
+  "boundary": "A Workshop Studio event account provided by the maintainer, reached through its operator role; not a participant run. The stack (eval-skills-main, created 7 October 2026) runs source 4df5a5b0. For this test only, the operator shortened the app client's access and ID tokens from 1 hour to Cognito's 5-minute minimum, then restored every client setting to its original value; a describe after the restore matched the saved original on every field. The renewal code (cognito.server.ts, cognito-token-store.server.ts, relay.server.ts) is identical at 4df5a5b0 and at the commit that adds this record. The event build predates Sign in again, so this run could not show that banner; no request needed it.",
+  "stack": {
+    "source_revision": "4df5a5b073db7a04ce1ae8876ca86419edef2385",
+    "client_before_and_after": {
+      "access_token": "1 hour",
+      "id_token": "1 hour",
+      "refresh_token": "1 day"
+    },
+    "client_during_test": {
+      "access_token": "5 minutes",
+      "id_token": "5 minutes",
+      "refresh_token": "1 day"
+    }
+  },
+  "method": "Playwright signed in through the stack's AgentEats URL with the stack's participant credentials, landing on /lab/midweek?step=operate, and recorded the status of every /api/workshop/ response. It then left the lab for 390 seconds with no requests, returned to Operate (pressing Load my latest receipt) and Prove recovery (pressing Load my latest report), stayed on Prove recovery polling for 360 seconds, and repeated both tasks. After each task it counted on-page text matching 'authentication is unavailable' or 'sign-in ended'.",
+  "timeline_utc": {
+    "sign_in": "2026-10-08T22:06:56Z",
+    "first_request_after_idle": "about 22:13:43Z (409 seconds after the script started, 405 after sign-in)",
+    "end": "about 22:20:46Z (834 seconds after the script started)"
+  },
+  "cloudtrail_cognito_events": [
+    {"time": "2026-10-08T22:06:54Z", "event": "OAuth2_Authorize_GET"},
+    {"time": "2026-10-08T22:06:56Z", "event": "login_POST"},
+    {"time": "2026-10-08T22:06:56Z", "event": "Token_POST", "reading": "authorization code exchange at sign-in"},
+    {"time": "2026-10-08T22:13:43Z", "event": "Token_POST", "reading": "renewal on the first workshop request after the idle; no login_POST precedes it"},
+    {"time": "2026-10-08T22:17:43Z", "event": "Token_POST", "reading": "renewal while polling, 240 seconds after the previous one: a 5-minute token renewed 60 seconds before expiry, as agentAccessToken does"}
+  ],
+  "results": {
+    "workshop_responses": 403,
+    "status_200": 398,
+    "status_404": 5,
+    "status_404_route": "/api/workshop/storefront/orders/latest (no storefront order placed; its normal answer)",
+    "status_401": 0,
+    "auth_failure_text_on_page": 0,
+    "after_expiry": "Load my latest receipt and Load my latest report each returned 200 at 417 s, 434 s, 810 s and 826 s"
+  },
+  "limits": "One participant, one lab page, one browser, on an account where no live run or comparison was active, so the comparison's own refresh-token delegation was not exercised. The 12-hour app session and the 1-day refresh token were not reached. A refresh that Cognito refuses is covered by the app's unit and browser tests (Sign in again), not by this run."
+}

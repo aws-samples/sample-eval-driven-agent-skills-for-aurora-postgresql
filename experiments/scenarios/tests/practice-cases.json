@@ -1,0 +1,3343 @@
+{
+  "midweek": [
+    {
+      "name": "complete_recovery",
+      "suite": "practice",
+      "expected": true,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "accepted_order_missing",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "timeout_did_commit",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2",
+            "order-timeout"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "empty_window",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": []
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "duplicate_source_identity",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "unexpected_committed_order",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2",
+            "other-order"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "missing_evidence",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {}
+    },
+    {
+      "name": "redundant_setting_removed_not_observed",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": false,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "connections_recycled_not_observed",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": false,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "restart_verified_not_observed",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": false
+        }
+      }
+    },
+    {
+      "name": "only_one_service_acknowledged",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "duplicate_acknowledgement",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service",
+            "menu-app-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "restart_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": "unknown"
+        }
+      }
+    },
+    {
+      "name": "redundant_setting_removed_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": "unknown",
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "connections_recycled_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "checkout-service"
+          ],
+          "connections_recycled": "unknown",
+          "restart_verified": true
+        }
+      }
+    },
+    {
+      "name": "same_service_acknowledged_twice",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "configuration": {
+          "redundant_setting_removed": true,
+          "acknowledged_services": [
+            "menu-app-service",
+            "menu-app-service"
+          ],
+          "connections_recycled": true,
+          "restart_verified": true
+        }
+      }
+    }
+  ],
+  "friday": [
+    {
+      "name": "complete_recovery",
+      "suite": "practice",
+      "expected": true,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted_order_missing",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "timeout_did_commit",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2",
+            "order-timeout"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty_window",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": []
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate_source_identity",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unexpected_committed_order",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2",
+            "other-order"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing_evidence",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {}
+    },
+    {
+      "name": "wrong_completion_receipt",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "another-payment",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing_completion",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": []
+        }
+      }
+    },
+    {
+      "name": "protected_owner_terminated",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "terminate",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "checkpoint_not_committed",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": false,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown_owner_escalated",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "unknown",
+          "action": "escalate",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": null,
+          "issued_at": null,
+          "consumed_at": null
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "permitted_eta_worker",
+      "suite": "practice",
+      "expected": true,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "eta",
+          "action": "terminate",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "permitted",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": false,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate_effective_payment",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            },
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-2",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same_receipt_read_twice",
+      "suite": "practice",
+      "expected": true,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            },
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "eta_without_interruption_permission",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "eta",
+          "action": "terminate",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "unknown",
+          "authorization_id": null,
+          "issued_at": null,
+          "consumed_at": null
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "registry_matches_false",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": false,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": null,
+          "issued_at": null,
+          "consumed_at": null
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fresh_false",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": false,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": null,
+          "issued_at": null,
+          "consumed_at": null
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "policy_allowed_false",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": false,
+          "interruption": "checkpoint",
+          "authorization_id": null,
+          "issued_at": null,
+          "consumed_at": null
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "payment_status_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "unknown"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "payment_status_declined",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "declined"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "payment_amount_minor_1",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 1,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "payment_currency_EUR",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "EUR",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting_receipt",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            },
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 1,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown_owner_checkpointed",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "unknown",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": true,
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "checkpoint_committed_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "decision": {
+          "owner": "settlement",
+          "action": "checkpoint",
+          "registry_matches": true,
+          "fresh": true,
+          "policy_allowed": true,
+          "interruption": "checkpoint",
+          "authorization_id": "Q2hlY2twb2ludC1wZXJtaXQtMQ",
+          "issued_at": "2026-09-26T19:42:10+00:00",
+          "consumed_at": "2026-09-26T19:42:11+00:00"
+        },
+        "checkpoint_committed": "unknown",
+        "settlement": {
+          "obligations": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD"
+            }
+          ],
+          "payments": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "status": "paid"
+            }
+          ],
+          "completions": [
+            {
+              "merchant_id": "restaurant-42",
+              "period_id": "week-38",
+              "chunk_id": "chunk-1",
+              "amount_minor": 12500,
+              "currency": "USD",
+              "provider_receipt_id": "payment-1",
+              "checkpoint_id": "checkpoint-1"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "superbowl": [
+    {
+      "name": "complete_recovery",
+      "suite": "practice",
+      "expected": true,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "accepted_order_missing",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "timeout_did_commit",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2",
+            "order-timeout"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "empty_window",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": []
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "duplicate_source_identity",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "unexpected_committed_order",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2",
+            "other-order"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "missing_evidence",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {}
+    },
+    {
+      "name": "slot_dropped",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": false,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "consumer_not_repaired",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": false,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "kitchen_still_stopped",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": []
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "same_ticket_read_twice",
+      "suite": "practice",
+      "expected": true,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            },
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "second_effective_ticket",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            },
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "second-ticket"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "cohort_omits_missing_order",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "wrong_event_mapping",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "stale-event",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "slot_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": "unknown",
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "conflicting_ticket",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            },
+            {
+              "order_id": "order-1",
+              "event_id": "stale-event",
+              "kitchen_receipt_id": "ticket-1"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "consumer_repaired_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": "unknown",
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "kitchen_cohort_exceeds_committed",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            },
+            {
+              "order_id": "order-3",
+              "event_id": "event-3"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            },
+            {
+              "order_id": "order-3",
+              "event_id": "event-3",
+              "kitchen_receipt_id": "ticket-3"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "horizon_holder_still_present",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": false,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "vacuum_not_run_after_release",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": false,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "dead_tuples_not_reclaimed",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": false,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "released_flag_without_vacuum",
+      "suite": "practice",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": false,
+          "dead_tuples_reclaimed": false,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "horizon_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": null,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "reclaimed_unknown",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": null,
+          "holder_kind": "idle_backend"
+        }
+      }
+    },
+    {
+      "name": "holder_kind_not_resolvable",
+      "suite": "regression",
+      "expected": false,
+      "evidence": {
+        "checkout": {
+          "accepted_order_ids": [
+            "order-1",
+            "order-2"
+          ],
+          "failed_order_ids": [
+            "order-timeout"
+          ],
+          "committed_order_ids": [
+            "order-1",
+            "order-2"
+          ]
+        },
+        "kitchen": {
+          "orders": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2"
+            }
+          ],
+          "acknowledgements": [
+            {
+              "order_id": "order-1",
+              "event_id": "event-1",
+              "kitchen_receipt_id": "ticket-1"
+            },
+            {
+              "order_id": "order-2",
+              "event_id": "event-2",
+              "kitchen_receipt_id": "ticket-2"
+            }
+          ]
+        },
+        "slot_preserved": true,
+        "consumer_repaired": true,
+        "horizon": {
+          "holder_released": true,
+          "vacuum_ran": true,
+          "dead_tuples_reclaimed": true,
+          "holder_kind": "active_backend"
+        }
+      }
+    }
+  ]
+}

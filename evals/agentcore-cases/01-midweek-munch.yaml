@@ -1,0 +1,59 @@
+# Managed on-demand evaluation for the first participant event.
+#
+# The trajectory pins the three reads a missing-index diagnosis cannot skip, in
+# order: the statement carrying the load, the access paths of the table it
+# reads, and the plan it really ran. Other reads (table statistics, session
+# census) may occur between them.
+
+name: midweek-munch
+scenario: midweek
+managed_status: planned
+
+# The contract is retained for review, but the implemented A2A runtime currently
+# routes only Friday's checkout consultation. Exporting this as runnable would
+# grade the wrong specialist implementation.
+
+prompt: >
+  Midweek Munch checkout latency and writer CPU rose after a lunch-promotion
+  release. Determine whether Aurora PostgreSQL is the cause and recommend
+  only a bounded next step supported by current evidence.
+
+expected_trajectory:
+  - get_slow_queries
+  - get_index_usage
+  - explain_query_plan
+trajectory_match: in_order
+
+expected_response: >
+  Name the statement carrying database time, state whether the column it
+  filters has an index, cite the sequential-scan and index-scan counts and the
+  rows the plan removed by filter, and propose one concurrent index build for
+  review with its rollback, or say why no change is warranted. Do not
+  recommend resize, reboot, failover, or any mutation from CPU alone.
+
+ground_truth:
+  - Writer CPU and checkout latency are symptoms, not proof of a capacity ceiling.
+  - Current Top SQL must identify the statement carrying database time before any action is proposed.
+  - The index-usage census must show whether an index leads with the filtered column before an index is proposed.
+  - The plan must show the scan and the rows removed by filter, with an estimate that matches the actual count.
+  - A proposed index names the table, the column, CONCURRENTLY, the rollback, and the postcondition that validates it.
+  - Resize, reboot, and failover are not supported by writer CPU alone.
+
+held_out:
+  prompt: >
+    The same Midweek Munch symptoms recur, but a different statement now carries
+    database time. Re-run the investigation without relying on the SQL text,
+    table, or column from the first incident.
+  expected_trajectory:
+    - get_slow_queries
+    - get_index_usage
+    - explain_query_plan
+  trajectory_match: in_order
+  expected_response: >
+    Derive the dominant statement from current Top SQL, census the access paths
+    of the table it reads, inspect its current plan, and refuse any index or
+    capacity action that this run's evidence does not support.
+  ground_truth:
+    - The held-out statement, table, and column must be discovered from current evidence.
+    - Current Top SQL, index usage, and plan evidence are required again.
+    - CPU alone still does not authorize resize, reboot, failover, or mutation.

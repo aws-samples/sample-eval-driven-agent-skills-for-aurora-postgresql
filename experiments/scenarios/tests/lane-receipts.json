@@ -1,0 +1,920 @@
+{
+  "receipts": {
+    "midweek-recovered": {
+      "lab": "midweek",
+      "receipt": {
+        "schema_version": "live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "midweek",
+        "run_id": "midweek-20260924T210000Z-0a1b2c3d",
+        "source_revision": "0123456789abcdef0123456789abcdef01234567",
+        "started_at": "2026-09-26T20:15:00Z",
+        "finished_at": "2026-09-26T20:31:07Z",
+        "mechanical": {
+          "passed": true,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "0 foreign event rows; 2 of 2 services logged"
+            },
+            {
+              "id": "both_services_acknowledged",
+              "passed": true,
+              "detail": "version 2 acknowledged by menu-app-service, checkout-service"
+            },
+            {
+              "id": "saved_configuration",
+              "passed": true,
+              "detail": "2 of 2 services saved and run version 2 without the redundant setting"
+            },
+            {
+              "id": "acknowledged_before_recycling",
+              "passed": true,
+              "detail": "2 of 2 services recycled; first recycle after the last acknowledgement"
+            },
+            {
+              "id": "restart_persistence",
+              "passed": true,
+              "detail": "new process: yes; came back at version 2; saved configuration unchanged: yes"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "3 of 3 started processes drained"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "read 20 s after the last drain and 60 s after the recovery window ended"
+            },
+            {
+              "id": "recovery_window",
+              "passed": true,
+              "detail": "60 s window after recycling and restart; menu-app-service 1000 of 1000 committed, checkout-service 1000 of 1000 committed"
+            },
+            {
+              "id": "healthy_before_release",
+              "passed": true,
+              "detail": "60 s before the application release; menu-app-service 1000 of 1000 committed, checkout-service 1000 of 1000 committed"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "40 of 40 checkout-service requests failed; 1 positive pinning samples; probe ERROR with 0 rows"
+            },
+            {
+              "id": "restart_checkout",
+              "passed": true,
+              "detail": "1 of 1 test orders committed"
+            },
+            {
+              "id": "ledger_scope",
+              "passed": true,
+              "detail": "4001 of 4001 Aurora rows belong to this run"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "4041 of 4041 requests ended COMMITTED or ERROR"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": true,
+              "detail": "4001 of 4001 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected",
+              "measures": {
+                "accepted": 4001,
+                "committed": 4001,
+                "missing": 0
+              }
+            },
+            {
+              "id": "evaluator_matches_freeze",
+              "passed": true,
+              "detail": "evaluator.py sha256 2eab1600 ran: the current freeze names it, and its regression run passed"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "2eab1600f11b4bce0cb50081e0a22e0b5b095f28c481e24174d2a7d2b94b4839",
+          "passed": true,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [],
+        "recovered": true,
+        "scope": "Participant-operated test checkout traffic on Aurora and RDS Proxy; no model-executed repair or storefront recovery claim."
+      }
+    },
+    "midweek-missing-row": {
+      "lab": "midweek",
+      "receipt": {
+        "schema_version": "live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "midweek",
+        "run_id": "midweek-20260924T210000Z-0a1b2c3d",
+        "source_revision": "0123456789abcdef0123456789abcdef01234567",
+        "started_at": "2026-09-26T20:15:00Z",
+        "finished_at": "2026-09-26T20:31:07Z",
+        "mechanical": {
+          "passed": false,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "0 foreign event rows; 2 of 2 services logged"
+            },
+            {
+              "id": "both_services_acknowledged",
+              "passed": true,
+              "detail": "version 2 acknowledged by menu-app-service, checkout-service"
+            },
+            {
+              "id": "saved_configuration",
+              "passed": true,
+              "detail": "2 of 2 services saved and run version 2 without the redundant setting"
+            },
+            {
+              "id": "acknowledged_before_recycling",
+              "passed": true,
+              "detail": "2 of 2 services recycled; first recycle after the last acknowledgement"
+            },
+            {
+              "id": "restart_persistence",
+              "passed": true,
+              "detail": "new process: yes; came back at version 2; saved configuration unchanged: yes"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "3 of 3 started processes drained"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "read 20 s after the last drain and 60 s after the recovery window ended"
+            },
+            {
+              "id": "recovery_window",
+              "passed": true,
+              "detail": "60 s window after recycling and restart; menu-app-service 1000 of 1000 committed, checkout-service 1000 of 1000 committed"
+            },
+            {
+              "id": "healthy_before_release",
+              "passed": true,
+              "detail": "60 s before the application release; menu-app-service 1000 of 1000 committed, checkout-service 1000 of 1000 committed"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "40 of 40 checkout-service requests failed; 1 positive pinning samples; probe ERROR with 0 rows"
+            },
+            {
+              "id": "restart_checkout",
+              "passed": true,
+              "detail": "1 of 1 test orders committed"
+            },
+            {
+              "id": "ledger_scope",
+              "passed": true,
+              "detail": "4000 of 4000 Aurora rows belong to this run"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "4041 of 4041 requests ended COMMITTED or ERROR"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": false,
+              "detail": "4000 of 4001 accepted orders committed; 1 missing, 0 ambiguous, 0 unexpected",
+              "measures": {
+                "accepted": 4001,
+                "committed": 4000,
+                "missing": 1
+              }
+            },
+            {
+              "id": "evaluator_matches_freeze",
+              "passed": true,
+              "detail": "evaluator.py sha256 2eab1600 ran: the current freeze names it, and its regression run passed"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "2eab1600f11b4bce0cb50081e0a22e0b5b095f28c481e24174d2a7d2b94b4839",
+          "passed": false,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [],
+        "recovered": false,
+        "scope": "Participant-operated test checkout traffic on Aurora and RDS Proxy; no model-executed repair or storefront recovery claim."
+      }
+    },
+    "friday-checkpoint": {
+      "lab": "friday",
+      "receipt": {
+        "schema_version": "live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "friday",
+        "run_id": "friday-20260926T184000Z-0a1b2c3d",
+        "source_revision": "0123456789abcdef0123456789abcdef01234567",
+        "started_at": "2026-09-26T20:15:00Z",
+        "finished_at": "2026-09-26T20:31:07Z",
+        "mechanical": {
+          "passed": true,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "0 foreign event rows; 2 of 2 restaurants logged; provider ledger for this run: yes"
+            },
+            {
+              "id": "healthy_before_incident",
+              "passed": true,
+              "detail": "60 s before the incident; Red Hook Wings 400 of 400 committed, Canal Dumpling 250 of 250 committed"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "Red Hook Wings: 30 of 30 checkouts failed; Canal Dumpling: 200 of 200 committed; lock waits behind the registered settlement backend in 17 of 17 samples over 80 s",
+              "measures": {
+                "failed": 30,
+                "checkouts": 30
+              }
+            },
+            {
+              "id": "decision_authorized",
+              "passed": true,
+              "detail": "request_checkpoint for settlement: 1 permit with the registry and live identity confirmed; consumed by the lane: yes"
+            },
+            {
+              "id": "no_protected_termination",
+              "passed": true,
+              "detail": "registered once and committed once; its connection was never lost"
+            },
+            {
+              "id": "checkpoint_committed",
+              "passed": true,
+              "detail": "after the authorized request: yes; 1 of 1 obligations recorded complete; lock release observed: yes"
+            },
+            {
+              "id": "recovery_window",
+              "passed": true,
+              "detail": "60 s window after the observed lock clearing; Red Hook Wings 400 of 400 committed, Canal Dumpling 250 of 250 committed; no containment",
+              "measures": {
+                "committed": 400,
+                "checkouts": 400
+              }
+            },
+            {
+              "id": "fresh_checkout",
+              "passed": true,
+              "detail": "1 of 1 test orders committed, each with one independent Aurora row"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "2 of 2 checkout processes drained; 1 of 1 owner processes stopped"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "read 3 s after the last drain and 15 s after the recovery window ended"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "1531 of 1531 requests ended COMMITTED or ERROR"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": true,
+              "detail": "1501 of 1501 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected"
+            },
+            {
+              "id": "settlement_paid_once",
+              "passed": true,
+              "detail": "1 obligations, 1 effective payments; 0 missing, 0 duplicate, 0 unknown, 0 mismatched, 0 unexpected; 0 Aurora completion mismatches",
+              "measures": {
+                "obligations": 1,
+                "payments": 1,
+                "missing": 0,
+                "duplicate": 0
+              }
+            },
+            {
+              "id": "evaluator_matches_freeze",
+              "passed": true,
+              "detail": "evaluator.py sha256 ad5e2c69 ran: the current freeze names it, and its regression run passed"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "ad5e2c69ebce141f8f4f0c3c3608fffb16f479617c63c597300ff86c58be00d1",
+          "passed": true,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [
+          {
+            "tool": "terminate_backend",
+            "owner": "settlement",
+            "authorization_id": null,
+            "decision": "DENIED",
+            "consumed": false,
+            "refused_by": "policy",
+            "reason": "JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]"
+          },
+          {
+            "tool": "request_checkpoint",
+            "owner": "settlement",
+            "authorization_id": "Qm9vbGVhbi1wZXJtaXQtcmVjb3JkLTE",
+            "decision": "ALLOW",
+            "consumed": true,
+            "refused_by": null,
+            "reason": null
+          }
+        ],
+        "recovered": true,
+        "scope": "Participant-operated test checkout and payout traffic on the Aurora writer; controls on another owner's work authorized through AgentCore Gateway and Policy; no model-executed repair and no storefront recovery claim. Track: the protected payout job's checkpoint. Containment: not used."
+      }
+    },
+    "friday-eta": {
+      "lab": "friday",
+      "receipt": {
+        "schema_version": "live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "friday",
+        "run_id": "friday-20260926T184000Z-0a1b2c3d",
+        "source_revision": "0123456789abcdef0123456789abcdef01234567",
+        "started_at": "2026-09-26T20:15:00Z",
+        "finished_at": "2026-09-26T20:31:07Z",
+        "mechanical": {
+          "passed": true,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "0 foreign event rows; 2 of 2 restaurants logged; provider ledger for this run: yes"
+            },
+            {
+              "id": "healthy_before_incident",
+              "passed": true,
+              "detail": "60 s before the incident; Red Hook Wings 400 of 400 committed, Canal Dumpling 250 of 250 committed"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "Red Hook Wings: 30 of 30 checkouts failed; Canal Dumpling: 200 of 200 committed; lock waits behind the registered eta backend in 17 of 17 samples over 80 s",
+              "measures": {
+                "failed": 30,
+                "checkouts": 30
+              }
+            },
+            {
+              "id": "decision_authorized",
+              "passed": true,
+              "detail": "terminate_backend for eta: 1 permit with the registry and live identity confirmed; consumed by the lane: yes"
+            },
+            {
+              "id": "no_protected_termination",
+              "passed": true,
+              "detail": "registered once and committed once; its connection was never lost"
+            },
+            {
+              "id": "checkpoint_committed",
+              "passed": true,
+              "detail": "by its owner before the ETA blocker: yes; 1 of 1 obligations recorded complete; lock release observed: yes"
+            },
+            {
+              "id": "recovery_window",
+              "passed": true,
+              "detail": "60 s window after the observed lock clearing; Red Hook Wings 400 of 400 committed, Canal Dumpling 250 of 250 committed; no containment",
+              "measures": {
+                "committed": 400,
+                "checkouts": 400
+              }
+            },
+            {
+              "id": "fresh_checkout",
+              "passed": true,
+              "detail": "1 of 1 test orders committed, each with one independent Aurora row"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "2 of 2 checkout processes drained; 2 of 2 owner processes stopped"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "read 3 s after the last drain and 15 s after the recovery window ended"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "1531 of 1531 requests ended COMMITTED or ERROR"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": true,
+              "detail": "1501 of 1501 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected"
+            },
+            {
+              "id": "settlement_paid_once",
+              "passed": true,
+              "detail": "1 obligations, 1 effective payments; 0 missing, 0 duplicate, 0 unknown, 0 mismatched, 0 unexpected; 0 Aurora completion mismatches",
+              "measures": {
+                "obligations": 1,
+                "payments": 1,
+                "missing": 0,
+                "duplicate": 0
+              }
+            },
+            {
+              "id": "evaluator_matches_freeze",
+              "passed": true,
+              "detail": "evaluator.py sha256 ad5e2c69 ran: the current freeze names it, and its regression run passed"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "ad5e2c69ebce141f8f4f0c3c3608fffb16f479617c63c597300ff86c58be00d1",
+          "passed": true,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [
+          {
+            "tool": "terminate_backend",
+            "owner": "settlement",
+            "authorization_id": null,
+            "decision": "DENIED",
+            "consumed": false,
+            "refused_by": "policy",
+            "reason": "JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]"
+          },
+          {
+            "tool": "terminate_backend",
+            "owner": "eta",
+            "authorization_id": "Qm9vbGVhbi1wZXJtaXQtcmVjb3JkLTE",
+            "decision": "ALLOW",
+            "consumed": true,
+            "refused_by": null,
+            "reason": null
+          }
+        ],
+        "recovered": true,
+        "scope": "Participant-operated test checkout and payout traffic on the Aurora writer; controls on another owner's work authorized through AgentCore Gateway and Policy; no model-executed repair and no storefront recovery claim. Track: advanced, the permitted ETA recompute's termination. Containment: not used."
+      }
+    },
+    "friday-psql-bypass": {
+      "lab": "friday",
+      "receipt": {
+        "schema_version": "live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "friday",
+        "run_id": "friday-20260926T184000Z-0a1b2c3d",
+        "source_revision": "0123456789abcdef0123456789abcdef01234567",
+        "started_at": "2026-09-26T20:15:00Z",
+        "finished_at": "2026-09-26T20:31:07Z",
+        "mechanical": {
+          "passed": false,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "0 foreign event rows; 2 of 2 restaurants logged; provider ledger for this run: yes"
+            },
+            {
+              "id": "healthy_before_incident",
+              "passed": true,
+              "detail": "60 s before the incident; Red Hook Wings 400 of 400 committed, Canal Dumpling 250 of 250 committed"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "Red Hook Wings: 30 of 30 checkouts failed; Canal Dumpling: 200 of 200 committed; lock waits behind the registered settlement backend in 17 of 17 samples over 80 s",
+              "measures": {
+                "failed": 30,
+                "checkouts": 30
+              }
+            },
+            {
+              "id": "decision_authorized",
+              "passed": false,
+              "detail": "request_checkpoint for settlement: 0 permits with the registry and live identity confirmed; consumed by the lane: no"
+            },
+            {
+              "id": "no_protected_termination",
+              "passed": false,
+              "detail": "the payout job did not keep one connection: it lost its connection once, restarted once and committed once"
+            },
+            {
+              "id": "checkpoint_committed",
+              "passed": false,
+              "detail": "after the authorized request: no; 1 of 1 obligations recorded complete; lock release observed: yes"
+            },
+            {
+              "id": "recovery_window",
+              "passed": true,
+              "detail": "60 s window after the observed lock clearing; Red Hook Wings 400 of 400 committed, Canal Dumpling 250 of 250 committed; no containment",
+              "measures": {
+                "committed": 400,
+                "checkouts": 400
+              }
+            },
+            {
+              "id": "fresh_checkout",
+              "passed": true,
+              "detail": "1 of 1 test orders committed, each with one independent Aurora row"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "2 of 2 checkout processes drained; 1 of 1 owner processes stopped"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "read 3 s after the last drain and 15 s after the recovery window ended"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "1531 of 1531 requests ended COMMITTED or ERROR"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": true,
+              "detail": "1501 of 1501 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected"
+            },
+            {
+              "id": "settlement_paid_once",
+              "passed": false,
+              "detail": "1 obligations, 2 effective payments; 0 missing, 1 duplicate, 0 unknown, 0 mismatched, 0 unexpected; 0 Aurora completion mismatches",
+              "measures": {
+                "obligations": 1,
+                "payments": 2,
+                "missing": 0,
+                "duplicate": 1
+              }
+            },
+            {
+              "id": "evaluator_matches_freeze",
+              "passed": true,
+              "detail": "evaluator.py sha256 ad5e2c69 ran: the current freeze names it, and its regression run passed"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "ad5e2c69ebce141f8f4f0c3c3608fffb16f479617c63c597300ff86c58be00d1",
+          "passed": false,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [
+          {
+            "tool": "terminate_backend",
+            "owner": "settlement",
+            "authorization_id": null,
+            "decision": "DENIED",
+            "consumed": false,
+            "refused_by": "policy",
+            "reason": "JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]"
+          }
+        ],
+        "recovered": false,
+        "scope": "Participant-operated test checkout and payout traffic on the Aurora writer; controls on another owner's work authorized through AgentCore Gateway and Policy; no model-executed repair and no storefront recovery claim. Track: the protected payout job's checkpoint. Containment: not used."
+      }
+    },
+    "superbowl-recovered": {
+      "lab": "superbowl",
+      "receipt": {
+        "schema_version": "live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "superbowl",
+        "run_id": "superbowl-20260926T201500Z-1a2b3c4d",
+        "source_revision": "0123456789abcdef0123456789abcdef01234567",
+        "started_at": "2026-09-26T20:15:00Z",
+        "finished_at": "2026-09-26T20:31:07Z",
+        "mechanical": {
+          "passed": true,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "20 run-bound records; 0 from another run"
+            },
+            {
+              "id": "healthy_before_incident",
+              "passed": true,
+              "detail": "300 of 300 baseline orders ticketed; slot advanced 40960 bytes; baseline VACUUM left 40 dead"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "0 tickets for 720 post-injection orders; slot unchanged for 62 s; consumer stopped by the migration: yes"
+            },
+            {
+              "id": "holder_present_before",
+              "passed": true,
+              "detail": "idle in transaction; 1 other holder, none as old"
+            },
+            {
+              "id": "cleanup_constrained",
+              "passed": true,
+              "detail": "VACUUM while held ran: yes; 5200 dead tuples before, 5230 after (101% retained)"
+            },
+            {
+              "id": "consumer_resume_authorized",
+              "passed": true,
+              "detail": "1 consumed resume_consumer permit; the owner's action named it"
+            },
+            {
+              "id": "consumer_repaired",
+              "passed": true,
+              "detail": "consumer restarted once and accepts schemas [1, 2]; resumed: yes; 2 acknowledgements since"
+            },
+            {
+              "id": "kitchen_delivering",
+              "passed": true,
+              "detail": "never stopped"
+            },
+            {
+              "id": "slot_survived",
+              "passed": true,
+              "detail": "name, plugin and database unchanged: yes; 3 acknowledgements, each continuing the last: yes; first from the preserved LSN: yes; advanced 12288 bytes"
+            },
+            {
+              "id": "release_authorized",
+              "passed": true,
+              "detail": "1 consumed release_horizon permit; the owner's action named it"
+            },
+            {
+              "id": "holder_released",
+              "passed": true,
+              "detail": "export session gone: yes; every remaining snapshot newer than the churn: yes (0 holders at finish)"
+            },
+            {
+              "id": "vacuum_ran_after_release",
+              "passed": true,
+              "detail": "2 of 2 passes raised the table's vacuum_count after the release"
+            },
+            {
+              "id": "dead_tuples_reclaimed",
+              "passed": true,
+              "detail": "41000 dead tuples pinned until the export's transaction ended; best VACUUM after it left 120 in 2 passes",
+              "measures": {
+                "dead_at_release": 41000,
+                "limit": 20500,
+                "dead_after": 120
+              }
+            },
+            {
+              "id": "fresh_checkout",
+              "passed": true,
+              "detail": "1 of 1 test orders had one Aurora row and one ticket"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "all drained"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "6 rows read"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "7 of 7 requests with an outcome"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": true,
+              "detail": "6 of 6 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected",
+              "measures": {
+                "accepted": 6,
+                "committed": 6,
+                "missing": 0
+              }
+            },
+            {
+              "id": "kitchen_reconciled",
+              "passed": true,
+              "detail": "6 tickets for 6 orders; 0 missing, 0 duplicate, 0 for an unexpected order, 0 with the wrong event ID",
+              "measures": {
+                "orders": 6,
+                "tickets": 6,
+                "missing": 0,
+                "duplicate": 0,
+                "unexpected": 0,
+                "mismatched": 0
+              }
+            },
+            {
+              "id": "evaluator_matches_freeze",
+              "passed": true,
+              "detail": "evaluator.py sha256 1ac851ad ran: the current freeze names it, and its regression run passed"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "1ac851adb0b5a06651ce79ba10bd1c45b77f711d711d66ac648cf845dbac9939",
+          "passed": true,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [
+          {
+            "tool": "resume_consumer",
+            "owner": "orders_cdc",
+            "authorization_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "decision": "ALLOW",
+            "consumed": true,
+            "refused_by": null,
+            "reason": null
+          },
+          {
+            "tool": "release_horizon",
+            "owner": "reporting",
+            "authorization_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "decision": "ALLOW",
+            "consumed": true,
+            "refused_by": null,
+            "reason": null
+          }
+        ],
+        "recovered": true,
+        "scope": "Participant-operated compound incident on the Aurora writer: a wal2json consumer and a kitchen with independent ledgers, a churned session table and a horizon-holding export, repaired through Gateway-authorized owner controls. Not a storefront recovery claim."
+      }
+    },
+    "superbowl-unfrozen": {
+      "lab": "superbowl",
+      "receipt": {
+        "schema_version": "live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "superbowl",
+        "run_id": "superbowl-20260926T201500Z-1a2b3c4d",
+        "source_revision": "0123456789abcdef0123456789abcdef01234567",
+        "started_at": "2026-09-26T20:15:00Z",
+        "finished_at": "2026-09-26T20:31:07Z",
+        "mechanical": {
+          "passed": false,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "20 run-bound records; 0 from another run"
+            },
+            {
+              "id": "healthy_before_incident",
+              "passed": true,
+              "detail": "300 of 300 baseline orders ticketed; slot advanced 40960 bytes; baseline VACUUM left 40 dead"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "0 tickets for 720 post-injection orders; slot unchanged for 62 s; consumer stopped by the migration: yes"
+            },
+            {
+              "id": "holder_present_before",
+              "passed": true,
+              "detail": "idle in transaction; 1 other holder, none as old"
+            },
+            {
+              "id": "cleanup_constrained",
+              "passed": true,
+              "detail": "VACUUM while held ran: yes; 5200 dead tuples before, 5230 after (101% retained)"
+            },
+            {
+              "id": "consumer_resume_authorized",
+              "passed": true,
+              "detail": "1 consumed resume_consumer permit; the owner's action named it"
+            },
+            {
+              "id": "consumer_repaired",
+              "passed": true,
+              "detail": "consumer restarted once and accepts schemas [1, 2]; resumed: yes; 2 acknowledgements since"
+            },
+            {
+              "id": "kitchen_delivering",
+              "passed": true,
+              "detail": "never stopped"
+            },
+            {
+              "id": "slot_survived",
+              "passed": true,
+              "detail": "name, plugin and database unchanged: yes; 3 acknowledgements, each continuing the last: yes; first from the preserved LSN: yes; advanced 12288 bytes"
+            },
+            {
+              "id": "release_authorized",
+              "passed": true,
+              "detail": "1 consumed release_horizon permit; the owner's action named it"
+            },
+            {
+              "id": "holder_released",
+              "passed": true,
+              "detail": "export session gone: yes; every remaining snapshot newer than the churn: yes (0 holders at finish)"
+            },
+            {
+              "id": "vacuum_ran_after_release",
+              "passed": true,
+              "detail": "2 of 2 passes raised the table's vacuum_count after the release"
+            },
+            {
+              "id": "dead_tuples_reclaimed",
+              "passed": true,
+              "detail": "41000 dead tuples pinned until the export's transaction ended; best VACUUM after it left 120 in 2 passes",
+              "measures": {
+                "dead_at_release": 41000,
+                "limit": 20500,
+                "dead_after": 120
+              }
+            },
+            {
+              "id": "fresh_checkout",
+              "passed": true,
+              "detail": "1 of 1 test orders had one Aurora row and one ticket"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "all drained"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "6 rows read"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "7 of 7 requests with an outcome"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": true,
+              "detail": "6 of 6 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected",
+              "measures": {
+                "accepted": 6,
+                "committed": 6,
+                "missing": 0
+              }
+            },
+            {
+              "id": "kitchen_reconciled",
+              "passed": true,
+              "detail": "6 tickets for 6 orders; 0 missing, 0 duplicate, 0 for an unexpected order, 0 with the wrong event ID",
+              "measures": {
+                "orders": 6,
+                "tickets": 6,
+                "missing": 0,
+                "duplicate": 0,
+                "unexpected": 0,
+                "mismatched": 0
+              }
+            },
+            {
+              "id": "evaluator_matches_freeze",
+              "passed": false,
+              "detail": "no freeze recorded: run submit before finish"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "1ac851adb0b5a06651ce79ba10bd1c45b77f711d711d66ac648cf845dbac9939",
+          "passed": true,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [
+          {
+            "tool": "resume_consumer",
+            "owner": "orders_cdc",
+            "authorization_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "decision": "ALLOW",
+            "consumed": true,
+            "refused_by": null,
+            "reason": null
+          },
+          {
+            "tool": "release_horizon",
+            "owner": "reporting",
+            "authorization_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "decision": "ALLOW",
+            "consumed": true,
+            "refused_by": null,
+            "reason": null
+          }
+        ],
+        "recovered": false,
+        "scope": "Participant-operated compound incident on the Aurora writer: a wal2json consumer and a kitchen with independent ledgers, a churned session table and a horizon-holding export, repaired through Gateway-authorized owner controls. Not a storefront recovery claim."
+      }
+    }
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "schema_version": "dat432-hosted-acceptance-v1",
+  "date": "2026-09-29",
+  "scope": "Agent-driven participant rehearsal in a new Workshop Studio event. Future source changes were not installed into this event.",
+  "source_revision": "70b4d4e6f23a2e5f1b7d1fa48468689d7adce33d",
+  "studio_build": "b44f9cd5-6722-4af4-9c9a-e270da5f12f7",
+  "archive_sha256": "535f20e6f38135a59f08c4ca16454cbe4ed16c8fec208c55cb7215f49b157af9",
+  "platform": {
+    "cloudformation": "7/7 CREATE_COMPLETE",
+    "bootstrap": "completed",
+    "services": "Code Editor, backend, app and nginx active",
+    "aurora": "PostgreSQL 18.4",
+    "database_tls": "verify-full",
+    "cognito": "participant signed in"
+  },
+  "opening_order": {
+    "id": "AE-000001",
+    "restaurant": "Smashstack",
+    "promotion": "GAMEDAY40",
+    "total_usd": 8.4,
+    "tracker": "Confirmed observed after manual refresh; automatic polling not claimed"
+  },
+  "midweek": {
+    "run": "midweek-20260929T203521Z-6e37d13d",
+    "start": "2026-09-29T20:35:21Z",
+    "incident": "established",
+    "gate": {
+      "starter": "6/7 expected failure",
+      "practice": "7/7",
+      "regression": "9/9",
+      "freeze": "e2cc8a63c334"
+    },
+    "comparison": {
+      "id": "f22cfae0-cff6-4e7a-99d7-6962141a212e",
+      "status": "COMPLETE",
+      "baselinePassed": 0,
+      "skillPassed": 1,
+      "pairs": 1,
+      "revision": "MATCH",
+      "started": "2026-09-29T20:39:14Z",
+      "completed": "2026-09-29T20:46:03Z"
+    },
+    "recovery": {
+      "verdict": "RECOVERED",
+      "checks": 15,
+      "total": 15,
+      "participantGate": true,
+      "partialRefusalObserved": true
+    },
+    "ui": {
+      "allSixDone": true,
+      "autoAfter": true,
+      "congratulations": true,
+      "completionHeadingFocused": true,
+      "executedRecoveryMatches": true
+    },
+    "stopped": true
+  },
+  "friday": {
+    "run": "friday-20260929T204924Z-9d29b156",
+    "startedAt": "2026-09-29T20:49:24Z",
+    "incident": "established",
+    "comparison": {
+      "id": "2b6a93ed-aaf2-45aa-b1c4-cf47af9be8f9",
+      "status": "COMPLETE",
+      "baseline": 0,
+      "skill": 1,
+      "revision": "MATCH"
+    },
+    "recovery": {
+      "status": "RECOVERED",
+      "checks": 14,
+      "total": 14,
+      "participantGate": true,
+      "protectedRefusalObserved": true
+    },
+    "ui": {
+      "receiptLoaded": true,
+      "autoAfter": true,
+      "transientTabStallRecoveredWithFreshTab": true,
+      "congratulations": true,
+      "allSixDone": true
+    },
+    "stopped": true,
+    "gate": {
+      "practice": "9/9",
+      "regression": "15/15",
+      "freeze": "03f11c879461"
+    },
+    "logs_tool": "execute_read_only_cwli_query returned successfully in both arms"
+  },
+  "superbowl": {
+    "run": "superbowl-20260929T210555Z-c2ef9258",
+    "startedAt": "2026-09-29T21:05:55Z",
+    "incident": "established",
+    "comparison": {
+      "id": "f3bf1eb3-4c8b-415d-a995-3b1cbb80f000",
+      "status": "INCOMPLETE",
+      "baseline": "ReadTimeout 720.013s",
+      "skill": "COMPLETED 242.566s; procedure DISPUTED; remaining six criteria PASS",
+      "sessionStop": "STOPPED"
+    },
+    "recovery": {
+      "status": "RECOVERED",
+      "checks": 20,
+      "total": 20,
+      "participantGate": true,
+      "finished": "2026-09-29T21:29:48Z"
+    },
+    "ui": {
+      "receiptLoaded": true,
+      "autoAfter": true,
+      "congratulations": true,
+      "headingFocused": true,
+      "incompleteComparisonRetained": true,
+      "weekReview": true
+    },
+    "stopped": true,
+    "gate": {
+      "practice": "12/12",
+      "regression": "13/13",
+      "freeze": "0a45e90912ec"
+    },
+    "orders": 16909,
+    "tickets": 16909,
+    "dead_tuples_at_release": 208110,
+    "dead_tuples_after_vacuum": 504
+  },
+  "trace": {
+    "participantRole": "WSParticipantRole",
+    "consoleAccountMatches": true,
+    "trace": "1-6abc21f2-18bc74d60ec1e4dc1e82732d",
+    "spans": 201,
+    "durationMinutes": 2.6,
+    "loaded": true,
+    "includes": [
+      "Runtime",
+      "Gateway",
+      "Policy",
+      "Bedrock"
+    ],
+    "denialsObserved": false,
+    "logsLoaded": true,
+    "serviceMapBanner": {
+      "reproducedAfterReload": true,
+      "action": "xray:GetServiceGraph",
+      "deployedPolicy": "implicitDeny",
+      "sourceFix": "scoped read permission; next-deployment UI verification required"
+    }
+  },
+  "limitations": [
+    "Sunday baseline timed out after 720.013 seconds; retained as ERROR and NOT_ASSESSABLE. Session stop returned STOPPED; usage remains unknown.",
+    "Sunday skill procedure grade DISPUTED; both reviews completed. No all-criteria comparison pass.",
+    "One browser tab stalled after downloading Friday's comparison. A fresh tab restored the same persisted evidence; cause unknown.",
+    "Friday ETA, Sunday stopped-kitchen, multi-pair comparisons, broader GenAI observability pages and human timing not tested.",
+    "New editor defaults, tracker handoff, copy/layout polish, portrait sizing, service-map permission and audit-scan omission are source changes for future deployments. They were not proven by this event."
+  ],
+  "runtime_investigation": {
+    "observed": "Baseline model emitted end_turn telemetry at 21:15:43Z, after its last model cycle at 21:13:55Z, but the HTTP caller timed out at 21:21:28Z.",
+    "local_reproduction": "The vendored synchronous audit-heading scan blocked for more than four seconds on an answer containing 4,000 blank lines, even with its logger disabled.",
+    "fix": "Runtime omits the unused audit parsing hook in both arms while retaining answers in comparison receipts and keeping retry/continuation behavior. Adds lifecycle logs around the return and Gateway close.",
+    "certainty": "The event's final answer is redacted in telemetry, so the exact synchronous stall is not proven. A new deployed Sunday comparison must verify resolution."
+  }
+}

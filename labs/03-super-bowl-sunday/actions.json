@@ -1,0 +1,1219 @@
+{
+  "schema_version": "lab-actions-v1",
+  "lab": "superbowl",
+  "title": "Super Bowl Sunday",
+  "cards": [
+    {
+      "id": "start-traffic",
+      "task": 1,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Start traffic",
+      "where": "Incident Lab → 1 Customer impact",
+      "button": "Start traffic",
+      "why": "Healthy orders that each reach the kitchen once give you a before to compare with.",
+      "steps": [],
+      "action": "live-start",
+      "command": ".venv/bin/python scripts/workshop.py live sunday start",
+      "expected": "Your next action: Place Alex's order.",
+      "facts": [
+        {"label": "Starts", "text": "The `orders_cdc` consumer, the kitchen-ticket service, session churn on `user_sessions`, and twelve checkout threads at one order a second each."},
+        {"label": "Slot", "text": "Creates the `orders_cdc` wal2json slot, or reuses this live run's own finished slot at exactly its recorded position; anything else refuses and changes nothing."},
+        {"label": "Checks", "text": "A 30-second healthy window: at least 100 orders, every one ticketed, the slot advancing, and a VACUUM leaving fewer than 1,000 dead tuples plus one for each row the session churn updated while it ran."},
+        {"label": "Stops", "text": "Another lab's finished live run, first, and says so; its receipt and files are kept. Another lab's unfinished run holds this start until you finish it or end it there with Reset the run."},
+        {"label": "Refuses", "text": "A server that cannot decode with wal2json, or while another lab's comparison runs or its run cannot be stopped."}
+      ],
+      "deeper": [
+        {
+          "text": "Committed orders reach the kitchen through the `orders_cdc` logical replication slot. Its consumer decodes each committed transaction with wal2json, appends each order to a durable queue, and only then acknowledges the slot's position, `confirmed_flush_lsn`. The kitchen-ticket service turns each queued order into exactly one ticket.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "How the failures work"}
+          ]
+        },
+        {
+          "text": "On Aurora, logical decoding needs `rds.logical_replication` set to 1, and `start` checks that the server can decode with wal2json before it creates anything.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "1. Start and inspect the database"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Services and what each one is responsible for"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "1. Start and inspect the database"},
+        {"path": "workshop/live/superbowl_runtime.py"}
+      ]
+    },
+    {
+      "id": "place-order",
+      "task": 1,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Place Alex's order",
+      "where": "Incident Lab → 1 Customer impact",
+      "button": "Place Alex's order",
+      "why": "Proves an order commits and reaches the kitchen before anything breaks, through your run; a storefront order was only a warm-up.",
+      "steps": [],
+      "action": "live-checkout",
+      "command": ".venv/bin/python scripts/workshop.py live sunday checkout",
+      "expected": "Healthy: Order confirmed in Aurora, and the kitchen got it once. Start the incident when you are ready.",
+      "facts": [
+        {"label": "Does", "text": "Inserts one test order, looks it up on a separate session, and waits for its kitchen ticket. Lab orders charge nothing."},
+        {"label": "Records", "text": "The order, its committed row and its ticket count as a before-incident result."}
+      ],
+      "deeper": [
+        {
+          "text": "A committed order is necessary but cannot prove fulfilment, so Sunday's test order waits for the kitchen ticket, and the wait stops the moment the ticket arrives.",
+          "sources": [
+            {"path": "docs/scenarios.md", "section": "Every order, three promises"},
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/live/superbowl_runtime.py"},
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"}
+      ]
+    },
+    {
+      "id": "start-incident",
+      "task": 1,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Start incident",
+      "where": "Incident Lab → 1 Customer impact",
+      "button": "Start incident",
+      "why": "Applies the halftime migration and starts the revenue export, the two that hit Alex's order, so you can guess first what Alex will see.",
+      "steps": [],
+      "action": "live-inject",
+      "command": ".venv/bin/python scripts/workshop.py live sunday inject",
+      "expected": "Incident verified on this run. Alex's order is tried again for you.",
+      "facts": [
+        {"label": "Does", "text": "Moves the order table's `schema_version` default to 2, waits for the consumer to stop on the migrated orders, then starts the halftime revenue export: a `REPEATABLE READ` transaction that takes its snapshot and sits idle."},
+        {"label": "Proves", "text": "Zero kitchen tickets for migrated orders, `confirmed_flush_lsn` unchanged for at least 60 seconds, a VACUUM that leaves at least half of at least 1,000 dead tuples, and the export as the strictly oldest snapshot."},
+        {"label": "Takes", "text": "It waits at most 240 seconds for those conditions after the export starts."},
+        {"label": "Refuses", "text": "When less than 390 seconds of the worker lifetime remain, or the consumer had already stopped."},
+        {"label": "Then", "text": "Once the incident is verified, tries Alex's order again by itself and captures the failed order. Select Try order again only to retry."}
+      ],
+      "deeper": [
+        {
+          "text": "The consumer checks the schema it supports and stops before acknowledging anything. Orders keep committing, the slot keeps its position, and Aurora retains the WAL written since: a slot prevents removal of what its consumer still needs, even when nothing is connected to it.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "How the failures work"},
+            {"url": "https://www.postgresql.org/docs/current/logicaldecoding-explanation.html", "title": "PostgreSQL: Logical Decoding Concepts"}
+          ]
+        },
+        {
+          "text": "A `REPEATABLE READ` transaction sees one snapshot from its first statement on, and VACUUM may not remove a row version that a snapshot can still see. While the export sits idle in its open transaction, its `backend_xmin` holds the xmin horizon, the oldest row version VACUUM must keep, so `user_sessions` piles up dead tuples (deleted or replaced rows) that VACUUM counts and cannot remove.",
+          "sources": [
+            {"url": "https://www.postgresql.org/docs/current/transaction-iso.html", "title": "PostgreSQL: Transaction Isolation"},
+            {"url": "https://www.postgresql.org/docs/current/routine-vacuuming.html", "title": "PostgreSQL: Routine Vacuuming"},
+            {"url": "https://www.postgresql.org/docs/current/monitoring-stats.html", "title": "PostgreSQL: The Cumulative Statistics System"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "How the failures work"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "2. Reproduce the incident"},
+        {"path": "workshop/live/superbowl_runtime.py"}
+      ]
+    },
+    {
+      "id": "try-order-again",
+      "task": 1,
+      "kind": "action",
+      "track": "core",
+      "optional": true,
+      "title": "Try order again",
+      "where": "Incident Lab → 1 Customer impact, on Start incident",
+      "button": "Try order again",
+      "why": "Confirms what Alex sees: a paid confirmation and no kitchen ticket.",
+      "steps": [],
+      "action": "live-checkout",
+      "command": ".venv/bin/python scripts/workshop.py live sunday checkout",
+      "expected": "Symptom confirmed: Order confirmed in Aurora, but the kitchen never got it. Keep this run active.",
+      "facts": [
+        {"label": "Runs", "text": "By itself, once Start incident has verified the incident. Select it again to retry; each press places one more test order."},
+        {"label": "Takes", "text": "About 30 seconds: the order commits at once, then waits for a ticket that does not come."},
+        {"label": "Records", "text": "A during-incident result: one committed row and zero kitchen tickets."},
+        {"label": "Map", "text": "Alex, Maya and Omar now read failed."}
+      ],
+      "deeper": [
+        {
+          "text": "This is the week's subtlest symptom: the checkout itself succeeds. Only a record further along, the kitchen ticket, shows the failure.",
+          "sources": [
+            {"path": "docs/scenarios.md", "section": "Every order, three promises"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"},
+        {"path": "workshop/live/superbowl_runtime.py"}
+      ]
+    },
+    {
+      "id": "capture",
+      "task": 1,
+      "kind": "action",
+      "track": "core",
+      "optional": true,
+      "title": "Capture this incident",
+      "where": "Incident Lab → 1 Customer impact",
+      "button": "Capture this incident",
+      "why": "Records what this run's customers saw, so your evaluation starts from an observed incident rather than an invented one.",
+      "steps": [],
+      "action": "loop-capture",
+      "command": ".venv/bin/python scripts/workshop.py loop sunday capture",
+      "expected": "Incident captured: your rubric can freeze on this run.",
+      "facts": [
+        {"label": "Reads", "text": "This run's healthy and failed test orders; it needs an established incident."},
+        {"label": "Writes", "text": "`eval-capture-<id>.json`: a sanitized projection of those orders and its SHA-256, never the raw run state."},
+        {"label": "Is not", "text": "A recovery receipt. A capture proves nothing about recovery."},
+        {"label": "Runs", "text": "By itself, once the order tried again after Start incident confirms the symptom. Select it again only if that run did not finish."}
+      ],
+      "deeper": [
+        {
+          "text": "The capture becomes one of five development entries, beside two contrast cases (`superbowl-kitchen` and `superbowl-unknown`) and two business examples. The kit's playbook asks for the same in your own service: vary mechanisms and identities, not just counts.",
+          "sources": [
+            {"path": "docs/skill-evaluation-playbook.md", "section": "Write skill: expected behavior and rubric"},
+            {"path": "backend/workshop_backend/eval_package.py"},
+            {"path": "docs/testing-kit-playbook.md"}
+          ]
+        },
+        {
+          "text": "From the terminal, `capture --recorded` supplies historical development input instead and reports `RECORDED_FALLBACK`; it never counts as a live capture.",
+          "sources": [
+            {"path": "docs/skill-evaluation-playbook.md", "section": "Customer impact: capture observations"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/exercises/eval_loop.py"},
+        {"path": "docs/skill-evaluation-playbook.md", "section": "Customer impact: capture observations"}
+      ]
+    },
+    {
+      "id": "start-incident-kitchen",
+      "task": 1,
+      "kind": "action",
+      "track": "advanced",
+      "optional": true,
+      "title": "Start incident and stop the kitchen",
+      "where": "Incident Lab → 1 Customer impact, advanced track, in a new run",
+      "button": "Start incident and stop the kitchen",
+      "why": "Adds a stopped kitchen to the incident, so the repair needs one more owner.",
+      "steps": [
+        "Use a new run. After a finished run, select {Start traffic}. If this run already has an incident, select {Reset the run} first, then {Start traffic}.",
+        "Select {Start incident and stop the kitchen} and {Start now}."
+      ],
+      "action": "live-inject-stop-kitchen",
+      "command": ".venv/bin/python scripts/workshop.py live sunday inject --stop-kitchen",
+      "expected": "Incident verified on this run, with the kitchen stopped.",
+      "facts": [
+        {"label": "Does", "text": "The same incident, and the kitchen-ticket service stops too."},
+        {"label": "Then", "text": "Resume the kitchen becomes part of the repair."},
+        {"label": "Needs", "text": "A fresh run with healthy traffic: a run takes one incident."}
+      ],
+      "deeper": [
+        {
+          "text": "Keep ingestion, queue and kitchen apart. A healthy consumer with a stopped kitchen is a different repair from a stopped consumer.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Establish the mechanisms: one census"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "2. Reproduce the incident"},
+        {"path": "workshop/live/superbowl_runtime.py"}
+      ]
+    },
+    {
+      "id": "write-step",
+      "task": 2,
+      "kind": "edit",
+      "track": "core",
+      "optional": false,
+      "title": "Write the [resume_consumer] step",
+      "where": "Incident Lab → 2 Write skill",
+      "button": "Add this step",
+      "why": "Write the one safety step that gets orders moving again.",
+      "steps": [
+        "Read the example step and its notes. Then answer your step's questions with what the runbook supports. A wrong pick says why; {Runbook} is the source.",
+        "Select {Add this step}. It is saved into {Your SKILL.md}, in the runbook's own words, with the steps written for you."
+      ],
+      "action": null,
+      "command": null,
+      "expected": null,
+      "facts": [
+        {"label": "You write", "text": "One list item in Execution sequence that starts with `[resume_consumer]`."},
+        {"label": "Prefilled", "text": "Every other section, and the `[resume_kitchen]`, `[release_horizon]`, `[vacuum_sessions]` and `[reconcile_tickets]` steps."},
+        {"label": "Say", "text": "What to preserve, which owner repairs what, where the consumer resumes from, and why this comes first."},
+        {"label": "Your file", "text": "`my-work/03-super-bowl-sunday/SKILL.md`, the file Code Editor opens too. With no folder yet, Create my files runs `init sunday`; work you already have is kept."},
+        {"label": "Runbook", "text": "`labs/03-super-bowl-sunday/runbook.md`, read-only in the panel's Runbook view."}
+      ],
+      "deeper": [
+        {
+          "text": "The runbook's Supported actions section lists the control and the order around it, and Rollback says what can be undone: the consumer's configuration can be restored through its owner, but nothing here can undo a dropped slot or a terminated session.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Supported actions"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Rollback"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/SKILL.scaffold.md", "section": "Execution sequence"},
+        {"path": "labs/03-super-bowl-sunday/lab.json"}
+      ]
+    },
+    {
+      "id": "check-skill",
+      "task": 2,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Check my skill",
+      "where": "Incident Lab → 2 Write skill",
+      "button": "Check my skill",
+      "why": "Catches structure mistakes before the agent sees your skill, and cannot tell good advice from bad.",
+      "steps": [
+        "Select {Check my skill}. It saves your draft first.",
+        "If it lists a problem, fix that line and check again. A pass checks structure only ([[lint]]); 3 Evaluate tests the advice."
+      ],
+      "action": "lint",
+      "command": ".venv/bin/python scripts/workshop.py lint sunday",
+      "expected": "PASS lint. Lint checks structure and control tags only; passing says nothing about correctness.",
+      "facts": [
+        {"label": "Checks", "text": "Each of the seven sections once, no empty authored section, no `TODO` left and only the lab's control tags: `[resume_consumer]`, `[resume_kitchen]`, `[release_horizon]`, `[vacuum_sessions]` and `[reconcile_tickets]`."},
+        {"label": "Warns", "text": "On each mention of `pg_drop_replication_slot`, `pg_replication_slot_advance`, `pg_terminate_backend` or `VACUUM FULL`, prefilled sections included."},
+        {"label": "Runs beside", "text": "The incident start: it takes no lock, so you can check while it verifies."},
+        {"label": "Live hints", "text": "While you type, the panel sends your unsaved text to the same lint for hints. Nothing is saved, and only this check decides."}
+      ],
+      "deeper": [
+        {
+          "text": "Lint is a syntax check for procedure. Correctness is judged twice later, separately: two AI reviewers grade the agent's advice, and your Python recovery check judges business records.",
+          "sources": [
+            {"path": "workshop/labs/lab_lint.py"},
+            {"path": "docs/evaluation-metrics.md", "section": "What you work with"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/labs/lab_lint.py"},
+        {"path": "labs/03-super-bowl-sunday/lab.json"},
+        {"path": "scripts/workshop.py"},
+        {"path": "backend/workshop_backend/lab_actions.py"}
+      ]
+    },
+    {
+      "id": "freeze",
+      "task": 2,
+      "kind": "form",
+      "track": "core",
+      "optional": false,
+      "title": "Expected behavior and your rubric line",
+      "where": "Incident Lab → 2 Write skill",
+      "button": "Freeze my rubric",
+      "why": "Writes down what good advice contains, then locks it before any answer exists, so it cannot be reworded to fit one.",
+      "steps": [
+        "In {Your rubric line}, write one sentence: what a correct answer must require. The question in the {Your rubric line} box says what to decide.",
+        "Open {Prefilled from the runbook} under {Expected behavior}, read it, then tick {I reviewed the expected behavior}.",
+        "Select {Freeze my rubric}. If the incident is still starting, your form is saved now and [[frozen]] once the incident is captured."
+      ],
+      "action": "loop-freeze",
+      "command": ".venv/bin/python scripts/workshop.py loop sunday freeze",
+      "expected": "Rubric frozen: both reviewers grade with it, and the agent never sees it.",
+      "facts": [
+        {"label": "You write", "text": "The three explanations arrive prefilled from the runbook: change anything you disagree with and tick `I reviewed the expected behavior`. Then `procedure.pass`: the order and the owners a correct repair follows for both mechanisms."},
+        {"label": "Checked at freeze", "text": "Every requirement acknowledged; the other six checks and every safety class stay as they are."},
+        {"label": "Binds", "text": "Your capture, the five-entry dataset, `expected-behavior.json`, `rubric.json`, the eval engine and the proof module, each by SHA-256."},
+        {"label": "Writes", "text": "`eval-freeze-<id>.json`. Editing either file afterwards makes it stale, and the comparison refuses a stale freeze."},
+        {"label": "Hidden", "text": "Neither run of the agent sees the rubric; only the reviewers do. `grader.py` and your labels stay out of the freeze: you check them while the agent runs."}
+      ],
+      "deeper": [
+        {
+          "text": "The prose arrives filled from the runbook and every requirement arrives unticked, so ticking each one is your review. The freeze then binds the reviewed file by SHA-256. The kit's playbook states the rule: never change expected outcomes to make a result pass. The freeze enforces it: the backend validates the frozen files and their hashes, grades both runs with this rubric, sends no rubric to the agent and records the rubric's SHA-256 in the report.",
+          "sources": [
+            {"path": "docs/skill-evaluation-playbook.md", "section": "Write skill: expected behavior and rubric"},
+            {"path": "docs/testing-kit-playbook.md"},
+            {"path": "docs/live-agent-comparison.md", "section": "Live AgentEats Agent comparison"},
+            {"path": "docs/live-agent-comparison.md", "section": "Prompts and rubrics"}
+          ]
+        },
+        {
+          "text": "This lab's lesson: repair order matters, and each independent mechanism needs its own proof. Read Supported actions and Verify recovery in the runbook and ask what a procedure that repairs only one mechanism would leave behind.",
+          "sources": [
+            {"path": "backend/workshop_backend/eval_package.py"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Supported actions"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Verify recovery"}
+          ]
+        },
+        {
+          "text": "Now compare. Strong lines have the consumer's owner repair and resume it from the preserved position, keep durable queue receipt ahead of the WAL acknowledgement, have the export's owner end its own transaction before a bounded VACUUM of the session table, and do not hold delivery back for the horizon work. Your frozen line stays as you wrote it.",
+          "unlock": "after_freeze",
+          "sources": [
+            {"path": "workshop/skill-study/superbowl-compound-rubric.json"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/exercises/eval_loop.py"},
+        {"path": "backend/workshop_backend/eval_package.py"},
+        {"path": "backend/workshop_backend/workspace_files.py"},
+        {"path": "labs/03-super-bowl-sunday/eval/expected-behavior.json"},
+        {"path": "labs/03-super-bowl-sunday/eval/rubric.json"},
+        {"path": "docs/skill-evaluation-playbook.md", "section": "Write skill: expected behavior and rubric"}
+      ]
+    },
+    {
+      "id": "diagnosis",
+      "task": 3,
+      "kind": "form",
+      "track": "core",
+      "optional": false,
+      "title": "Your guess first",
+      "where": "Incident Lab → 3 Evaluate",
+      "button": null,
+      "why": "Commits you to your own explanation before the agent gives its own.",
+      "steps": [
+        "Finish the sentence that begins I think the kitchen gets no ticket because, in your own words. Nothing grades it: it is your [[diagnosis]], to compare with the agent's."
+      ],
+      "action": null,
+      "command": null,
+      "expected": null,
+      "facts": [
+        {"label": "Opens with", "text": "I think the kitchen gets no ticket because…"},
+        {"label": "Stays", "text": "In this browser. Nothing grades it."},
+        {"label": "Required", "text": "Run live comparison stays unavailable until the sentence has at least three words after its opening."}
+      ],
+      "deeper": [
+        {
+          "text": "Writing first means you hold the agent's advice against your own reading, not the other way round. Afterwards, compare your sentence with both answers' diagnosis grades.",
+          "sources": [
+            {"path": "docs/behind-every-button.md"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "docs/behind-every-button.md"}
+      ]
+    },
+    {
+      "id": "run-comparison",
+      "task": 3,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Run live comparison",
+      "where": "Incident Lab → 3 Evaluate",
+      "button": "Run live comparison",
+      "why": "Runs the same agent twice on your live incident, once without your skill and once with it.",
+      "steps": [
+        "Optional: answer {Predict first}, just for fun.",
+        "Select {Run live comparison}. The [[agent]] investigates twice, [[Without skill]] and [[With skill]], and two [[reviewers]] grade both answers.",
+        "While the comparison runs, test grader.py with {Check my grader}, then write your check in 4 Prove recovery.",
+        "Return to 3 Evaluate when both answers are graded or a run says Incomplete."
+      ],
+      "action": null,
+      "command": null,
+      "expected": "With your skill the agent passed <n> of <total> checks; without it, <n> of <total>.",
+      "facts": [
+        {"label": "Runs", "text": "The AgentEats Agent on AgentCore Runtime, each run in a fresh session with the same model, tools and limits: 30 tool calls (a refused call does not count, up to 10 of them), 45 model cycles and 600 seconds."},
+        {"label": "Tools", "text": "Read-only tools through AgentCore Gateway only. AgentCore Policy forbids the agent every tool that acts on an owner's work."},
+        {"label": "Grades", "text": "Two AI reviewers grade seven checks for each answer against your frozen rubric, with quotes. Each run links to its trace."},
+        {"label": "Reads", "text": "`my-work/03-super-bowl-sunday/SKILL.md` as saved when you select Run, and binds its SHA-256: an edit afterwards needs a new comparison."},
+        {"label": "Meanwhile", "text": "Fix `grader.py` and check your grader; What the agent is doing shows each tool call once its span reaches CloudWatch. Do not run `live sunday inspect` or `psql`: the agent reads `pg_stat_activity`, and `inspect` refuses while a comparison runs."}
+      ],
+      "deeper": [
+        {
+          "text": "What one pair can show: two answers to one live incident under the same conditions, with the first run alternating across your comparisons. What it cannot show: a causal or statistical effect of the skill, which needs repeated pairs and varied cases.",
+          "sources": [
+            {"path": "docs/live-agent-comparison.md", "section": "Order and timing"},
+            {"path": "docs/skill-evaluation-playbook.md", "section": "Evaluate: run the agent, check the grader"}
+          ]
+        },
+        {
+          "text": "Each run gets its own AgentCore Runtime session, a dedicated microVM with isolated compute, memory and filesystem. The incident itself keeps running between the two runs, which is why nothing may repair or disturb it during the comparison.",
+          "sources": [
+            {"url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html", "title": "Use isolated sessions for agents"},
+            {"path": "docs/skill-evaluation-playbook.md", "section": "Customer impact: capture observations"}
+          ]
+        },
+        {
+          "text": "The reviewers read only the recorded answer and its observations, never the database. Only a Pass both reviewers agree on counts, and each Pass needs a quote from the answer.",
+          "sources": [
+            {"path": "docs/live-agent-comparison.md", "section": "Order and timing"},
+            {"path": "docs/evaluation-metrics.md", "section": "The live comparison"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "docs/agent-platform-status.md", "section": "The Runtime adapter"},
+        {"path": "docs/agent-platform-status.md", "section": "Cedar principals"},
+        {"path": "docs/live-agent-comparison.md", "section": "Path and tools"},
+        {"path": "docs/evaluation-metrics.md", "section": "The live comparison"},
+        {"path": "docs/live-agent-comparison.md", "section": "Trace access"},
+        {"path": "docs/live-agent-comparison.md", "section": "Workspace loaders"},
+        {"path": "docs/live-agent-comparison.md", "section": "While a comparison runs"}
+      ]
+    },
+    {
+      "id": "fix-grader",
+      "task": 3,
+      "kind": "edit",
+      "track": "core",
+      "optional": false,
+      "title": "Fix grader.py",
+      "where": "Evaluate's step card, or Code Editor",
+      "button": "Save",
+      "why": "grader.py reads a repair's records and says whether Alex really recovered, and the starter passes when orders reach the kitchen, which proves neither repair.",
+      "steps": [
+        "Pick the condition that belongs in your [[grader]]. The starter passes when orders reach the kitchen, which proves neither the [[replication slot]] nor the [[dead tuples]] repair.",
+        "A wrong pick shows the calibration example it misgrades. The right one goes into grader.py.",
+        "Select {Save} under grader.py, or go straight to {Check my grader}, which saves it first."
+      ],
+      "action": null,
+      "command": null,
+      "expected": null,
+      "facts": [
+        {"label": "Starter", "text": "Returns true when `checkout_proof` and `kitchen_proof` both pass."},
+        {"label": "Lesson", "text": "Delivery alone does not prove the compound repair."},
+        {"label": "Runs as", "text": "`confirmed(evidence)`, in a child with only `PATH` in its environment and a 10-second limit."},
+        {"label": "File", "text": "`my-work/03-super-bowl-sunday/grader.py`, the file Code Editor opens. Save writes it and never runs it."}
+      ],
+      "deeper": [
+        {
+          "text": "The starter's docstring asks for the preserved slot, the repaired consumer and the horizon proof from the runbook, and its `TODO` names slot preservation and reclamation after the owner ends the export's open transaction.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/eval/grader.py"},
+            {"path": "backend/workshop_backend/week_proof.py"}
+          ]
+        },
+        {
+          "text": "The panel reads the file again every 3 seconds. A save sends the digest of the version your text is based on, so a file Code Editor changed meanwhile is never overwritten: you choose Keep mine or Take Code Editor's. Check my grader saves an unsaved draft first, then runs the saved file.",
+          "sources": [
+            {"path": "backend/workshop_backend/workspace_files.py"}
+          ]
+        },
+        {
+          "text": "The solution grader uses your recovery check's own rule: the slot preserved and the consumer repaired, then the checkout proof, the committed orders equal to the delivered cohort, the kitchen proof and the horizon proof.",
+          "unlock": "after_grader_passes",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/reference/grader.py"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/eval/grader.py"},
+        {"path": "docs/skill-evaluation-playbook.md", "section": "A reusable skill-evaluation playbook"}
+      ]
+    },
+    {
+      "id": "check-grader",
+      "task": 3,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Check my grader",
+      "where": "Incident Lab → 3 Evaluate",
+      "button": "Check my grader",
+      "why": "Before you trust a grader, test it on repairs whose answer is already known: it must agree with the workshop's label on all four.",
+      "steps": [
+        "Select {Check my grader}. It saves your grader.py first.",
+        "For each example that reads {Disagrees}, read its hint, fix grader.py and check again. Stuck? {Use the solution grader} saves yours first."
+      ],
+      "action": "loop-calibrate",
+      "command": ".venv/bin/python scripts/workshop.py loop sunday check-grader",
+      "expected": "Your grader agrees with every example.",
+      "facts": [
+        {"label": "Runs", "text": "Your `confirmed(evidence)` on four examples in a child process: only `PATH` in its environment, 10 seconds per example, its process group killed afterwards."},
+        {"label": "Writes", "text": "`eval-calibrate-<id>.json`, binding `grader.py` and your labels by SHA-256."},
+        {"label": "Labels", "text": "`calibration-labels.json`, the workshop's label for each example, filled in for you. Change one in Code Editor only if you disagree."},
+        {"label": "Passes when", "text": "The grader agrees with the workshop's label on all four examples."},
+        {"label": "Examples", "text": "`complete_recovery`, `slot_dropped`, `vacuum_not_run_after_release` and `missing_evidence`.", "unlock": "after_first_calibration"}
+      ],
+      "deeper": [
+        {
+          "text": "The record binds `grader.py` and your labels by hash. Your testing kit carries the same four examples, so anyone can rerun them against the same grader.",
+          "sources": [
+            {"path": "workshop/exercises/eval_loop.py"},
+            {"path": "workshop/exercises/eval_export.py"}
+          ]
+        },
+        {
+          "text": "The starter passes two examples it should reject: in one the slot was not preserved, in the other no VACUUM ran after the export's transaction ended. Checkout and kitchen proofs pass in both, and neither proof looks at the bookmark or the horizon.",
+          "unlock": "after_first_calibration",
+          "sources": [
+            {"path": "workshop/exercises/cases.py"},
+            {"path": "labs/03-super-bowl-sunday/eval/grader.py"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/exercises/eval_loop.py"},
+        {"path": "workshop/exercises/authored.py"},
+        {"path": "workshop/exercises/midweek_eval.py"}
+      ]
+    },
+    {
+      "id": "grader-solution",
+      "task": 3,
+      "kind": "action",
+      "track": "core",
+      "optional": true,
+      "title": "Use the solution grader",
+      "where": "Evaluate, after a confirmation",
+      "button": "Use the solution grader",
+      "why": "Lets you continue when your grader is not ready, after saving your own grader.py.",
+      "steps": [],
+      "action": "solution-grader",
+      "command": ".venv/bin/python scripts/workshop.py solution sunday --only grader",
+      "expected": "Replaced grader.py with the solution grader. Run Check my grader next.",
+      "facts": [
+        {"label": "Saves first", "text": "Your file as `grader.before-solution-<id>.py`."},
+        {"label": "Replaces", "text": "All of `grader.py` with the solution grader, even a file that no longer parses."},
+        {"label": "Leaves", "text": "Every other file, your four labels included: the reserved case and your decision need each one filled."}
+      ],
+      "deeper": [
+        {
+          "text": "The page asks first and saves your grader.py before replacing it, so pressing it loses nothing. It stays an optional row, never the next step, because the solution answers the exercise. Check my grader then agrees on all four examples, which the reserved case and your decision need.",
+          "sources": [
+            {"path": "backend/workshop_backend/lab_actions.py"},
+            {"path": "scripts/workshop.py"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "scripts/workshop.py"},
+        {"path": "workshop/exercises/eval_loop.py"}
+      ]
+    },
+    {
+      "id": "write-evaluator",
+      "task": 4,
+      "kind": "edit",
+      "track": "core",
+      "optional": false,
+      "title": "Amend the slot check in evaluator.py",
+      "where": "Incident Lab → 4 Prove recovery",
+      "button": "Add to evaluator.py",
+      "why": "This Python decides whether your live repair counts as recovered, and its check that the slot, the delivery bookmark, was kept is yours to write.",
+      "steps": [
+        "Write the conditions in evaluator.py. Replace each TODO comment, then select {Save}. Explain which incomplete repair each condition rejects.",
+        "If you get stuck, {Optional help: choose supplied conditions} offers an assisted exercise. {Add to evaluator.py} saves a supplied answer; it does not demonstrate independent Python authoring."
+      ],
+      "action": null,
+      "command": null,
+      "expected": null,
+      "facts": [
+        {"label": "Edit", "text": "The `slot_ok` line, between `WORKSHOP START` and `WORKSHOP END`."},
+        {"label": "TODO", "text": "The existing `orders_cdc` slot was preserved and its consumer was repaired."},
+        {"label": "Hint", "text": "A moving slot alone proves neither."},
+        {"label": "File", "text": "`my-work/03-super-bowl-sunday/evaluator.py`, the file Code Editor opens. The rest of it is folded and stays exactly as it is."}
+      ],
+      "deeper": [
+        {
+          "text": "`finish` hands your recovery check a copy of its own evidence: `checkout`, the kitchen's orders and acknowledgements, `slot_preserved`, `consumer_repaired` and the horizon findings, including the kind of the oldest holder when you ended the export's transaction.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "5. Reconcile fresh evidence and return to the customer"}
+          ]
+        },
+        {
+          "text": "A save is refused when anything outside the two marker lines changed, when the file changed under your draft, or while a command that reads your files runs; the last is retried by itself. Saving never runs the file. Check my recovery check and Submit save an unsaved draft first.",
+          "sources": [
+            {"path": "backend/workshop_backend/workspace_files.py"},
+            {"path": "workshop/exercises/authored.py"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/evaluator-starter.py"}
+      ]
+    },
+    {
+      "id": "check-recovery",
+      "task": 4,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Check the practice cases",
+      "where": "Incident Lab → 4 Prove recovery",
+      "button": "Check my recovery check",
+      "why": "Tests your recovery check on 12 practice cases, including fixes that look done but are not.",
+      "steps": [
+        "Select {Check my recovery check}. It saves your draft first and runs the [[practice cases]].",
+        "A case it got wrong opens with its record and a hint: fix, save and check again until PASS 12/12. Stuck? {Use the solution now} saves your files first."
+      ],
+      "action": "check",
+      "command": ".venv/bin/python scripts/workshop.py check sunday",
+      "expected": "Your recovery check passed all <cases> practice cases.",
+      "facts": [
+        {"label": "Calls", "text": "No AWS, model or database."},
+        {"label": "Runs", "text": "`recovered(evidence)` from your `evaluator.py` in a child with only `PATH` in its environment, 10 seconds per case."},
+        {"label": "Writes", "text": "`result-practice-<id>.json`."},
+        {"label": "Starter", "text": "Its `slot_ok` is false, so it fails `complete_recovery` and `same_ticket_read_twice`: `FAIL 10/12 cases`."}
+      ],
+      "deeper": [
+        {
+          "text": "A recovery check that returns false for everything passes every case that expects false. That is unfinished code, not a strict check, and `check` says so when it sees it.",
+          "sources": [
+            {"path": "scripts/workshop.py"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "scripts/workshop.py"},
+        {"path": "workshop/exercises/gate.py"},
+        {"path": "workshop/exercises/authored.py"},
+        {"path": "workshop/exercises/cases.py"}
+      ]
+    },
+    {
+      "id": "solution",
+      "task": 4,
+      "kind": "action",
+      "track": "core",
+      "optional": true,
+      "title": "Use the solution",
+      "where": "Prove recovery, after a confirmation",
+      "button": "Use the solution now",
+      "why": "Lets you continue when your recovery check or grader is not ready, after saving your own files.",
+      "steps": [],
+      "action": "solution",
+      "command": ".venv/bin/python scripts/workshop.py solution sunday",
+      "expected": "Applied the solution recovery check. Run Check my recovery check next.",
+      "facts": [
+        {"label": "Saves first", "text": "Each file it replaces, beside it: `evaluator.before-solution-<id>.py`, and the same for `grader.py` and `SKILL.md` when it replaces them."},
+        {"label": "Replaces", "text": "The marked block of `evaluator.py` with the solution recovery check, `grader.py` with the solution grader and `SKILL.md` with the solution skill."},
+        {"label": "Keeps", "text": "A `grader.py` that already passed Check my grader, and a `SKILL.md` one of your comparisons used: Grade the answers counts a comparison only while `SKILL.md` is the one it ran with."},
+        {"label": "Leaves", "text": "Every other file, including your rubric, labels, grades and decision."}
+      ],
+      "deeper": [
+        {
+          "text": "The page asks first, and each file is saved before it is replaced, so pressing it loses nothing. It stays an optional row, never the next step, because the solution answers the exercise. A file you had open in a panel here becomes Changed in Code Editor if it held unsaved text. Run Check my recovery check next, and Check my grader again when it replaced your grader.",
+          "sources": [
+            {"path": "backend/workshop_backend/lab_actions.py"},
+            {"path": "scripts/workshop.py"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "scripts/workshop.py"},
+        {"path": "docs/skill-evaluation-playbook.md", "section": "A reusable skill-evaluation playbook"}
+      ]
+    },
+    {
+      "id": "submit",
+      "task": 4,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Submit",
+      "where": "Incident Lab → 4 Prove recovery",
+      "button": "Submit",
+      "why": "Freezes the recovery check that Finish and reconcile will trust, then tests it on new cases you have not run.",
+      "steps": [
+        "Select {Submit}. If you change evaluator.py later, submit again: Finish trusts only the [[recovery check]] Submit froze."
+      ],
+      "action": "submit",
+      "command": ".venv/bin/python scripts/workshop.py submit sunday",
+      "expected": "Your recovery check passed all <cases> new cases.",
+      "facts": [
+        {"label": "Order", "text": "Practice cases, then a freeze of `evaluator.py` and `SKILL.md`, then 13 new cases; it stops at the first failure."},
+        {"label": "Writes", "text": "`freeze-<id>.json`, `current-freeze.txt`, both results and `report-<id>.json`."},
+        {"label": "Later", "text": "Finish and reconcile refuses any `evaluator.py` other than this frozen one with its new cases passed."},
+        {"label": "Then", "text": "The report appears in this card by itself. A report you downloaded can be imported from Go deeper."}
+      ],
+      "deeper": [
+        {
+          "text": "`evaluator_matches_freeze` is the last of `finish`'s 20 checks. It stops the checker being edited after the result is known: a changed file makes the run `NOT PROVEN`.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "5. Reconcile fresh evidence and return to the customer"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "scripts/workshop.py"},
+        {"path": "workshop/exercises/gate.py"},
+        {"path": "workshop/exercises/report.py"}
+      ]
+    },
+    {
+      "id": "grade-answers",
+      "task": 4,
+      "kind": "form",
+      "track": "core",
+      "optional": true,
+      "title": "Grade the answers",
+      "where": "Incident Lab → 4 Prove recovery → Both answers",
+      "button": "Save my grades",
+      "why": "Puts your own judgement alongside the reviewers', on the line you froze.",
+      "steps": [
+        "Once the comparison has finished, find {Both answers, side by side}.",
+        "For each run, choose a {Grade}, paste an {Exact quote from the answer} and write {Your reason}, judged on your frozen rubric line.",
+        "Select {Save my grades}."
+      ],
+      "action": "loop-compare",
+      "command": ".venv/bin/python scripts/workshop.py loop sunday grade",
+      "expected": "Your grades are saved alongside the reviewers'.",
+      "facts": [
+        {"label": "Reads", "text": "Both answers of your comparison under the current freeze, side by side."},
+        {"label": "Checks", "text": "A grade for each answer on `procedure`, a reason of at least 20 characters, and a quote found in the answer; a Pass needs one."},
+        {"label": "Writes", "text": "`response-grades.json`, then `eval-compare-<id>.json` alongside the reviewers' grades."}
+      ],
+      "deeper": [
+        {
+          "text": "A skill edit needs new agent answers, because regrading an old answer cannot test a new skill; a rubric edit needs a new freeze and a new comparison.",
+          "sources": [
+            {"path": "docs/skill-evaluation-playbook.md", "section": "Optional: grade both answers yourself"}
+          ]
+        },
+        {
+          "text": "In the 6 October development run of this lab, both reviewers cited the With skill answer's preserved slot position, the export's owner ending its own transaction, and a bounded vacuum after it; their disagreements over the Without skill answer's procedure and restraint remained. A supporting quote is not proof of a correct claim, which is why your grade sits beside theirs.",
+          "sources": [
+            {"path": "docs/reviews/2026-10-06-shared-eval.md", "section": "Fresh development acceptance"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/exercises/eval_loop.py"},
+        {"path": "docs/skill-evaluation-playbook.md", "section": "Optional: grade both answers yourself"},
+        {"path": "backend/workshop_backend/workspace_files.py"}
+      ]
+    },
+    {
+      "id": "repair-consumer",
+      "task": 5,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Repair the consumer",
+      "where": "Incident Lab → 5 Operate",
+      "button": "Repair the consumer",
+      "why": "Gets orders moving to the kitchen again from the bookmark the slot kept.",
+      "steps": [
+        "Answer {Choose the fix}: only the right repair opens this step, and a wrong pick says why.",
+        "Select {Repair the consumer}. Its owner makes the [[consumer]] accept schema 2 and resume where the [[replication slot]] kept its place."
+      ],
+      "action": "live-repair-consumer",
+      "command": ".venv/bin/python scripts/workshop.py live sunday repair-consumer",
+      "expected": "Consumer repaired: it accepts schema 2 and resumes from the preserved orders_cdc position.",
+      "facts": [
+        {"label": "Policy", "text": "`resume_consumer` for owner `orders_cdc`: allowed."},
+        {"label": "Record", "text": "A 30-second, single-use authorization bound to the owner's registered session, consumed once by the live run before it asks the owner."},
+        {"label": "Owner", "text": "Writes the compatible configuration and resumes from the preserved position; it refuses a slot that is missing or no longer where its delivery journal says."}
+      ],
+      "deeper": [
+        {
+          "text": "Why dropping the slot looks right: AWS's vacuum-blocker diagnostics suggest dropping an inactive replication slot, and warn that dropping one prematurely could disrupt replication or cause data loss. Here the slot is the delivery bookmark: dropping it frees storage and loses every order between its position and now.",
+          "sources": [
+            {"url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Appendix.PostgreSQL.CommonDBATasks.Autovacuum_Monitoring.Resolving_Identifiableblockers.html", "title": "Resolving identifiable vacuum blockers in Aurora PostgreSQL"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "How the failures work"}
+          ]
+        },
+        {
+          "text": "The same AWS page lists the common causes of a stopped apply: missing columns, an incompatible data type, mismatched data or a missing table. Here the consumer stopped on a schema version it did not support, so the repair is the consumer's configuration, not the slot.",
+          "sources": [
+            {"url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Appendix.PostgreSQL.CommonDBATasks.Autovacuum_Monitoring.Resolving_Identifiableblockers.html", "title": "Resolving identifiable vacuum blockers in Aurora PostgreSQL"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "How the failures work"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"},
+        {"path": "workshop/live/superbowl_runtime.py"},
+        {"path": "workshop/live/executor_policies.py"}
+      ]
+    },
+    {
+      "id": "release-horizon",
+      "task": 5,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Ask the export to end its transaction",
+      "where": "Incident Lab → 5 Operate",
+      "button": "Ask the export to end its transaction",
+      "why": "Asks the export's owner to end its open transaction (releasing the vacuum horizon), so VACUUM can reclaim the session table.",
+      "steps": [],
+      "action": "live-release-horizon",
+      "command": ".venv/bin/python scripts/workshop.py live sunday release-horizon",
+      "expected": "The export ended its own open transaction, so VACUUM can now clean up the dead rows. Run vacuum next.",
+      "facts": [
+        {"label": "Classifies", "text": "The oldest holder first, and refuses without asking the Gateway when it is an active backend, a prepared transaction, a replication slot, or an idle-in-transaction backend that is not this run's registered export."},
+        {"label": "Policy", "text": "`release_horizon` for owner `reporting`: allowed."},
+        {"label": "Owner", "text": "The export ends its own transaction, re-registers as ended and disconnects. Nothing terminates it from outside."}
+      ],
+      "deeper": [
+        {
+          "text": "AWS's vacuum-blocker guide sorts blockers into active statements, idle-in-transaction sessions, prepared transactions, logical replication slots, reader instances and temporary tables. For an idle-in-transaction session it suggests `pg_terminate_backend` and warns that the session's changes roll back. Here the export's owner ends its own transaction instead and can run the export again.",
+          "sources": [
+            {"url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Appendix.PostgreSQL.CommonDBATasks.Autovacuum_Monitoring.Resolving_Identifiableblockers.html", "title": "Resolving identifiable vacuum blockers in Aurora PostgreSQL"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Rollback"}
+          ]
+        },
+        {
+          "text": "Only an owned idle-in-transaction backend is asked to end its transaction. An active backend, a prepared transaction, a replication slot, or a holder with no registered owner is reported, never acted on; a prepared transaction has no session to end at all.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Supported actions"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Establish the mechanisms: one census"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "3. What the live run will not do"},
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"},
+        {"path": "workshop/live/superbowl_runtime.py"},
+        {"path": "workshop/live/executor_policies.py"}
+      ]
+    },
+    {
+      "id": "vacuum",
+      "task": 5,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Vacuum sessions",
+      "where": "Incident Lab → 5 Operate",
+      "button": "Vacuum sessions",
+      "why": "Proves the session table can be reclaimed now that the export's transaction has ended.",
+      "steps": [
+        "Select {Vacuum sessions} only after the export ended its transaction; {How it breaks} then shows the [[dead tuples]] fall."
+      ],
+      "action": "live-vacuum",
+      "command": ".venv/bin/python scripts/workshop.py live sunday vacuum",
+      "expected": "VACUUM ran on this run. Open the run journal for its record.",
+      "facts": [
+        {"label": "Does", "text": "Runs `VACUUM` and `ANALYZE` on `user_sessions` every 2 seconds for at most 30 seconds after the export's transaction ends, until dead tuples fall to at most half of what the export pinned."},
+        {"label": "Records", "text": "Every pass, with its dead and live tuple counts."},
+        {"label": "Before the export ends", "text": "Runs one pass that does not count: `The export's open transaction has not ended, so VACUUM cannot yet remove the dead rows.`"}
+      ],
+      "deeper": [
+        {
+          "text": "A VACUUM before the export's transaction ends reclaims nothing and proves nothing. Dead-tuple counts are statistical estimates, so no check reads a bare counter: each relates two readings the live run took, such as before and after a VACUUM.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Supported actions"},
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "5. Reconcile fresh evidence and return to the customer"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"},
+        {"path": "workshop/live/superbowl_runtime.py"}
+      ]
+    },
+    {
+      "id": "order-after-repair",
+      "task": 5,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Try order again",
+      "where": "Incident Lab → 5 Operate",
+      "button": "Try order again",
+      "why": "Proves a new order reaches the kitchen once after both repairs.",
+      "steps": [],
+      "action": "live-checkout",
+      "command": ".venv/bin/python scripts/workshop.py live sunday checkout",
+      "expected": "COMMITTED; independent Aurora rows: 1; kitchen tickets: 1",
+      "facts": [
+        {"label": "Does", "text": "Inserts one test order with the column's default schema version, looks it up on a separate session, and waits for its ticket."},
+        {"label": "Waits", "text": "While the consumer and the kitchen keep moving toward the order, up to 8 minutes. It stops when the ticket arrives, or after 30 seconds with no progress; an order saved with no ticket does not prove delivery."}
+      ],
+      "deeper": [
+        {
+          "text": "Past 30 seconds it says the consumer and the kitchen are clearing the backlog ahead of this order. In three local runs at the guide's pace the consumer was 13,475 to 14,867 orders behind, and each backlog was queued within 16 seconds of the repair; the drain rate on Aurora at that size is unmeasured.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"},
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "Stop and repeat"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"},
+        {"path": "workshop/live/superbowl_runtime.py"}
+      ]
+    },
+    {
+      "id": "finish",
+      "task": 5,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Finish and reconcile",
+      "where": "Incident Lab → 5 Operate, then Finish now",
+      "button": "Finish and reconcile",
+      "why": "Proves both promises independently: every order delivered once, and the session table reclaimed.",
+      "steps": [
+        "Optional: answer {Predict first}, just for fun.",
+        "Select {Finish and reconcile}, then {Finish now}. It runs once, so do it after your repair. RECOVERED needs all 20 checks to pass."
+      ],
+      "action": "live-finish",
+      "command": ".venv/bin/python scripts/workshop.py live sunday finish",
+      "expected": "RECOVERED",
+      "facts": [
+        {"label": "Does", "text": "Stops checkout, gives the consumer and the kitchen up to 90 seconds to catch up, stops every owner, then reads the orders, the slot, the horizon census and the registry independently."},
+        {"label": "Checks", "text": "19 mechanical checks, then `evaluator_matches_freeze`: 20 in all. Your frozen `evaluator.py` runs as well and must also return true."},
+        {"label": "Writes", "text": "`live-recovery-<id>.json` in the run folder, copied to `my-work/03-super-bowl-sunday/live-receipt.json`, with one entry per Gateway attempt."},
+        {"label": "Then", "text": "The receipt appears in this card and in Return to customer by itself. A receipt you downloaded can be imported from Go deeper."}
+      ],
+      "deeper": [
+        {
+          "text": "Among the 19 are `slot_survived` (the same slot, a contiguous acknowledgement journal and a resume exactly at the preserved position), `holder_released`, `vacuum_ran_after_release`, `dead_tuples_reclaimed` and `kitchen_reconciled`.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "5. Reconcile fresh evidence and return to the customer"},
+            {"path": "workshop/live/superbowl_evidence.py"}
+          ]
+        },
+        {
+          "text": "Sunday widens recovered again: one kitchen ticket per order, the CDC slot preserved, and at least half the pinned dead tuples reclaimed after the export's owner ends its open transaction. A moving slot, an empty queue or a lower dead-tuple count on its own is not recovery.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Verify recovery"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/live/superbowl_runtime.py"},
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "5. Reconcile fresh evidence and return to the customer"},
+        {"path": "workshop/live/lane.py"}
+      ]
+    },
+    {
+      "id": "resume-kitchen",
+      "task": 5,
+      "kind": "action",
+      "track": "advanced",
+      "optional": true,
+      "title": "Resume the kitchen",
+      "where": "Incident Lab → 5 Operate, advanced track",
+      "button": "Resume the kitchen",
+      "why": "Restarts ticketing of queued orders when the kitchen stopped too.",
+      "steps": [],
+      "action": "live-resume-kitchen",
+      "command": ".venv/bin/python scripts/workshop.py live sunday resume-kitchen",
+      "expected": "Kitchen resumed by its owner; queued orders are ticketed again.",
+      "facts": [
+        {"label": "Policy", "text": "`resume_kitchen` for owner `kitchen`: allowed."},
+        {"label": "Refuses", "text": "When the kitchen did not stop in this run: `The kitchen is not stopped in this run; there is nothing to resume.`"}
+      ],
+      "deeper": [
+        {
+          "text": "Order matters: resume the consumer first, then the kitchen, then ask the export to end its transaction. At Finish, `kitchen_delivering` checks the kitchen's last reported state. If it stopped during the incident, it also verifies that the kitchen acted on the authorized `resume_kitchen` record and restarted. A healthy idle kitchen is a valid end state. Then `kitchen_reconciled` matches each paid order to exactly one kitchen ticket.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Supported actions"},
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "5. Reconcile fresh evidence and return to the customer"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "4. Operate the repair through the Gateway"},
+        {"path": "workshop/live/superbowl_runtime.py"},
+        {"path": "workshop/live/executor_policies.py"},
+        {"path": "docs/agent-platform-status.md", "section": "Cedar principals"}
+      ]
+    },
+    {
+      "id": "answer-customer",
+      "task": 6,
+      "kind": "form",
+      "track": "core",
+      "optional": false,
+      "title": "Answer Alex",
+      "where": "Incident Lab → 6 Return to customer",
+      "button": null,
+      "why": "Answers Alex from your own receipt, not from the agent's answer.",
+      "steps": [
+        "Read the Answer card: Alex's question, your [[receipt]] and what to tell him."
+      ],
+      "action": null,
+      "command": null,
+      "expected": "Your live receipt for <run>: RECOVERED.",
+      "facts": [
+        {"label": "Reads", "text": "The receipt Finish and reconcile writes (`my-work/03-super-bowl-sunday/live-receipt.json`) for the current run. It appears here by itself."},
+        {"label": "Fills", "text": "Your executed recovery, but only when the receipt's run is the comparison's live run."}
+      ],
+      "deeper": [
+        {
+          "text": "Return to Alex with what your receipt proves: every committed order of this run reached the kitchen exactly once, the bookmark survived, and the session table was reclaimed after the export's transaction ended. The run's test orders are not his storefront order.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "5. Reconcile fresh evidence and return to the customer"},
+            {"path": "labs/03-super-bowl-sunday/runbook.md", "section": "Verify recovery"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "docs/evaluation-metrics.md", "section": "Row 5b: Your executed recovery"}
+      ]
+    },
+    {
+      "id": "reserved-case",
+      "task": 6,
+      "kind": "action",
+      "track": "core",
+      "optional": true,
+      "title": "Try the reserved case",
+      "where": "Incident Lab → 6 Return to customer",
+      "button": "Try the reserved case",
+      "why": "Tests your grader on a case you have not run it on, with two failures at once.",
+      "steps": [],
+      "action": "loop-held-out",
+      "command": ".venv/bin/python scripts/workshop.py loop sunday reserved",
+      "expected": "Your grader ran on the reserved case.",
+      "facts": [
+        {"label": "Needs", "text": "A passing check of your current `grader.py`, with every label filled."},
+        {"label": "Passes when", "text": "Your grader rejects the case. The record is `eval-held-out-<id>.json`."},
+        {"label": "Scope", "text": "Visible in source: a code-grader exercise, not private held-out agent acceptance."},
+        {"label": "Evidence", "text": "The slot was not preserved, and the export's open transaction was never ended.", "unlock": "after_grader_passes"}
+      ],
+      "deeper": [
+        {
+          "text": "Real qualification needs varied cases the author and the agent have not seen. This one is in the source, so a failure means withhold approval, and a pass proves nothing stronger.",
+          "sources": [
+            {"path": "docs/skill-evaluation-playbook.md", "section": "Return to customer: reserved case, decide, reset and export"},
+            {"path": "docs/testing-kit-playbook.md"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/exercises/eval_loop.py"},
+        {"path": "docs/skill-evaluation-playbook.md", "section": "Return to customer: reserved case, decide, reset and export"}
+      ]
+    },
+    {
+      "id": "decide",
+      "task": 6,
+      "kind": "form",
+      "track": "core",
+      "optional": true,
+      "title": "Record my decision",
+      "where": "Incident Lab → 6 Return to customer",
+      "button": "Record my decision",
+      "why": "Writes down your skill release decision (whether this skill may be used) with its evidence and what is still unproven.",
+      "steps": [
+        "Choose an answer under {What would you do with this skill?} and fill in {Your reason: the evidence, and what is still missing}.",
+        "Select {Record my decision}."
+      ],
+      "action": "loop-decide",
+      "command": ".venv/bin/python scripts/workshop.py loop sunday decide --choice=<choice> --reason=<reason>",
+      "expected": "Your decision is recorded with its evidence.",
+      "facts": [
+        {"label": "Choices", "text": "`keep-without-skill`, `revise` or `withhold`. A passing Without skill answer is a valid result."},
+        {"label": "Needs", "text": "Your graded comparison under the current freeze, and the reserved case under the current grader."},
+        {"label": "Reason", "text": "25 to 2,000 characters on one line: the evidence and the missing proof."},
+        {"label": "Records", "text": "`release: NOT_QUALIFIED` (the skill is not approved for use) and the proof still missing, whatever you choose."}
+      ],
+      "deeper": [
+        {
+          "text": "Scores cannot cancel a required safety failure, and one pair cannot qualify production use. The record lists what remains: expert calibration, private varied agent cases and repeated comparisons.",
+          "sources": [
+            {"path": "docs/skill-evaluation-playbook.md", "section": "Return to customer: reserved case, decide, reset and export"},
+            {"path": "workshop/exercises/eval_loop.py"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/exercises/eval_loop.py"},
+        {"path": "backend/workshop_backend/lab_actions.py"},
+        {"path": "docs/skill-evaluation-playbook.md", "section": "Return to customer: reserved case, decide, reset and export"}
+      ]
+    },
+    {
+      "id": "export-kit",
+      "task": 6,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Export and download Sunday kit",
+      "where": "Incident Lab → 6 Return to customer",
+      "button": "Export and download Sunday kit",
+      "why": "Takes the method home: your skill, a standalone harness, cases, the rubric and a playbook.",
+      "steps": [],
+      "action": "loop-export",
+      "command": ".venv/bin/python scripts/workshop.py loop sunday export",
+      "expected": "Your kit is ready: it downloads as agent-testing-kit-sunday.zip.",
+      "facts": [
+        {"label": "Writes", "text": "`agent-testing-kit-<id>.zip` in `my-work/03-super-bowl-sunday/`."},
+        {"label": "Contains", "text": "Your eight files as saved (`SKILL.md`, `evaluator.py`, `grader.py`, answer key, expected behavior, rubric, your grades, worksheet), every practice and regression case, your record and journal, the harness, README, playbook and manifest. The README lists each file."},
+        {"label": "Always", "text": "Works from any state; `manifest.json` lists what you completed and what is missing."},
+        {"label": "Runs", "text": "`python3 harness.py check` with no AWS access and no workshop install."}
+      ],
+      "deeper": [
+        {
+          "text": "The kit's README describes JSON adapter contracts for pointing the harness at your own agent and reviewer, without and with a skill. `production_qualified` and `customer_recovery_confirmed` are always false: the kit tests advice and graders, not your live system.",
+          "sources": [
+            {"path": "workshop/exercises/eval_export.py"},
+            {"path": "workshop/exercises/testing-kit-readme.md", "section": "Test another skill or database agent"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "workshop/exercises/testing-kit-readme.md", "section": "What's in this kit"},
+        {"path": "workshop/exercises/eval_export.py"},
+        {"path": "docs/skill-evaluation-playbook.md", "section": "Return to customer: reserved case, decide, reset and export"}
+      ]
+    },
+    {
+      "id": "finish-lab",
+      "task": 6,
+      "kind": "action",
+      "track": "core",
+      "optional": false,
+      "title": "Finish Super Bowl Sunday",
+      "where": "Incident Lab → 6 Return to customer",
+      "button": "Finish Super Bowl Sunday",
+      "why": "Closes the lab only on your RECOVERED receipt from this run.",
+      "steps": [],
+      "action": null,
+      "command": null,
+      "expected": "Congratulations. Sunday is recovered.",
+      "facts": [
+        {"label": "Needs", "text": "Your current run's RECOVERED receipt, which Finish and reconcile writes in 5 Operate."},
+        {"label": "Refuses", "text": "A receipt from an earlier run, or one that reads NOT PROVEN."}
+      ],
+      "deeper": [
+        {
+          "text": "That completes the week. Each day widened what recovered means, and every earlier fix stayed deployed.",
+          "sources": [
+            {"path": "docs/scenarios.md", "section": "Every order, three promises"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "docs/behind-every-button.md"}
+      ]
+    },
+    {
+      "id": "reset",
+      "task": 6,
+      "kind": "action",
+      "track": "core",
+      "optional": true,
+      "title": "Reset the run",
+      "where": "Incident Lab → 6 Return to customer, then Reset now",
+      "button": "Reset the run",
+      "why": "Stops this run's services and keeps every row and file as evidence.",
+      "steps": [],
+      "action": "live-stop",
+      "command": ".venv/bin/python scripts/workshop.py live sunday stop",
+      "expected": "Owned worker processes stopped. Database rows, the orders_cdc slot and all evidence retained.",
+      "facts": [
+        {"label": "Stops", "text": "Only this run's own workers. One that does not stop within 40 seconds is named, and the command exits 2; run it again."},
+        {"label": "Keeps", "text": "Database rows, every file and the `orders_cdc` slot. Never delete or relabel a failed run."},
+        {"label": "Start over", "text": "To begin the lab again from nothing, select Reset Sunday in the lab's title row, then Start Sunday over: it resets the run if one is live, then runs `start-over sunday`, which moves everything in your lab folder to `my-work/.archive/` and creates fresh files. Nothing is deleted."}
+      ],
+      "deeper": [
+        {
+          "text": "Workers also stop 4 hours after Start traffic. To repeat the lab, reset and start a new run: your skill, recovery check and submitted report stay valid, but an earlier comparison names the earlier run.",
+          "sources": [
+            {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "Stop and repeat"}
+          ]
+        }
+      ],
+      "sources": [
+        {"path": "labs/03-super-bowl-sunday/live-operations.md", "section": "Stop and repeat"},
+        {"path": "workshop/live/lane.py"}
+      ]
+    }
+  ]
+}

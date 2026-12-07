@@ -40,6 +40,78 @@ GitHub provides additional document on [forking a repository](https://help.githu
 [creating a pull request](https://help.github.com/articles/creating-a-pull-request/).
 
 
+## Local development setup
+
+Use Python 3.13.18 and Node 22.23.5, as CI does: `.python-version` and `.nvmrc` name them
+(`uv python install 3.13.18`, `nvm install 22.23.5`), and the checks fail on any other release.
+Install the five Python packages editable, with their dev extras, under the same constraints
+file and with the live-week requirements CI installs, plus both frontend dependency trees:
+
+```bash
+"$(uv python find 3.13.18)" -m venv .venv && source .venv/bin/activate
+python -m pip install --constraint constraints-reinvent-2026.txt \
+  -e "mcp-server[data-api,dev]" \
+  -e "scenarios[data-api,dev]" \
+  -e "evals[bedrock,dev]" \
+  -e "agenteats[dev]" \
+  -e "backend[agent,dev]" \
+  pre-commit
+python -m pip install --constraint constraints-reinvent-2026.txt \
+  -r experiments/scenarios/live-week/requirements.txt
+
+cd agenteats-app && npm ci && cd ..
+```
+
+### Run the checks
+
+```bash
+# Python tests across all five packages; the subshell stops at the first failing package
+(set -e; for p in mcp-server scenarios evals agenteats backend; do (cd "$p" && pytest -q); done)
+
+# Lint, format, type check, YAML/JSON/TOML, private-key scan, bash -n
+pre-commit run --all-files
+
+# The AgentEats storefront and Incident Lab
+cd agenteats-app && npm run typecheck && npm test && npm run build
+```
+
+CI also runs the browser suites in its `agenteats-browser` matrix
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), so check that matrix for the current list.
+
+### Pre-commit hooks
+
+Install them once so the same checks CI runs also run on every commit. `pre-commit` came with
+the install above:
+
+```bash
+pre-commit install
+```
+
+Configuration lives in three root files, shared by all five packages:
+
+| File | Governs |
+| --- | --- |
+| `ruff.toml` | Lint rules and formatting (line length 100, import sorting, `flake8-bandit`) |
+| `mypy.ini` | Type checking. The guardrail core (`allowlist`, `validation`, `executor`) additionally requires full annotations, because an unchecked type there means an unverified safety contract |
+| `.pre-commit-config.yaml` | Which hooks run, and in what order |
+
+Everything must be clean before a pull request: CI runs `pre-commit run
+--all-files` as a required job, so a warning is a failure, not a note.
+
+### Security expectations for this repository
+
+This is a public teaching repository. Two rules are absolute:
+
+* **No credentials, ARNs, account identifiers, PII, or customer data** in any
+  file, including docs, skill definitions, and test fixtures. The
+  `detect-private-key` hook is a backstop, not a substitute for judgment.
+* **Changes to `mcp-server/aurora_pg_guardrails/allowlist.py` need tests both
+  ways.** A new blocking rule needs a test proving the dangerous statement is
+  rejected *and* a test in `TestNoOverBlocking` proving legitimate reads still
+  pass. A rule that over-blocks breaks the workshop; one that under-blocks
+  hands participants a false lesson about defense in depth.
+
+
 ## Finding contributions to work on
 Looking at the existing issues is a great way to find something to contribute on. As our projects, by default, use the default GitHub issue labels (enhancement/bug/duplicate/help wanted/invalid/question/wontfix), looking at any 'help wanted' issues is a great place to start.
 

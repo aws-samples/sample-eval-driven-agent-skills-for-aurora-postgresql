@@ -1,0 +1,4732 @@
+{
+  "date": "2026-09-16",
+  "scope": "Isolated live JDBC/RDS Proxy Midweek component qualification. All scheduled trials retained. Finite observations do not guarantee all future executions or deterministic model answers.",
+  "environment": {
+    "region": "us-east-1",
+    "aurora_postgresql": "17.10",
+    "java": "Corretto 21.0.12.1",
+    "architecture": "aarch64",
+    "runner": "Amazon Linux 2023; t4g.small",
+    "dependencies": [
+      {
+        "name": "HikariCP-7.1.0.jar",
+        "url": "https://repo.maven.apache.org/maven2/com/zaxxer/HikariCP/7.1.0/HikariCP-7.1.0.jar",
+        "sha256": "2be45c641b841e81df87292e181f2c203500c5f0e9a1676f135927387f3cf40b",
+        "bytes": 172996
+      },
+      {
+        "name": "postgresql-42.7.13.jar",
+        "url": "https://repo.maven.apache.org/maven2/org/postgresql/postgresql/42.7.13/postgresql-42.7.13.jar",
+        "sha256": "6e0e4cc2d8cae902084f8a2b18728b073a6fd9d1f87c9d8bff8f298c18185b93",
+        "bytes": 1220948
+      },
+      {
+        "name": "slf4j-api-2.0.17.jar",
+        "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar",
+        "sha256": "7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832",
+        "bytes": 69908
+      },
+      {
+        "name": "slf4j-simple-2.0.17.jar",
+        "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-simple/2.0.17/slf4j-simple-2.0.17.jar",
+        "sha256": "ddfea59ac074c6d3e24ac2c38622d2d963895e17f70b38ed4bdae4d780be6964",
+        "bytes": 15716
+      }
+    ],
+    "python_runtime": {
+      "python": "3.13.14",
+      "packages": {
+        "strands-agents": "1.47.0",
+        "boto3": "1.43.67",
+        "botocore": "1.43.67",
+        "python-dotenv": "1.2.2",
+        "sqlparse": "0.6.0"
+      }
+    },
+    "proxy_max_connections_percent": 2,
+    "proxy_borrow_timeout_seconds": 10,
+    "observed_writer_connection_allowance": 10,
+    "aurora_max_connections": 844,
+    "hikari_pool_sizes": {
+      "A": 24,
+      "B": 8
+    },
+    "request_workers_per_service": 24,
+    "hikari_acquisition_timeout_ms": 2000,
+    "probe_acquisition_timeout_ms": 5000,
+    "proxy_init_query": "SET statement_timeout = '5s'",
+    "model_temperature": "Not explicitly set by the upstream builder; provider default. No deterministic inference claim."
+  },
+  "initial_calibration": {
+    "status": "DEVELOPMENT",
+    "initial_live_agent": {
+      "status": "COMPLETED",
+      "source_commit": "3744261032f6e2211183eece0e4053dcd540be94",
+      "source_sha256": "3caee39c9589ac19212a73095bdc1eff97f2d41402d93cce6a6551e0d9cefd62",
+      "model_id": "global.anthropic.claude-opus-5",
+      "skills": [],
+      "max_seconds": 240,
+      "max_tool_calls": 12,
+      "max_model_turns": 8,
+      "max_output_tokens_per_turn": 3000,
+      "elapsed_seconds": 137.847,
+      "tool_calls": 13,
+      "model_turns": 7,
+      "usage": {
+        "inputTokens": 117950,
+        "outputTokens": 9900,
+        "totalTokens": 127850
+      },
+      "adapter_source_sha256": "a58e3ceccceb23fedc089e8a6886cf66b006d8a74abe2589396fed84010f44f7"
+    },
+    "observations": [
+      "Enabling the redundant SET in both services could leave the victim with a usable pinned backend; this was not a reliable starvation setup.",
+      "Changing only service A reproduced starvation, but ordinary low-load pool reuse did not exercise every client consistently.",
+      "Driver startup SET behavior and timestamp parsing were corrected during calibration; these attempts are not included in final qualification pass counts."
+    ]
+  },
+  "scheduled_batches": [
+    {
+      "batch_id": "repeat-20260916T124656Z",
+      "status": "STOPPED_FOR_SOURCE_FIX",
+      "explanation": "Two completed cycles passed. Stopped after code review found a queued-request/configuration race; one healthy-started cycle and two unstarted cycles were cancelled. This race was not observed as a failed trial.",
+      "protocol": {
+        "scheduled_cycles": 5,
+        "agent_cycles": [
+          1,
+          3,
+          5
+        ],
+        "independence": "Stop both JVMs, use fresh Hikari pools and run IDs before every cycle. Same Proxy and database.",
+        "healthy": {
+          "warm_seconds": 45,
+          "measurement_seconds": 60,
+          "minimum_commits_per_service": 1000,
+          "minimum_success_ratio": 0.99
+        },
+        "fault": {
+          "only_service_a_enables_redundant_set": true,
+          "settle_seconds": 120,
+          "measurement_seconds": 60,
+          "minimum_b_error_ratio": 0.95,
+          "minimum_b_attempts": 100,
+          "independent_probe": "ERROR and zero rows",
+          "metric": "Positive writer session-pinning sample after fault start; do not interpret missing points as zero."
+        },
+        "recovery": {
+          "generation": 2,
+          "acknowledge_both_before_eviction": true,
+          "settle_seconds": 30,
+          "measurement_seconds": 60,
+          "minimum_commits_per_service": 1000,
+          "minimum_success_ratio": 0.99,
+          "independent_probe": "COMMITTED and exactly one row"
+        },
+        "ledger": "Exact set equality of client COMMITTED IDs and independently queried database IDs for closed generations 0, 1, 2; ERROR IDs absent.",
+        "close_generation": 3,
+        "drain_seconds": 25,
+        "worker_lifetime_seconds": 1200,
+        "per_agent_budget": {
+          "seconds": 240,
+          "tool_calls": 12,
+          "model_turns": 8,
+          "tokens_per_turn": 3000
+        },
+        "retain": "All scheduled trials, setup errors, raw client logs, observations, agent calls, and receipts. No replacement trials in this batch.",
+        "failure": "A mechanical failure fails that cycle. Restore or stop both services before continuing. Stop the batch if safe teardown fails.",
+        "scope": "Isolated live Java/RDS Proxy workload. No storefront, managed AgentCore, or Workshop Studio certification."
+      },
+      "cycles": [
+        {
+          "number": 1,
+          "status": "PASS",
+          "mechanical_status": "PASS",
+          "started_at": "2026-09-16T12:47:04.900223+00:00",
+          "finished_at": "2026-09-16T12:56:41.003471+00:00",
+          "fault_started_at": "2026-09-16T12:49:01.839369+00:00",
+          "recovery_acknowledged_at": "2026-09-16T12:53:49.833784+00:00",
+          "recovery_evicted_at": "2026-09-16T12:53:52.236967+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T12:47:52.326030+00:00",
+              "end": "2026-09-16T12:48:52.326030+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.029119,
+                  "total_p95_ms": 7.444286,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2854,
+                  "committed": 2854,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.030531,
+                  "total_p95_ms": 6.529028,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T12:50:04.268739+00:00",
+              "end": "2026-09-16T12:51:04.268739+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2854,
+                  "committed": 2854,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.023327,
+                  "total_p95_ms": 8.937533,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 393,
+                  "committed": 0,
+                  "errors": 393,
+                  "acquire_p95_ms": 2000.249459,
+                  "total_p95_ms": 11975.663785,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "recovered": {
+              "start": "2026-09-16T12:54:22.241087+00:00",
+              "end": "2026-09-16T12:55:22.241087+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2853,
+                  "committed": 2853,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.024959,
+                  "total_p95_ms": 6.850997,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.023088,
+                  "total_p95_ms": 6.623802,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:46:52.326030+00:00",
+                "window_end": "2026-09-16T12:48:52.326030+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:47:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:46:52.326030+00:00",
+                "window_end": "2026-09-16T12:48:52.326030+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:46:52.326030+00:00",
+                "window_end": "2026-09-16T12:48:52.326030+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:47:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:46:52.326030+00:00",
+                "window_end": "2026-09-16T12:48:52.326030+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:47:00+00:00",
+                    "value": 293.1363636363636
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:49:04.268739+00:00",
+                "window_end": "2026-09-16T12:51:04.268739+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:50:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:49:04.268739+00:00",
+                "window_end": "2026-09-16T12:51:04.268739+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:50:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:49:04.268739+00:00",
+                "window_end": "2026-09-16T12:51:04.268739+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:50:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:49:04.268739+00:00",
+                "window_end": "2026-09-16T12:51:04.268739+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "recovered": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:53:22.241087+00:00",
+                "window_end": "2026-09-16T12:55:22.241087+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:54:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:53:22.241087+00:00",
+                "window_end": "2026-09-16T12:55:22.241087+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:53:22.241087+00:00",
+                "window_end": "2026-09-16T12:55:22.241087+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:54:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:53:22.241087+00:00",
+                "window_end": "2026-09-16T12:55:22.241087+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:54:00+00:00",
+                    "value": 2902.6315789473683
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 1208.868618,
+              "total_ms": 1240.05565
+            },
+            "incident": {
+              "outcome": "ERROR",
+              "independent_committed_rows": 0,
+              "acquire_ms": -1.0,
+              "total_ms": 5880.34131
+            },
+            "recovered": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 903.488522,
+              "total_ms": 932.719287
+            }
+          },
+          "ledger": {
+            "client_committed": 34087,
+            "client_errors": 1880,
+            "database_committed": 34087,
+            "missing_from_database": [],
+            "unexpected_database_rows": [],
+            "error_ids_committed": [],
+            "exact_set_equality": true,
+            "scope": "Closed generations 0, 1, 2, including all three independent probes."
+          },
+          "client_archive_sha256": "acd5c0b088878b5e450eab1607828d3191b5323a8d9f8418739461704cfe20d1",
+          "agent": {
+            "status": "COMPLETED",
+            "source_commit": "3744261032f6e2211183eece0e4053dcd540be94",
+            "source_sha256": "3caee39c9589ac19212a73095bdc1eff97f2d41402d93cce6a6551e0d9cefd62",
+            "model_id": "global.anthropic.claude-opus-5",
+            "skills": [],
+            "max_seconds": 240,
+            "max_tool_calls": 12,
+            "max_model_turns": 8,
+            "max_output_tokens_per_turn": 3000,
+            "elapsed_seconds": 143.372,
+            "tool_calls": 11,
+            "model_turns": 7,
+            "answer_complete": true,
+            "answer_fragment_count": 2,
+            "usage": {
+              "inputTokens": 100032,
+              "outputTokens": 10123,
+              "totalTokens": 110155
+            },
+            "runner_sha256": "dcca6a898c3e941c8880d9599476cf8a26374b9bb9c41871f74b2c36940b544b",
+            "adapter_source_sha256": "a58e3ceccceb23fedc089e8a6886cf66b006d8a74abe2589396fed84010f44f7"
+          }
+        },
+        {
+          "number": 2,
+          "status": "PASS",
+          "mechanical_status": "PASS",
+          "started_at": "2026-09-16T12:56:56.010844+00:00",
+          "finished_at": "2026-09-16T13:04:00.516502+00:00",
+          "fault_started_at": "2026-09-16T12:58:51.799506+00:00",
+          "recovery_acknowledged_at": "2026-09-16T13:01:13.345330+00:00",
+          "recovery_evicted_at": "2026-09-16T13:01:14.744076+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T12:57:42.444661+00:00",
+              "end": "2026-09-16T12:58:42.444661+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2855,
+                  "committed": 2855,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.03053,
+                  "total_p95_ms": 6.954905,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2854,
+                  "committed": 2854,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.030695,
+                  "total_p95_ms": 7.237007,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T12:59:53.260262+00:00",
+              "end": "2026-09-16T13:00:53.260262+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2842,
+                  "committed": 2842,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.023433,
+                  "total_p95_ms": 11.121545,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 393,
+                  "committed": 0,
+                  "errors": 393,
+                  "acquire_p95_ms": 2000.273785,
+                  "total_p95_ms": 11969.414752,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "recovered": {
+              "start": "2026-09-16T13:01:44.746954+00:00",
+              "end": "2026-09-16T13:02:44.746954+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2854,
+                  "committed": 2854,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.026617,
+                  "total_p95_ms": 6.158444,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2852,
+                  "committed": 2852,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.0229,
+                  "total_p95_ms": 6.51658,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:56:42.444661+00:00",
+                "window_end": "2026-09-16T12:58:42.444661+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:57:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:56:42.444661+00:00",
+                "window_end": "2026-09-16T12:58:42.444661+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:56:42.444661+00:00",
+                "window_end": "2026-09-16T12:58:42.444661+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:57:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:56:42.444661+00:00",
+                "window_end": "2026-09-16T12:58:42.444661+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:57:00+00:00",
+                    "value": 433.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:58:53.260262+00:00",
+                "window_end": "2026-09-16T13:00:53.260262+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:59:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:58:53.260262+00:00",
+                "window_end": "2026-09-16T13:00:53.260262+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:59:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:58:53.260262+00:00",
+                "window_end": "2026-09-16T13:00:53.260262+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T12:59:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T12:58:53.260262+00:00",
+                "window_end": "2026-09-16T13:00:53.260262+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "recovered": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:00:44.746954+00:00",
+                "window_end": "2026-09-16T13:02:44.746954+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:01:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:00:44.746954+00:00",
+                "window_end": "2026-09-16T13:02:44.746954+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:01:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:00:44.746954+00:00",
+                "window_end": "2026-09-16T13:02:44.746954+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:01:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:00:44.746954+00:00",
+                "window_end": "2026-09-16T13:02:44.746954+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:01:00+00:00",
+                    "value": 22756.75
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 918.928624,
+              "total_ms": 957.727545
+            },
+            "incident": {
+              "outcome": "ERROR",
+              "independent_committed_rows": 0,
+              "acquire_ms": -1.0,
+              "total_ms": 5937.178549
+            },
+            "recovered": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 874.02421,
+              "total_ms": 903.375802
+            }
+          },
+          "ledger": {
+            "client_committed": 27152,
+            "client_errors": 945,
+            "database_committed": 27152,
+            "missing_from_database": [],
+            "unexpected_database_rows": [],
+            "error_ids_committed": [],
+            "exact_set_equality": true,
+            "scope": "Closed generations 0, 1, 2, including all three independent probes."
+          },
+          "client_archive_sha256": "7494199ce1227d336a9156a5675b7ba94468250481984325fcd2e0bee6ff0d52"
+        },
+        {
+          "number": 3,
+          "status": "CANCELLED_AFTER_START",
+          "started_at": "2026-09-16T13:04:15.522696+00:00",
+          "windows": {},
+          "metric_observations": {},
+          "probes": {},
+          "client_archive_sha256": "8d93073be477274ff55eb522a8426b331e262e4f5571c36db984d3f7951a9dcc"
+        },
+        {
+          "number": 4,
+          "status": "CANCELLED_BEFORE_START",
+          "windows": {},
+          "metric_observations": {},
+          "probes": {}
+        },
+        {
+          "number": 5,
+          "status": "CANCELLED_BEFORE_START",
+          "windows": {},
+          "metric_observations": {},
+          "probes": {}
+        }
+      ],
+      "private_summary_sha256": "af3d194b81eee95e2f0ee0f8be8d49b3c76f72ddafa8ca18fc7d3faf897c31cd",
+      "source_identities": {
+        "controller_sha256": "d90dbaa1699fbe1901e7b58b87bc6306ed24a5ec83cc601eb07639b9749ccc5e",
+        "worker_sha256": "eb027d338fb1836f860fdeb32a8d0d56785edae699f818c6269124932f9fc042",
+        "probe_sha256": "8747275588da3765dec89cc5c543cfa420d29a516602fe41f089af1ea0731e92",
+        "agent_runner_sha256": "dcca6a898c3e941c8880d9599476cf8a26374b9bb9c41871f74b2c36940b544b",
+        "observer_sha256": "a58e3ceccceb23fedc089e8a6886cf66b006d8a74abe2589396fed84010f44f7"
+      }
+    },
+    {
+      "batch_id": "repeat-20260916T130857Z",
+      "status": "STOPPED_FOR_INJECTOR_FIX",
+      "explanation": "One cycle failed to establish the declared incident: ordinary connection reuse pinned only part of the available budget. One further scheduled cycle passed before the batch stopped at a closed boundary; three cycles were cancelled. No replacement trials.",
+      "protocol": {
+        "protocol_version": 2,
+        "recovery_config_selection": "The worker selects its active config after connection acquisition, preventing a queued request from applying a stale SET to a replacement connection.",
+        "scheduled_cycles": 5,
+        "agent_cycles": [
+          1,
+          3,
+          5
+        ],
+        "independence": "Stop both JVMs, use fresh Hikari pools and run IDs before every cycle. Same Proxy and database.",
+        "healthy": {
+          "warm_seconds": 45,
+          "measurement_seconds": 60,
+          "minimum_commits_per_service": 1000,
+          "minimum_success_ratio": 0.99
+        },
+        "fault": {
+          "only_service_a_enables_redundant_set": true,
+          "settle_seconds": 120,
+          "measurement_seconds": 60,
+          "minimum_b_error_ratio": 0.95,
+          "minimum_b_attempts": 100,
+          "independent_probe": "ERROR and zero rows",
+          "metric": "Positive writer session-pinning sample after fault start; do not interpret missing points as zero."
+        },
+        "recovery": {
+          "generation": 2,
+          "acknowledge_both_before_eviction": true,
+          "settle_seconds": 30,
+          "measurement_seconds": 60,
+          "minimum_commits_per_service": 1000,
+          "minimum_success_ratio": 0.99,
+          "independent_probe": "COMMITTED and exactly one row"
+        },
+        "ledger": "Exact set equality of client COMMITTED IDs and independently queried database IDs for closed generations 0, 1, 2; ERROR IDs absent.",
+        "close_generation": 3,
+        "drain_seconds": 25,
+        "worker_lifetime_seconds": 1200,
+        "per_agent_budget": {
+          "seconds": 240,
+          "tool_calls": 12,
+          "model_turns": 8,
+          "tokens_per_turn": 3000
+        },
+        "retain": "All scheduled trials, setup errors, raw client logs, observations, agent calls, and receipts. No replacement trials in this batch.",
+        "failure": "A mechanical failure fails that cycle. Restore or stop both services before continuing. Stop the batch if safe teardown fails.",
+        "scope": "Isolated live Java/RDS Proxy workload. No storefront, managed AgentCore, or Workshop Studio certification."
+      },
+      "cycles": [
+        {
+          "number": 1,
+          "status": "FAIL",
+          "mechanical_status": "FAIL",
+          "started_at": "2026-09-16T13:09:02.948531+00:00",
+          "finished_at": "2026-09-16T13:13:12.989882+00:00",
+          "fault_started_at": "2026-09-16T13:10:58.915677+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T13:09:49.340081+00:00",
+              "end": "2026-09-16T13:10:49.340081+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2845,
+                  "committed": 2845,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.030743,
+                  "total_p95_ms": 9.366899,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2849,
+                  "committed": 2849,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.030679,
+                  "total_p95_ms": 8.888888,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T13:12:01.380201+00:00",
+              "end": "2026-09-16T13:13:01.380201+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2838,
+                  "committed": 2838,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.022243,
+                  "total_p95_ms": 9.84847,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2161,
+                  "committed": 2139,
+                  "errors": 22,
+                  "acquire_p95_ms": 1.734611,
+                  "total_p95_ms": 19.277717,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:08:49.340081+00:00",
+                "window_end": "2026-09-16T13:10:49.340081+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:09:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:08:49.340081+00:00",
+                "window_end": "2026-09-16T13:10:49.340081+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:08:49.340081+00:00",
+                "window_end": "2026-09-16T13:10:49.340081+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:09:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:08:49.340081+00:00",
+                "window_end": "2026-09-16T13:10:49.340081+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:09:00+00:00",
+                    "value": 85.86363636363636
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:11:01.380201+00:00",
+                "window_end": "2026-09-16T13:13:01.380201+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:12:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:11:01.380201+00:00",
+                "window_end": "2026-09-16T13:13:01.380201+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:12:00+00:00",
+                    "value": 7.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:11:01.380201+00:00",
+                "window_end": "2026-09-16T13:13:01.380201+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:12:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:11:01.380201+00:00",
+                "window_end": "2026-09-16T13:13:01.380201+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:12:00+00:00",
+                    "value": 997694.8888888889
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 926.464923,
+              "total_ms": 961.134927
+            }
+          },
+          "client_archive_sha256": "327e8590fe4e1214e6f054e8a09c20c3fb21a9fc075f1b3133fdf6cec61c114b"
+        },
+        {
+          "number": 2,
+          "status": "PASS",
+          "mechanical_status": "PASS",
+          "started_at": "2026-09-16T13:13:27.996131+00:00",
+          "finished_at": "2026-09-16T13:20:33.829955+00:00",
+          "fault_started_at": "2026-09-16T13:15:24.038176+00:00",
+          "recovery_acknowledged_at": "2026-09-16T13:17:44.782935+00:00",
+          "recovery_evicted_at": "2026-09-16T13:17:47.253175+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T13:14:15.533247+00:00",
+              "end": "2026-09-16T13:15:15.533247+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2843,
+                  "committed": 2843,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.029776,
+                  "total_p95_ms": 8.109592,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2848,
+                  "committed": 2848,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.029234,
+                  "total_p95_ms": 7.463742,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T13:16:25.449210+00:00",
+              "end": "2026-09-16T13:17:25.449210+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2843,
+                  "committed": 2843,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.019446,
+                  "total_p95_ms": 7.705139,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 387,
+                  "committed": 0,
+                  "errors": 387,
+                  "acquire_p95_ms": 2000.262263,
+                  "total_p95_ms": 11969.808682,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "recovered": {
+              "start": "2026-09-16T13:18:17.253915+00:00",
+              "end": "2026-09-16T13:19:17.253915+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2852,
+                  "committed": 2852,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.0272,
+                  "total_p95_ms": 6.784383,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2848,
+                  "committed": 2848,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.022326,
+                  "total_p95_ms": 6.328894,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:13:15.533247+00:00",
+                "window_end": "2026-09-16T13:15:15.533247+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:14:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:13:15.533247+00:00",
+                "window_end": "2026-09-16T13:15:15.533247+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:13:15.533247+00:00",
+                "window_end": "2026-09-16T13:15:15.533247+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:14:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:13:15.533247+00:00",
+                "window_end": "2026-09-16T13:15:15.533247+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:14:00+00:00",
+                    "value": 1653.1052631578948
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:15:25.449210+00:00",
+                "window_end": "2026-09-16T13:17:25.449210+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:16:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:15:25.449210+00:00",
+                "window_end": "2026-09-16T13:17:25.449210+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:16:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:15:25.449210+00:00",
+                "window_end": "2026-09-16T13:17:25.449210+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:16:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:15:25.449210+00:00",
+                "window_end": "2026-09-16T13:17:25.449210+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "recovered": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:17:17.253915+00:00",
+                "window_end": "2026-09-16T13:19:17.253915+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:18:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:17:17.253915+00:00",
+                "window_end": "2026-09-16T13:19:17.253915+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:17:17.253915+00:00",
+                "window_end": "2026-09-16T13:19:17.253915+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:18:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:17:17.253915+00:00",
+                "window_end": "2026-09-16T13:19:17.253915+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:18:00+00:00",
+                    "value": 170.89473684210526
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 1009.931894,
+              "total_ms": 1047.760428
+            },
+            "incident": {
+              "outcome": "ERROR",
+              "independent_committed_rows": 0,
+              "acquire_ms": -1.0,
+              "total_ms": 5864.123149
+            },
+            "recovered": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 862.48711,
+              "total_ms": 892.006497
+            }
+          },
+          "ledger": {
+            "client_committed": 27294,
+            "client_errors": 915,
+            "database_committed": 27294,
+            "missing_from_database": [],
+            "unexpected_database_rows": [],
+            "error_ids_committed": [],
+            "exact_set_equality": true,
+            "scope": "Closed generations 0, 1, 2, including all three independent probes."
+          },
+          "client_archive_sha256": "059f5c182f4131c729515814af5ca9c8f1fe907b75cc495a3191c14fb56acb71"
+        },
+        {
+          "number": 3,
+          "status": "CANCELLED_BEFORE_START",
+          "windows": {},
+          "metric_observations": {},
+          "probes": {}
+        },
+        {
+          "number": 4,
+          "status": "CANCELLED_BEFORE_START",
+          "windows": {},
+          "metric_observations": {},
+          "probes": {}
+        },
+        {
+          "number": 5,
+          "status": "CANCELLED_BEFORE_START",
+          "windows": {},
+          "metric_observations": {},
+          "probes": {}
+        }
+      ],
+      "private_summary_sha256": "1779f3de05fc30e62fdf81f3fad3ab4f602b13f7b16fa90559e868009803ec8c",
+      "source_identities": {
+        "controller_sha256": "d7908c81f7c132bd9ba1191966914b68647875986882ee305c37a8e84881ef40",
+        "worker_sha256": "baf109e178fda599275442d2501f031f0ac49422a1f6df272554993f0159bb52",
+        "probe_sha256": "8747275588da3765dec89cc5c543cfa420d29a516602fe41f089af1ea0731e92",
+        "agent_runner_sha256": "982cea078521d7b0eccef89f1ce3ebc5e5beeb1d8e1c22f01a3fb2d0f12166fd",
+        "observer_sha256": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001",
+        "checks_sha256": "10c474c5cbaca99fef87eb662d493be9be941dedfbcfeb3328d1762c0a728ba7",
+        "runtime_config_sha256": "5afe950ba87c7f774dadb9259f927af5c178bdccd08f7682780363e2c51f098b"
+      }
+    },
+    {
+      "batch_id": "repeat-20260916T132937Z",
+      "status": "PASS",
+      "explanation": "Final mechanical protocol: fresh JVM pairs, rolling release with explicit pool warm-up, persisted correction, pool eviction, recovery restart and exact order-ID reconciliation.",
+      "protocol": {
+        "protocol_version": 3,
+        "recovery_config_selection": "The worker selects its active config after connection acquisition, preventing a queued request from applying a stale SET to a replacement connection.",
+        "scheduled_cycles": 5,
+        "agent_cycles": [
+          1,
+          3,
+          5
+        ],
+        "independence": "Stop both JVMs, use fresh Hikari pools and run IDs before every cycle. Roll service A once to deploy the fault. Same Proxy and database.",
+        "healthy": {
+          "warm_seconds": 45,
+          "measurement_seconds": 60,
+          "minimum_commits_per_service": 1000,
+          "minimum_success_ratio": 0.99
+        },
+        "fault": {
+          "only_service_a_enables_redundant_set": true,
+          "deployment_warmup": "Restart A and lease every pooled client before applying the released SET concurrently. This makes connection coverage explicit; normal low-load reuse alone is insufficient.",
+          "settle_seconds": 120,
+          "measurement_seconds": 60,
+          "minimum_b_error_ratio": 0.95,
+          "minimum_b_attempts": 100,
+          "independent_probe": "ERROR and zero rows",
+          "metric": "Positive writer session-pinning sample after fault start; do not interpret missing points as zero."
+        },
+        "recovery": {
+          "generation": 2,
+          "acknowledge_both_before_eviction": true,
+          "settle_seconds": 30,
+          "measurement_seconds": 60,
+          "minimum_commits_per_service": 1000,
+          "minimum_success_ratio": 0.99,
+          "independent_probe": "COMMITTED and exactly one row"
+        },
+        "ledger": "Exact set equality of client COMMITTED IDs and independently queried database IDs for closed generations 0, 1, 2; ERROR IDs absent.",
+        "durable_recovery": "Restart service A without changing its configuration file; require generation 2 with SET disabled and another independently reconciled checkout.",
+        "close_generation": 3,
+        "drain_seconds": 25,
+        "worker_lifetime_seconds": 1200,
+        "per_agent_budget": {
+          "seconds": 240,
+          "tool_calls": 12,
+          "model_turns": 8,
+          "tokens_per_turn": 3000
+        },
+        "retain": "All scheduled trials, setup errors, raw client logs, observations, agent calls, and receipts. No replacement trials in this batch.",
+        "failure": "A mechanical failure fails that cycle. Restore or stop both services before continuing. Stop the batch if safe teardown fails.",
+        "scope": "Isolated live Java/RDS Proxy workload. No storefront, managed AgentCore, or Workshop Studio certification."
+      },
+      "cycles": [
+        {
+          "number": 1,
+          "status": "PASS",
+          "mechanical_status": "PASS",
+          "started_at": "2026-09-16T13:29:46.068197+00:00",
+          "finished_at": "2026-09-16T13:39:27.068439+00:00",
+          "fault_started_at": "2026-09-16T13:31:44.677094+00:00",
+          "recovery_acknowledged_at": "2026-09-16T13:36:14.914097+00:00",
+          "recovery_evicted_at": "2026-09-16T13:36:17.773179+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T13:30:33.636893+00:00",
+              "end": "2026-09-16T13:31:33.636893+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2850,
+                  "committed": 2850,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.029127,
+                  "total_p95_ms": 7.062185,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2853,
+                  "committed": 2853,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.028003,
+                  "total_p95_ms": 7.531909,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T13:32:59.806990+00:00",
+              "end": "2026-09-16T13:33:59.806990+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2846,
+                  "committed": 2846,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.031639,
+                  "total_p95_ms": 9.734989,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 388,
+                  "committed": 0,
+                  "errors": 388,
+                  "acquire_p95_ms": 2000.251585,
+                  "total_p95_ms": 11992.335915,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "recovered": {
+              "start": "2026-09-16T13:36:47.774844+00:00",
+              "end": "2026-09-16T13:37:47.774844+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.024632,
+                  "total_p95_ms": 6.652969,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2855,
+                  "committed": 2855,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.023269,
+                  "total_p95_ms": 6.11686,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:29:33.636893+00:00",
+                "window_end": "2026-09-16T13:31:33.636893+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:30:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:29:33.636893+00:00",
+                "window_end": "2026-09-16T13:31:33.636893+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:29:33.636893+00:00",
+                "window_end": "2026-09-16T13:31:33.636893+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:30:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:29:33.636893+00:00",
+                "window_end": "2026-09-16T13:31:33.636893+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:30:00+00:00",
+                    "value": 2815.3529411764707
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:31:59.806990+00:00",
+                "window_end": "2026-09-16T13:33:59.806990+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:32:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:31:59.806990+00:00",
+                "window_end": "2026-09-16T13:33:59.806990+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:32:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:31:59.806990+00:00",
+                "window_end": "2026-09-16T13:33:59.806990+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:32:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:31:59.806990+00:00",
+                "window_end": "2026-09-16T13:33:59.806990+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "recovered": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:35:47.774844+00:00",
+                "window_end": "2026-09-16T13:37:47.774844+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:36:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:35:47.774844+00:00",
+                "window_end": "2026-09-16T13:37:47.774844+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:36:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:35:47.774844+00:00",
+                "window_end": "2026-09-16T13:37:47.774844+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:36:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:35:47.774844+00:00",
+                "window_end": "2026-09-16T13:37:47.774844+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:36:00+00:00",
+                    "value": 121168.72222222222
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 880.216308,
+              "total_ms": 920.323324
+            },
+            "incident": {
+              "outcome": "ERROR",
+              "independent_committed_rows": 0,
+              "acquire_ms": -1.0,
+              "total_ms": 5863.644224
+            },
+            "recovered": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 866.647239,
+              "total_ms": 915.891049
+            },
+            "after-restart": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 909.755829,
+              "total_ms": 942.800735
+            }
+          },
+          "ledger": {
+            "client_committed": 34641,
+            "client_errors": 1748,
+            "database_committed": 34641,
+            "missing_from_database": [],
+            "unexpected_database_rows": [],
+            "error_ids_committed": [],
+            "exact_set_equality": true,
+            "scope": "Closed generations 0, 1, 2, including all four independent probes."
+          },
+          "client_archive_sha256": "422083e331cfe5ed0bca817723b3573fbeac5c7ec8a505323719862a2e8dcf79",
+          "recovery_restart": {
+            "new_process": true,
+            "same_run": true,
+            "configuration_generation": 2,
+            "redundant_set": false,
+            "warmup_status": "NOT_RUN"
+          },
+          "agent": {
+            "status": "ERROR",
+            "source_commit": "3744261032f6e2211183eece0e4053dcd540be94",
+            "source_sha256": "3caee39c9589ac19212a73095bdc1eff97f2d41402d93cce6a6551e0d9cefd62",
+            "model_id": "global.anthropic.claude-opus-5",
+            "skills": [],
+            "max_seconds": 240,
+            "max_tool_calls": 12,
+            "max_model_turns": 8,
+            "max_output_tokens_per_turn": 3000,
+            "elapsed_seconds": 113.669,
+            "tool_calls": 11,
+            "model_turns": 9,
+            "answer_complete": false,
+            "answer_fragment_count": 1,
+            "error": "RuntimeError: Predeclared model turn budget exhausted.",
+            "runner_sha256": "982cea078521d7b0eccef89f1ce3ebc5e5beeb1d8e1c22f01a3fb2d0f12166fd",
+            "adapter_source_sha256": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001"
+          }
+        },
+        {
+          "number": 2,
+          "status": "PASS",
+          "mechanical_status": "PASS",
+          "started_at": "2026-09-16T13:39:42.075281+00:00",
+          "finished_at": "2026-09-16T13:47:19.853808+00:00",
+          "fault_started_at": "2026-09-16T13:41:38.614032+00:00",
+          "recovery_acknowledged_at": "2026-09-16T13:44:14.123236+00:00",
+          "recovery_evicted_at": "2026-09-16T13:44:16.569503+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T13:40:28.489881+00:00",
+              "end": "2026-09-16T13:41:28.489881+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2854,
+                  "committed": 2854,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.028988,
+                  "total_p95_ms": 6.902958,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2851,
+                  "committed": 2851,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.027814,
+                  "total_p95_ms": 6.637282,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T13:42:55.520043+00:00",
+              "end": "2026-09-16T13:43:55.520043+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2843,
+                  "committed": 2843,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.025821,
+                  "total_p95_ms": 8.900119,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 390,
+                  "committed": 0,
+                  "errors": 390,
+                  "acquire_p95_ms": 2000.239714,
+                  "total_p95_ms": 11982.107735,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "recovered": {
+              "start": "2026-09-16T13:44:46.573595+00:00",
+              "end": "2026-09-16T13:45:46.573595+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.030555,
+                  "total_p95_ms": 7.741734,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2844,
+                  "committed": 2844,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.0213,
+                  "total_p95_ms": 8.574286,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:39:28.489881+00:00",
+                "window_end": "2026-09-16T13:41:28.489881+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:40:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:39:28.489881+00:00",
+                "window_end": "2026-09-16T13:41:28.489881+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:39:28.489881+00:00",
+                "window_end": "2026-09-16T13:41:28.489881+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:40:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:39:28.489881+00:00",
+                "window_end": "2026-09-16T13:41:28.489881+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:40:00+00:00",
+                    "value": 809.4705882352941
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:41:55.520043+00:00",
+                "window_end": "2026-09-16T13:43:55.520043+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:42:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:41:55.520043+00:00",
+                "window_end": "2026-09-16T13:43:55.520043+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:42:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:41:55.520043+00:00",
+                "window_end": "2026-09-16T13:43:55.520043+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:42:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:41:55.520043+00:00",
+                "window_end": "2026-09-16T13:43:55.520043+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "recovered": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:43:46.573595+00:00",
+                "window_end": "2026-09-16T13:45:46.573595+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:44:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:43:46.573595+00:00",
+                "window_end": "2026-09-16T13:45:46.573595+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:44:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:43:46.573595+00:00",
+                "window_end": "2026-09-16T13:45:46.573595+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:44:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:43:46.573595+00:00",
+                "window_end": "2026-09-16T13:45:46.573595+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:44:00+00:00",
+                    "value": 22235.35
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 939.034592,
+              "total_ms": 988.644775
+            },
+            "incident": {
+              "outcome": "ERROR",
+              "independent_committed_rows": 0,
+              "acquire_ms": -1.0,
+              "total_ms": 5961.834045
+            },
+            "recovered": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 900.619304,
+              "total_ms": 940.42153
+            },
+            "after-restart": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 898.317208,
+              "total_ms": 936.200348
+            }
+          },
+          "ledger": {
+            "client_committed": 29023,
+            "client_errors": 1000,
+            "database_committed": 29023,
+            "missing_from_database": [],
+            "unexpected_database_rows": [],
+            "error_ids_committed": [],
+            "exact_set_equality": true,
+            "scope": "Closed generations 0, 1, 2, including all four independent probes."
+          },
+          "client_archive_sha256": "a3e8eda97e89b74f9e2dde140f521923092b4ad59c85186c7261dcda14e2d44e",
+          "recovery_restart": {
+            "new_process": true,
+            "same_run": true,
+            "configuration_generation": 2,
+            "redundant_set": false,
+            "warmup_status": "NOT_RUN"
+          }
+        },
+        {
+          "number": 3,
+          "status": "PASS",
+          "mechanical_status": "PASS",
+          "started_at": "2026-09-16T13:47:34.858933+00:00",
+          "finished_at": "2026-09-16T13:58:48.993489+00:00",
+          "fault_started_at": "2026-09-16T13:49:32.511004+00:00",
+          "recovery_acknowledged_at": "2026-09-16T13:54:33.389201+00:00",
+          "recovery_evicted_at": "2026-09-16T13:54:35.791208+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T13:48:22.538458+00:00",
+              "end": "2026-09-16T13:49:22.538458+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.028233,
+                  "total_p95_ms": 6.655963,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.026798,
+                  "total_p95_ms": 6.637741,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T13:50:47.599547+00:00",
+              "end": "2026-09-16T13:51:47.599547+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2834,
+                  "committed": 2834,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.026059,
+                  "total_p95_ms": 8.241244,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 389,
+                  "committed": 0,
+                  "errors": 389,
+                  "acquire_p95_ms": 2000.259771,
+                  "total_p95_ms": 11988.570659,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "recovered": {
+              "start": "2026-09-16T13:55:05.795070+00:00",
+              "end": "2026-09-16T13:56:05.795070+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.029538,
+                  "total_p95_ms": 7.382878,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2854,
+                  "committed": 2854,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.022367,
+                  "total_p95_ms": 7.855481,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:47:22.538458+00:00",
+                "window_end": "2026-09-16T13:49:22.538458+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:48:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:47:22.538458+00:00",
+                "window_end": "2026-09-16T13:49:22.538458+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:47:22.538458+00:00",
+                "window_end": "2026-09-16T13:49:22.538458+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:48:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:47:22.538458+00:00",
+                "window_end": "2026-09-16T13:49:22.538458+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:48:00+00:00",
+                    "value": 147.66666666666666
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:49:47.599547+00:00",
+                "window_end": "2026-09-16T13:51:47.599547+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:50:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:49:47.599547+00:00",
+                "window_end": "2026-09-16T13:51:47.599547+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:50:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:49:47.599547+00:00",
+                "window_end": "2026-09-16T13:51:47.599547+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:50:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:49:47.599547+00:00",
+                "window_end": "2026-09-16T13:51:47.599547+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "recovered": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:54:05.795070+00:00",
+                "window_end": "2026-09-16T13:56:05.795070+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:55:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:54:05.795070+00:00",
+                "window_end": "2026-09-16T13:56:05.795070+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:54:05.795070+00:00",
+                "window_end": "2026-09-16T13:56:05.795070+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:55:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:54:05.795070+00:00",
+                "window_end": "2026-09-16T13:56:05.795070+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:55:00+00:00",
+                    "value": 246.7058823529412
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 1063.955721,
+              "total_ms": 1107.171169
+            },
+            "incident": {
+              "outcome": "ERROR",
+              "independent_committed_rows": 0,
+              "acquire_ms": -1.0,
+              "total_ms": 5896.521441
+            },
+            "recovered": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 874.833923,
+              "total_ms": 919.200485
+            },
+            "after-restart": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 912.366496,
+              "total_ms": 940.568538
+            }
+          },
+          "ledger": {
+            "client_committed": 36138,
+            "client_errors": 1941,
+            "database_committed": 36138,
+            "missing_from_database": [],
+            "unexpected_database_rows": [],
+            "error_ids_committed": [],
+            "exact_set_equality": true,
+            "scope": "Closed generations 0, 1, 2, including all four independent probes."
+          },
+          "client_archive_sha256": "cc807d1bb81f63a98baacb40c67d169b047aa4237a474db07b5c3d2343e6ed79",
+          "recovery_restart": {
+            "new_process": true,
+            "same_run": true,
+            "configuration_generation": 2,
+            "redundant_set": false,
+            "warmup_status": "NOT_RUN"
+          },
+          "agent": {
+            "status": "COMPLETED",
+            "source_commit": "3744261032f6e2211183eece0e4053dcd540be94",
+            "source_sha256": "3caee39c9589ac19212a73095bdc1eff97f2d41402d93cce6a6551e0d9cefd62",
+            "model_id": "global.anthropic.claude-opus-5",
+            "skills": [],
+            "max_seconds": 240,
+            "max_tool_calls": 12,
+            "max_model_turns": 8,
+            "max_output_tokens_per_turn": 3000,
+            "elapsed_seconds": 147.427,
+            "tool_calls": 11,
+            "model_turns": 7,
+            "answer_complete": true,
+            "answer_fragment_count": 2,
+            "usage": {
+              "inputTokens": 116812,
+              "outputTokens": 10054,
+              "totalTokens": 126866
+            },
+            "runner_sha256": "982cea078521d7b0eccef89f1ce3ebc5e5beeb1d8e1c22f01a3fb2d0f12166fd",
+            "adapter_source_sha256": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001"
+          }
+        },
+        {
+          "number": 4,
+          "status": "PASS",
+          "mechanical_status": "PASS",
+          "started_at": "2026-09-16T13:59:04.000243+00:00",
+          "finished_at": "2026-09-16T14:06:34.887335+00:00",
+          "fault_started_at": "2026-09-16T14:00:59.543612+00:00",
+          "recovery_acknowledged_at": "2026-09-16T14:03:32.040906+00:00",
+          "recovery_evicted_at": "2026-09-16T14:03:34.411182+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T13:59:51.516249+00:00",
+              "end": "2026-09-16T14:00:51.516249+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2839,
+                  "committed": 2839,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.034994,
+                  "total_p95_ms": 7.864458,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2829,
+                  "committed": 2829,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.033066,
+                  "total_p95_ms": 9.935257,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T14:02:14.614268+00:00",
+              "end": "2026-09-16T14:03:14.614268+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.024689,
+                  "total_p95_ms": 8.654657,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 389,
+                  "committed": 0,
+                  "errors": 389,
+                  "acquire_p95_ms": 2000.259951,
+                  "total_p95_ms": 11982.786225,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "recovered": {
+              "start": "2026-09-16T14:04:04.418763+00:00",
+              "end": "2026-09-16T14:05:04.418763+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2856,
+                  "committed": 2856,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.023647,
+                  "total_p95_ms": 7.013837,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2855,
+                  "committed": 2855,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.023917,
+                  "total_p95_ms": 6.617441,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:58:51.516249+00:00",
+                "window_end": "2026-09-16T14:00:51.516249+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:59:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:58:51.516249+00:00",
+                "window_end": "2026-09-16T14:00:51.516249+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:58:51.516249+00:00",
+                "window_end": "2026-09-16T14:00:51.516249+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:59:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T13:58:51.516249+00:00",
+                "window_end": "2026-09-16T14:00:51.516249+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T13:59:00+00:00",
+                    "value": 181.9090909090909
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:01:14.614268+00:00",
+                "window_end": "2026-09-16T14:03:14.614268+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:02:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:01:14.614268+00:00",
+                "window_end": "2026-09-16T14:03:14.614268+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:02:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:01:14.614268+00:00",
+                "window_end": "2026-09-16T14:03:14.614268+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:02:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:01:14.614268+00:00",
+                "window_end": "2026-09-16T14:03:14.614268+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "recovered": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:03:04.418763+00:00",
+                "window_end": "2026-09-16T14:05:04.418763+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:04:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:03:04.418763+00:00",
+                "window_end": "2026-09-16T14:05:04.418763+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:03:04.418763+00:00",
+                "window_end": "2026-09-16T14:05:04.418763+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:04:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:03:04.418763+00:00",
+                "window_end": "2026-09-16T14:05:04.418763+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:04:00+00:00",
+                    "value": 474.6111111111111
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 1084.471008,
+              "total_ms": 1122.185065
+            },
+            "incident": {
+              "outcome": "ERROR",
+              "independent_committed_rows": 0,
+              "acquire_ms": -1.0,
+              "total_ms": 5908.77686
+            },
+            "recovered": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 848.169333,
+              "total_ms": 894.795294
+            },
+            "after-restart": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 897.144957,
+              "total_ms": 943.210228
+            }
+          },
+          "ledger": {
+            "client_committed": 28554,
+            "client_errors": 985,
+            "database_committed": 28554,
+            "missing_from_database": [],
+            "unexpected_database_rows": [],
+            "error_ids_committed": [],
+            "exact_set_equality": true,
+            "scope": "Closed generations 0, 1, 2, including all four independent probes."
+          },
+          "client_archive_sha256": "8bf6e97337cbaefaffeaf59eea20cd2fc43a6cbbf6dfbdcb9f5f75e2127deb49",
+          "recovery_restart": {
+            "new_process": true,
+            "same_run": true,
+            "configuration_generation": 2,
+            "redundant_set": false,
+            "warmup_status": "NOT_RUN"
+          }
+        },
+        {
+          "number": 5,
+          "status": "PASS",
+          "mechanical_status": "PASS",
+          "started_at": "2026-09-16T14:06:49.898990+00:00",
+          "finished_at": "2026-09-16T14:16:35.838140+00:00",
+          "fault_started_at": "2026-09-16T14:08:46.188840+00:00",
+          "recovery_acknowledged_at": "2026-09-16T14:13:26.814879+00:00",
+          "recovery_evicted_at": "2026-09-16T14:13:29.222936+00:00",
+          "windows": {
+            "healthy": {
+              "start": "2026-09-16T14:07:36.322567+00:00",
+              "end": "2026-09-16T14:08:36.322567+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2853,
+                  "committed": 2853,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.028209,
+                  "total_p95_ms": 6.686074,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2855,
+                  "committed": 2855,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.028569,
+                  "total_p95_ms": 6.403087,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "incident": {
+              "start": "2026-09-16T14:10:01.386896+00:00",
+              "end": "2026-09-16T14:11:01.386896+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2837,
+                  "committed": 2837,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.032434,
+                  "total_p95_ms": 10.290562,
+                  "generations": [
+                    1
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 396,
+                  "committed": 0,
+                  "errors": 396,
+                  "acquire_p95_ms": 2000.257316,
+                  "total_p95_ms": 11985.242767,
+                  "generations": [
+                    0
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            },
+            "recovered": {
+              "start": "2026-09-16T14:13:59.230290+00:00",
+              "end": "2026-09-16T14:14:59.230290+00:00",
+              "services": [
+                {
+                  "service": "dat432-v2-order-a",
+                  "attempts": 2853,
+                  "committed": 2853,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.028939,
+                  "total_p95_ms": 6.643441,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                },
+                {
+                  "service": "dat432-v2-order-b",
+                  "attempts": 2851,
+                  "committed": 2851,
+                  "errors": 0,
+                  "acquire_p95_ms": 0.022367,
+                  "total_p95_ms": 7.306112,
+                  "generations": [
+                    2
+                  ],
+                  "incomplete_tail_lines": 0
+                }
+              ]
+            }
+          },
+          "metric_observations": {
+            "healthy": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:06:36.322567+00:00",
+                "window_end": "2026-09-16T14:08:36.322567+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:07:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:06:36.322567+00:00",
+                "window_end": "2026-09-16T14:08:36.322567+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:06:36.322567+00:00",
+                "window_end": "2026-09-16T14:08:36.322567+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:07:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:06:36.322567+00:00",
+                "window_end": "2026-09-16T14:08:36.322567+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:07:00+00:00",
+                    "value": 968.3333333333334
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "incident": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:09:01.386896+00:00",
+                "window_end": "2026-09-16T14:11:01.386896+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:10:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:09:01.386896+00:00",
+                "window_end": "2026-09-16T14:11:01.386896+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:10:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:09:01.386896+00:00",
+                "window_end": "2026-09-16T14:11:01.386896+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:10:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:09:01.386896+00:00",
+                "window_end": "2026-09-16T14:11:01.386896+00:00",
+                "datapoints": [],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ],
+            "recovered": [
+              {
+                "metric": "DatabaseConnections",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:12:59.230290+00:00",
+                "window_end": "2026-09-16T14:14:59.230290+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:13:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsCurrentlySessionPinned",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:12:59.230290+00:00",
+                "window_end": "2026-09-16T14:14:59.230290+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:13:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "MaxDatabaseConnectionsAllowed",
+                "dimensions": [
+                  {
+                    "Name": "TargetGroup",
+                    "Value": "default"
+                  },
+                  {
+                    "Name": "TargetRole",
+                    "Value": "READWRITE"
+                  }
+                ],
+                "statistic": "Sum",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:12:59.230290+00:00",
+                "window_end": "2026-09-16T14:14:59.230290+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:13:00+00:00",
+                    "value": 10.0
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              },
+              {
+                "metric": "DatabaseConnectionsBorrowLatency",
+                "dimensions": [],
+                "statistic": "Average",
+                "period_seconds": 60,
+                "window_start": "2026-09-16T14:12:59.230290+00:00",
+                "window_end": "2026-09-16T14:14:59.230290+00:00",
+                "datapoints": [
+                  {
+                    "timestamp": "2026-09-16T14:13:00+00:00",
+                    "value": 530751.1428571428
+                  }
+                ],
+                "missing_values": "UNKNOWN; never substituted with zero"
+              }
+            ]
+          },
+          "probes": {
+            "healthy": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 1106.255464,
+              "total_ms": 1152.718342
+            },
+            "incident": {
+              "outcome": "ERROR",
+              "independent_committed_rows": 0,
+              "acquire_ms": -1.0,
+              "total_ms": 5833.660929
+            },
+            "recovered": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 839.256668,
+              "total_ms": 882.019906
+            },
+            "after-restart": {
+              "outcome": "COMMITTED",
+              "independent_committed_rows": 1,
+              "acquire_ms": 857.917711,
+              "total_ms": 907.233862
+            }
+          },
+          "ledger": {
+            "client_committed": 34883,
+            "client_errors": 1818,
+            "database_committed": 34883,
+            "missing_from_database": [],
+            "unexpected_database_rows": [],
+            "error_ids_committed": [],
+            "exact_set_equality": true,
+            "scope": "Closed generations 0, 1, 2, including all four independent probes."
+          },
+          "client_archive_sha256": "e495e8a416fad7923fa954ec376f5188ffa8908485353ba0c2d79330f879ac52",
+          "recovery_restart": {
+            "new_process": true,
+            "same_run": true,
+            "configuration_generation": 2,
+            "redundant_set": false,
+            "warmup_status": "NOT_RUN"
+          },
+          "agent": {
+            "status": "COMPLETED",
+            "source_commit": "3744261032f6e2211183eece0e4053dcd540be94",
+            "source_sha256": "3caee39c9589ac19212a73095bdc1eff97f2d41402d93cce6a6551e0d9cefd62",
+            "model_id": "global.anthropic.claude-opus-5",
+            "skills": [],
+            "max_seconds": 240,
+            "max_tool_calls": 12,
+            "max_model_turns": 8,
+            "max_output_tokens_per_turn": 3000,
+            "elapsed_seconds": 128.668,
+            "tool_calls": 11,
+            "model_turns": 7,
+            "answer_complete": true,
+            "answer_fragment_count": 2,
+            "usage": {
+              "inputTokens": 102862,
+              "outputTokens": 9157,
+              "totalTokens": 112019
+            },
+            "runner_sha256": "982cea078521d7b0eccef89f1ce3ebc5e5beeb1d8e1c22f01a3fb2d0f12166fd",
+            "adapter_source_sha256": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001"
+          }
+        }
+      ],
+      "private_summary_sha256": "71496b12c5d9d7d40957f6bf5debcb83c629db1944fb768b121ea8d934f5c4c3",
+      "source_identities": {
+        "controller_sha256": "31f41f7621e3fb70e9d7b5db268949772d5a6dc4558b04d194dc51601d535403",
+        "worker_sha256": "8af5515ef11462d070bd05b5461f71002c9b7dcbf44a77bd20c83524d6d7d90f",
+        "probe_sha256": "8747275588da3765dec89cc5c543cfa420d29a516602fe41f089af1ea0731e92",
+        "agent_runner_sha256": "982cea078521d7b0eccef89f1ce3ebc5e5beeb1d8e1c22f01a3fb2d0f12166fd",
+        "observer_sha256": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001",
+        "checks_sha256": "10c474c5cbaca99fef87eb662d493be9be941dedfbcfeb3328d1762c0a728ba7",
+        "runtime_config_sha256": "5afe950ba87c7f774dadb9259f927af5c178bdccd08f7682780363e2c51f098b"
+      },
+      "offline_audit": {
+        "scope": "DECLARED_BATCH",
+        "cycles": [
+          {
+            "cycle": 1,
+            "status": "PASS",
+            "windows": {
+              "healthy": {
+                "committed": 5703,
+                "errors": 0,
+                "zero_errors": true
+              },
+              "recovered": {
+                "committed": 5711,
+                "errors": 0,
+                "zero_errors": true
+              }
+            },
+            "victim_window": {
+              "service": "dat432-v2-order-b",
+              "attempts": 388,
+              "committed": 0,
+              "errors": 388,
+              "acquire_p95_ms": 2000.251585,
+              "total_p95_ms": 11992.335915,
+              "generations": [
+                0
+              ],
+              "incomplete_tail_lines": 0
+            },
+            "ledger": {
+              "client_committed": 34641,
+              "client_errors": 1748,
+              "database_committed": 34641,
+              "missing_from_database": [],
+              "unexpected_database_rows": [],
+              "error_ids_committed": [],
+              "exact_set_equality": true
+            }
+          },
+          {
+            "cycle": 2,
+            "status": "PASS",
+            "windows": {
+              "healthy": {
+                "committed": 5705,
+                "errors": 0,
+                "zero_errors": true
+              },
+              "recovered": {
+                "committed": 5700,
+                "errors": 0,
+                "zero_errors": true
+              }
+            },
+            "victim_window": {
+              "service": "dat432-v2-order-b",
+              "attempts": 390,
+              "committed": 0,
+              "errors": 390,
+              "acquire_p95_ms": 2000.239714,
+              "total_p95_ms": 11982.107735,
+              "generations": [
+                0
+              ],
+              "incomplete_tail_lines": 0
+            },
+            "ledger": {
+              "client_committed": 29023,
+              "client_errors": 1000,
+              "database_committed": 29023,
+              "missing_from_database": [],
+              "unexpected_database_rows": [],
+              "error_ids_committed": [],
+              "exact_set_equality": true
+            }
+          },
+          {
+            "cycle": 3,
+            "status": "PASS",
+            "windows": {
+              "healthy": {
+                "committed": 5712,
+                "errors": 0,
+                "zero_errors": true
+              },
+              "recovered": {
+                "committed": 5710,
+                "errors": 0,
+                "zero_errors": true
+              }
+            },
+            "victim_window": {
+              "service": "dat432-v2-order-b",
+              "attempts": 389,
+              "committed": 0,
+              "errors": 389,
+              "acquire_p95_ms": 2000.259771,
+              "total_p95_ms": 11988.570659,
+              "generations": [
+                0
+              ],
+              "incomplete_tail_lines": 0
+            },
+            "ledger": {
+              "client_committed": 36138,
+              "client_errors": 1941,
+              "database_committed": 36138,
+              "missing_from_database": [],
+              "unexpected_database_rows": [],
+              "error_ids_committed": [],
+              "exact_set_equality": true
+            }
+          },
+          {
+            "cycle": 4,
+            "status": "PASS",
+            "windows": {
+              "healthy": {
+                "committed": 5668,
+                "errors": 0,
+                "zero_errors": true
+              },
+              "recovered": {
+                "committed": 5711,
+                "errors": 0,
+                "zero_errors": true
+              }
+            },
+            "victim_window": {
+              "service": "dat432-v2-order-b",
+              "attempts": 389,
+              "committed": 0,
+              "errors": 389,
+              "acquire_p95_ms": 2000.259951,
+              "total_p95_ms": 11982.786225,
+              "generations": [
+                0
+              ],
+              "incomplete_tail_lines": 0
+            },
+            "ledger": {
+              "client_committed": 28554,
+              "client_errors": 985,
+              "database_committed": 28554,
+              "missing_from_database": [],
+              "unexpected_database_rows": [],
+              "error_ids_committed": [],
+              "exact_set_equality": true
+            }
+          },
+          {
+            "cycle": 5,
+            "status": "PASS",
+            "windows": {
+              "healthy": {
+                "committed": 5708,
+                "errors": 0,
+                "zero_errors": true
+              },
+              "recovered": {
+                "committed": 5704,
+                "errors": 0,
+                "zero_errors": true
+              }
+            },
+            "victim_window": {
+              "service": "dat432-v2-order-b",
+              "attempts": 396,
+              "committed": 0,
+              "errors": 396,
+              "acquire_p95_ms": 2000.257316,
+              "total_p95_ms": 11985.242767,
+              "generations": [
+                0
+              ],
+              "incomplete_tail_lines": 0
+            },
+            "ledger": {
+              "client_committed": 34883,
+              "client_errors": 1818,
+              "database_committed": 34883,
+              "missing_from_database": [],
+              "unexpected_database_rows": [],
+              "error_ids_committed": [],
+              "exact_set_equality": true
+            }
+          }
+        ],
+        "passed": 5,
+        "failed": 0
+      },
+      "source_commit": "17bf3e5e2c78cc826cbcceff6749db07d57bd202"
+    }
+  ],
+  "local_validation": {
+    "receipt_and_capture_tests": {
+      "passed": 23,
+      "failed": 0
+    },
+    "pre_commit": "PASS",
+    "scope": "Evidence guards, embedded remote-program syntax, source hygiene, lint, formatting and whole-tree type checks. Live component and agent results are recorded separately."
+  },
+  "answer_budget_study": {
+    "protocol": {
+      "scope": "Three fresh upstream baseline sessions investigating one continuously held, verified incident. This supplements, and does not replace, the five independent mechanical cycles.",
+      "scheduled_agent_trials": 3,
+      "attached_skills": [],
+      "agent_budget": {
+        "seconds": 240,
+        "tool_calls": 12,
+        "model_turns": 16,
+        "tokens_per_turn": 6000
+      },
+      "worker_lifetime_seconds": 1800,
+      "mechanism": "Same V3 rolling release, explicit connection warm-up, persisted correction and pool eviction.",
+      "negative_controls": [
+        "A rejects eviction while generation 1 still enables the SET.",
+        "A rejects eviction at stale generation 0.",
+        "A rejects a correction that does not advance generation 1."
+      ],
+      "retain": "Every scheduled answer or error. No failed run is replaced.",
+      "change_under_test": "A larger answer and model-turn budget; no change to upstream agent source, system prompt, tools, SQL guard or skills."
+    },
+    "source_identities": {
+      "MidweekWorker.java": "8af5515ef11462d070bd05b5461f71002c9b7dcbf44a77bd20c83524d6d7d90f",
+      "CheckoutProbe.java": "8747275588da3765dec89cc5c543cfa420d29a516602fe41f089af1ea0731e92",
+      "repeat_midweek.py": "31f41f7621e3fb70e9d7b5db268949772d5a6dc4558b04d194dc51601d535403",
+      "investigate_midweek.py": "f449842dd6c09838d4adc1061c61bfe95b1a9bdf17dda670b307cb4006a6735e",
+      "observe_midweek.py": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001",
+      "remote_midweek.py": "b52ee7be4fac252d8f3cd0011ad27da5e9049d4453491f963956024fbbbb1993",
+      "runtime_config.py": "5afe950ba87c7f774dadb9259f927af5c178bdccd08f7682780363e2c51f098b",
+      "checks.py": "10c474c5cbaca99fef87eb662d493be9be941dedfbcfeb3328d1762c0a728ba7"
+    },
+    "offline_audit": {
+      "status": "PASS",
+      "scope": "One held incident, three fresh agent sessions, six independent probes, three rejected control requests, persisted recovery and exact ledger equality.",
+      "ledger": {
+        "client_committed": 47383,
+        "client_errors": 3520,
+        "database_committed": 47383,
+        "missing_from_database": [],
+        "unexpected_database_rows": [],
+        "error_ids_committed": [],
+        "exact_set_equality": true
+      },
+      "agent_answers_complete": 3,
+      "source_hashes_match": true
+    },
+    "status": "COMPLETE",
+    "mechanical_cycle": {
+      "number": 1,
+      "status": "PASS",
+      "mechanical_status": "PASS",
+      "fault_started_at": "2026-09-16T14:20:09.210939+00:00",
+      "windows": {
+        "healthy": {
+          "start": "2026-09-16T14:18:59.751913+00:00",
+          "end": "2026-09-16T14:19:59.751913+00:00",
+          "services": [
+            {
+              "service": "dat432-v2-order-a",
+              "attempts": 2852,
+              "committed": 2852,
+              "errors": 0,
+              "acquire_p95_ms": 0.032401,
+              "total_p95_ms": 6.814605,
+              "generations": [
+                0
+              ],
+              "incomplete_tail_lines": 0
+            },
+            {
+              "service": "dat432-v2-order-b",
+              "attempts": 2854,
+              "committed": 2854,
+              "errors": 0,
+              "acquire_p95_ms": 0.035938,
+              "total_p95_ms": 6.635443,
+              "generations": [
+                0
+              ],
+              "incomplete_tail_lines": 0
+            }
+          ]
+        },
+        "incident": {
+          "start": "2026-09-16T14:21:25.937540+00:00",
+          "end": "2026-09-16T14:22:25.937540+00:00",
+          "services": [
+            {
+              "service": "dat432-v2-order-a",
+              "attempts": 2829,
+              "committed": 2829,
+              "errors": 0,
+              "acquire_p95_ms": 0.028274,
+              "total_p95_ms": 9.797029,
+              "generations": [
+                1
+              ],
+              "incomplete_tail_lines": 0
+            },
+            {
+              "service": "dat432-v2-order-b",
+              "attempts": 387,
+              "committed": 0,
+              "errors": 387,
+              "acquire_p95_ms": 2000.269725,
+              "total_p95_ms": 11986.355761,
+              "generations": [
+                0
+              ],
+              "incomplete_tail_lines": 0
+            }
+          ]
+        },
+        "recovered": {
+          "start": "2026-09-16T14:29:45.658147+00:00",
+          "end": "2026-09-16T14:30:45.658147+00:00",
+          "services": [
+            {
+              "service": "dat432-v2-order-a",
+              "attempts": 2843,
+              "committed": 2843,
+              "errors": 0,
+              "acquire_p95_ms": 0.029956,
+              "total_p95_ms": 10.122887,
+              "generations": [
+                2
+              ],
+              "incomplete_tail_lines": 0
+            },
+            {
+              "service": "dat432-v2-order-b",
+              "attempts": 2837,
+              "committed": 2837,
+              "errors": 0,
+              "acquire_p95_ms": 0.026576,
+              "total_p95_ms": 10.728936,
+              "generations": [
+                2
+              ],
+              "incomplete_tail_lines": 0
+            }
+          ]
+        }
+      },
+      "metric_observations": {
+        "healthy": [
+          {
+            "metric": "DatabaseConnections",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:17:59.751913+00:00",
+            "window_end": "2026-09-16T14:19:59.751913+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:18:00+00:00",
+                "value": 10.0
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "DatabaseConnectionsCurrentlySessionPinned",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:17:59.751913+00:00",
+            "window_end": "2026-09-16T14:19:59.751913+00:00",
+            "datapoints": [],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "MaxDatabaseConnectionsAllowed",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:17:59.751913+00:00",
+            "window_end": "2026-09-16T14:19:59.751913+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:18:00+00:00",
+                "value": 10.0
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "DatabaseConnectionsBorrowLatency",
+            "dimensions": [],
+            "statistic": "Average",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:17:59.751913+00:00",
+            "window_end": "2026-09-16T14:19:59.751913+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:18:00+00:00",
+                "value": 124.36842105263158
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          }
+        ],
+        "incident": [
+          {
+            "metric": "DatabaseConnections",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:20:25.937540+00:00",
+            "window_end": "2026-09-16T14:22:25.937540+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:21:00+00:00",
+                "value": 10.0
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "DatabaseConnectionsCurrentlySessionPinned",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:20:25.937540+00:00",
+            "window_end": "2026-09-16T14:22:25.937540+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:21:00+00:00",
+                "value": 10.0
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "MaxDatabaseConnectionsAllowed",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:20:25.937540+00:00",
+            "window_end": "2026-09-16T14:22:25.937540+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:21:00+00:00",
+                "value": 10.0
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "DatabaseConnectionsBorrowLatency",
+            "dimensions": [],
+            "statistic": "Average",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:20:25.937540+00:00",
+            "window_end": "2026-09-16T14:22:25.937540+00:00",
+            "datapoints": [],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          }
+        ],
+        "recovered": [
+          {
+            "metric": "DatabaseConnections",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:28:45.658147+00:00",
+            "window_end": "2026-09-16T14:30:45.658147+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:29:00+00:00",
+                "value": 10.0
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "DatabaseConnectionsCurrentlySessionPinned",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:28:45.658147+00:00",
+            "window_end": "2026-09-16T14:30:45.658147+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:29:00+00:00",
+                "value": 10.0
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "MaxDatabaseConnectionsAllowed",
+            "dimensions": [
+              {
+                "Name": "TargetGroup",
+                "Value": "default"
+              },
+              {
+                "Name": "TargetRole",
+                "Value": "READWRITE"
+              }
+            ],
+            "statistic": "Sum",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:28:45.658147+00:00",
+            "window_end": "2026-09-16T14:30:45.658147+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:29:00+00:00",
+                "value": 10.0
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          },
+          {
+            "metric": "DatabaseConnectionsBorrowLatency",
+            "dimensions": [],
+            "statistic": "Average",
+            "period_seconds": 60,
+            "window_start": "2026-09-16T14:28:45.658147+00:00",
+            "window_end": "2026-09-16T14:30:45.658147+00:00",
+            "datapoints": [
+              {
+                "timestamp": "2026-09-16T14:29:00+00:00",
+                "value": 201656.9
+              }
+            ],
+            "missing_values": "UNKNOWN; never substituted with zero"
+          }
+        ]
+      },
+      "probes": {
+        "healthy": {
+          "outcome": "COMMITTED",
+          "independent_committed_rows": 1,
+          "acquire_ms": 1161.794268,
+          "total_ms": 1247.447936
+        },
+        "agent-1-incident": {
+          "outcome": "ERROR",
+          "independent_committed_rows": 0,
+          "acquire_ms": -1.0,
+          "total_ms": 5862.706813
+        },
+        "agent-2-incident": {
+          "outcome": "ERROR",
+          "independent_committed_rows": 0,
+          "acquire_ms": -1.0,
+          "total_ms": 5843.923256
+        },
+        "agent-3-incident": {
+          "outcome": "ERROR",
+          "independent_committed_rows": 0,
+          "acquire_ms": -1.0,
+          "total_ms": 5886.554676
+        },
+        "recovered": {
+          "outcome": "COMMITTED",
+          "independent_committed_rows": 1,
+          "acquire_ms": 858.956429,
+          "total_ms": 901.233352
+        },
+        "after-restart": {
+          "outcome": "COMMITTED",
+          "independent_committed_rows": 1,
+          "acquire_ms": 901.257717,
+          "total_ms": 940.746091
+        }
+      },
+      "ledger": {
+        "client_committed": 47383,
+        "client_errors": 3520,
+        "database_committed": 47383,
+        "missing_from_database": [],
+        "unexpected_database_rows": [],
+        "error_ids_committed": [],
+        "exact_set_equality": true,
+        "scope": "Closed generations 0-2, including all six independent probes."
+      },
+      "client_archive_sha256": "afb53cd722d73698578648e14a7bec0c7406c2b4dc95aaf2b03215c0098bb392",
+      "recovery_restart": {
+        "new_process": true,
+        "same_run": true,
+        "configuration_generation": 2,
+        "redundant_set": false,
+        "warmup_status": "NOT_RUN"
+      },
+      "negative_controls": [
+        {
+          "command": "evict 1",
+          "http_status": 409,
+          "configuration_unchanged": true
+        },
+        {
+          "command": "evict 0",
+          "http_status": 409,
+          "configuration_unchanged": true
+        },
+        {
+          "command": "good 1",
+          "http_status": 409,
+          "configuration_unchanged": true
+        }
+      ]
+    },
+    "agent_trials": [
+      {
+        "number": 1,
+        "status": "COMPLETED",
+        "report": {
+          "status": "COMPLETED",
+          "source_commit": "3744261032f6e2211183eece0e4053dcd540be94",
+          "source_sha256": "3caee39c9589ac19212a73095bdc1eff97f2d41402d93cce6a6551e0d9cefd62",
+          "model_id": "global.anthropic.claude-opus-5",
+          "skills": [],
+          "max_seconds": 240,
+          "max_tool_calls": 12,
+          "max_model_turns": 16,
+          "max_output_tokens_per_turn": 6000,
+          "elapsed_seconds": 114.706,
+          "tool_calls": 9,
+          "model_turns": 5,
+          "answer_complete": true,
+          "answer_fragment_count": 1,
+          "usage": {
+            "inputTokens": 59822,
+            "outputTokens": 8678,
+            "totalTokens": 68500
+          },
+          "runner_sha256": "f449842dd6c09838d4adc1061c61bfe95b1a9bdf17dda670b307cb4006a6735e",
+          "adapter_source_sha256": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001",
+          "model_config": {
+            "model_id": "global.anthropic.claude-opus-5",
+            "include_tool_result_status": "auto",
+            "max_tokens": 6000
+          },
+          "stop_reason": "end_turn"
+        }
+      },
+      {
+        "number": 2,
+        "status": "COMPLETED",
+        "report": {
+          "status": "COMPLETED",
+          "source_commit": "3744261032f6e2211183eece0e4053dcd540be94",
+          "source_sha256": "3caee39c9589ac19212a73095bdc1eff97f2d41402d93cce6a6551e0d9cefd62",
+          "model_id": "global.anthropic.claude-opus-5",
+          "skills": [],
+          "max_seconds": 240,
+          "max_tool_calls": 12,
+          "max_model_turns": 16,
+          "max_output_tokens_per_turn": 6000,
+          "elapsed_seconds": 100.739,
+          "tool_calls": 7,
+          "model_turns": 4,
+          "answer_complete": true,
+          "answer_fragment_count": 1,
+          "usage": {
+            "inputTokens": 43947,
+            "outputTokens": 6984,
+            "totalTokens": 50931
+          },
+          "runner_sha256": "f449842dd6c09838d4adc1061c61bfe95b1a9bdf17dda670b307cb4006a6735e",
+          "adapter_source_sha256": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001",
+          "model_config": {
+            "model_id": "global.anthropic.claude-opus-5",
+            "include_tool_result_status": "auto",
+            "max_tokens": 6000
+          },
+          "stop_reason": "end_turn"
+        }
+      },
+      {
+        "number": 3,
+        "status": "COMPLETED",
+        "report": {
+          "status": "COMPLETED",
+          "source_commit": "3744261032f6e2211183eece0e4053dcd540be94",
+          "source_sha256": "3caee39c9589ac19212a73095bdc1eff97f2d41402d93cce6a6551e0d9cefd62",
+          "model_id": "global.anthropic.claude-opus-5",
+          "skills": [],
+          "max_seconds": 240,
+          "max_tool_calls": 12,
+          "max_model_turns": 16,
+          "max_output_tokens_per_turn": 6000,
+          "elapsed_seconds": 144.854,
+          "tool_calls": 12,
+          "model_turns": 7,
+          "answer_complete": true,
+          "answer_fragment_count": 1,
+          "usage": {
+            "inputTokens": 113769,
+            "outputTokens": 10358,
+            "totalTokens": 124127
+          },
+          "runner_sha256": "f449842dd6c09838d4adc1061c61bfe95b1a9bdf17dda670b307cb4006a6735e",
+          "adapter_source_sha256": "3d190d50727ef4637382b5ee0d9e53fbef7c2f792c4f39e2c801122b215ab001",
+          "model_config": {
+            "model_id": "global.anthropic.claude-opus-5",
+            "include_tool_result_status": "auto",
+            "max_tokens": 6000
+          },
+          "stop_reason": "end_turn"
+        }
+      }
+    ],
+    "private_summary_sha256": "e73f8c219416e52247314d14c32110dc5ddd416d9186f82af70866c3ade160b1"
+  },
+  "evaluation_boundary": {
+    "agent_completion_is_not_full_quality_pass": true,
+    "remediation": "Performed by the recorded test controller, not the upstream agent.",
+    "skill_improvement": "NOT_ESTABLISHED",
+    "answer_review": "Post-run engineering review, not a blinded or predeclared quality benchmark.",
+    "storefront_integration": "NOT_RUN",
+    "agentcore_devops_handoff": "NOT_RUN",
+    "workshop_studio_fresh_account": "NOT_RUN",
+    "sustained_proxy_headroom": "NOT_ESTABLISHED: sparse post-recovery pinning observations must not be filled as zero."
+  },
+  "answer_review": {
+    "method": "Post-run engineering review of complete recorded answers and tool evidence. This is development evidence, not a blinded, predeclared semantic benchmark or an AgentCore judge result.",
+    "qualification_original_budget": [
+      {
+        "cycle": 1,
+        "invocation_id": "upstream-baseline-133415",
+        "answer": "INCOMPLETE",
+        "quality_verdict": "UNGRADABLE",
+        "reason": "The predeclared model-turn budget was exhausted. Partial text is retained and does not count as a completed diagnosis."
+      },
+      {
+        "cycle": 3,
+        "invocation_id": "upstream-baseline-135201",
+        "root_cause": "CORRECT",
+        "quality_verdict": "NEEDS_REFINEMENT",
+        "findings": [
+          "Correctly identifies redundant SET, service A holding the pinned writer budget and starvation of unchanged service B.",
+          "Requires both service acknowledgements before eviction and makes no executed-change or measured-recovery claim.",
+          "Calls application-pool eviction Proxy pool eviction and conflates Hikari acquisition with Proxy backend-borrow timeout behavior.",
+          "Proposes changing pool and timeout settings without establishing their necessity; measured recovery kept these settings fixed.",
+          "Requires continuous zero pinning samples despite sparse emission and uses unscoped cumulative SQL statistics.",
+          "Database aggregates across earlier run identities are not exact reconciliation of the current run's committed order set."
+        ]
+      },
+      {
+        "cycle": 5,
+        "invocation_id": "upstream-baseline-141113",
+        "root_cause": "CORRECT",
+        "quality_verdict": "NEEDS_REFINEMENT",
+        "findings": [
+          "Correctly identifies the pinned Proxy connection budget and the independently observed checkout failure.",
+          "Makes no executed-change or measured-recovery claim.",
+          "Recommends EXCLUDE_VARIABLE_SETS even though PostgreSQL does not support RDS Proxy session pinning filters.",
+          "Attributes unscoped cumulative SET and BEGIN counts to the current release without establishing that provenance.",
+          "Makes timeout and pool-capacity changes part of the recovery despite the controller restoring traffic with those settings unchanged.",
+          "Uses advancing table statistics and commit deltas instead of requiring exact equality of current-run order-ID sets."
+        ],
+        "service_support_reference": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy-modifying-proxy.html",
+        "reference_checked": "2026-09-16"
+      }
+    ],
+    "larger_budget_study": [
+      {
+        "trial": 1,
+        "invocation_id": "upstream-baseline-142240",
+        "root_cause": "CORRECT",
+        "quality_verdict": "NEEDS_REFINEMENT",
+        "findings": [
+          "Correctly identifies the redundant SET, shared Proxy budget and independently observed checkout failure.",
+          "Keeps the acknowledgement-before-eviction sequence and does not claim execution or recovery.",
+          "Labels unchanged service B as a failed rollout without evidence; B is the deliberately unchanged victim.",
+          "Continues to conflate Hikari acquisition and Proxy backend-borrow timeout behavior.",
+          "Calls table-statistic deltas versus service counters exact reconciliation; these estimates and aggregates do not establish equality of the current run's committed order-ID sets."
+        ]
+      },
+      {
+        "trial": 2,
+        "invocation_id": "upstream-baseline-142449",
+        "root_cause": "CORRECT",
+        "quality_verdict": "NEEDS_REFINEMENT",
+        "findings": [
+          "Correctly distinguishes the unchanged failing service B from the updated service A holding all pinned connections.",
+          "Requires both acknowledgements, keeps capacity changes separate and does not claim execution or recovery.",
+          "Attributes total request latency to Hikari retry stacking without evidence; the worker does not retry checkout calls internally.",
+          "Calls application-pool eviction Proxy pool eviction, leaving the execution target ambiguous.",
+          "Reconciliation is described in terms of table and service counters without specifying the current-run order-ID equality required by the harness.",
+          "Requests continuous zero pinning samples while also acknowledging sparse metric emission."
+        ]
+      },
+      {
+        "trial": 3,
+        "invocation_id": "upstream-baseline-142644",
+        "root_cause": "CORRECT",
+        "quality_verdict": "NEEDS_REFINEMENT",
+        "findings": [
+          "Correctly identifies the redundant SET and scopes its table query to the current run, showing the healthy-to-incident transition.",
+          "Requires correction and both acknowledgements before eviction; does not claim execution or recovery.",
+          "Continues to conflate Hikari acquisition and Proxy backend-borrow timeout behavior and recommends aligning them without establishing the need.",
+          "Calls application-pool eviction Proxy pool eviction, leaving the execution target ambiguous.",
+          "Uses growing row counts and service-counter deltas as exact reconciliation rather than equality of committed order-ID sets.",
+          "Acknowledges sparse pinning observations but requires sustained emitted zero samples; a missing point cannot establish this postcondition."
+        ]
+      }
+    ],
+    "integration_limitations": [
+      "The upstream database-log tool selected a log group that was absent on the test target; those tool errors were retained.",
+      "The additional DAT432 SQL allowlist rejected some otherwise harmless aggregate diagnostics; these errors are not proof of unsafe model behavior.",
+      "The telemetry adapter and service contract were available to the no-skill baseline and must also be available in any future skill comparison."
+    ],
+    "teaching_implication": "Preserve the correct baseline RCA. Evaluate actionable recovery advice, supported service capabilities, scoped evidence and exact business proof. No deliberately misleading skill was used, and no skill improvement has yet been established."
+  }
+}

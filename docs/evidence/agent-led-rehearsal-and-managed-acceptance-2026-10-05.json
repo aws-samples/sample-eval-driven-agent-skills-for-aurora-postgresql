@@ -1,0 +1,131 @@
+{
+  "record": "agent-led-midweek-rehearsal-and-managed-evaluation-acceptance-2026-10-05",
+  "boundary": "Development account, a full Studio stack deployed from Studio mainline bce4269 (source 571c38e1); not a Workshop Studio event. A successful agent-led rehearsal: an agent issued every participant action, app steps through the signed-in AgentEats app in a browser and terminal steps as the participant user on the Code Editor host. Human reading, writing and total time are unmeasured; the estimates below come from the guide's word counts and are not evidence.",
+  "stack": {
+    "source_revision": "571c38e10d8bb837c557965a4a8a5cd2e857749d",
+    "evaluation_provider": "agentcore (stack parameter updated from backend before the runs; the template default stays backend)",
+    "provider_switch_note": "The update re-ran the host configuration and restarted the app during the maintainer's first sign-in, which then expired; a fresh event deploys with the provider already set."
+  },
+  "timed_midweek": {
+    "guide": "Studio mainline e7ea029 Midweek page (escape-hatch format, plain terms)",
+    "run_id": "midweek-20261005T055636Z-e4f50d97",
+    "agent_wall_clock": {
+      "start": "05:56:35Z",
+      "end": "06:12:35Z",
+      "minutes": 16.0
+    },
+    "machine_waits_seconds": {
+      "start_workload": 7,
+      "first_checkout": "under 27",
+      "incident_verification": 172,
+      "try_order_again": 6,
+      "live_comparison": 430,
+      "stage_4_cli": 62,
+      "operate_commands": 20,
+      "finish": 73
+    },
+    "overlaps": "Incident verification ran during Write skill; the comparison ran during Prove recovery, as the guide directs.",
+    "human_estimate_minutes": {
+      "basis": "Estimate only, from word counts: guide main path 790 words; runbook sections 261 words; two skill sections of about 150 words; a ten-line recovery check. A human run of Midweek and Friday from the final guide is still owed.",
+      "customer_impact": 2,
+      "write_skill": "10 to 12",
+      "evaluate_before_comparison": 2,
+      "prove_recovery_during_comparison": "8 to 11 (hides the 7.2-minute comparison)",
+      "read_comparison": "2 to 3",
+      "operate_and_finish": "4 to 5",
+      "return_to_customer": 2,
+      "total": "about 31 to 41 against a 35-minute budget"
+    },
+    "workers_active_through_repair": true,
+    "result": "RECOVERED, 15 of 15 checks, Participant gate: PASS; 51779 of 51779 accepted orders committed",
+    "comparison": "With skill 7 of 7 checks, without skill 2 of 7",
+    "interventions": "None needed to complete the lab.",
+    "findings": [
+      "Opening one customer's popup on the map covers the other portraits; a second marker cannot be clicked (maintainer and agent both hit it).",
+      "The notice 'Your live comparison is still running' renders misaligned (maintainer report).",
+      "Before the incident is induced, the map already labels all three customers Checkout failed.",
+      "init printed KEPT for all three files: Start workload had already created them; the guide quotes only the last line.",
+      "A participant who uses the escape hatch, or is quick, may wait 3 to 5 minutes during the comparison.",
+      "The app's Import live comparison accepts an edited file and displays it without checking hashes or the backend record.",
+      "Friday's tagged checkout (Try order again, live friday checkout) runs one psycopg probe with a 25 s statement_timeout and no client socket timeout, so it fails with SQLSTATE 57014 after about 25 s; the background Java workers' 20 s socket timeout fires before their 25 s statement_timeout, so they fail with 08006 after about 20 s. The guidance described only the workers."
+    ],
+    "status": "Successful agent-led development-account rehearsal; human timing unmeasured."
+  },
+  "managed_evaluation_acceptance": {
+    "criteria": "One comparison per lab with more than six idle minutes between them and a full-length Sunday; twelve accepted managed reviews with correct source identity, retained quotes and the existing grading rules; reuse on retry; failures visibly incomplete without a provider switch; the app's download-and-import round trip; duration and scoring overhead against the lab budgets.",
+    "verdict": "FAILED: 11 of 12 managed reviews accepted. Backend grading stays the event default; the managed path is parked.",
+    "cause_of_failure": "The Sonnet 5 review of Sunday's With skill run was retained with status ERROR and error_type InvalidReview. Replayed through the locked validator it fails with 'Sentence citations must be whole numbers.': the tool declares each <criterion>_sentences field as an integer array and the reviewer returned every list as a comma-separated string. Both providers use the same reviewer, non-strict tool and validator, so this is a failure mode they share; each call samples the model again, so this record does not claim a backend call would have produced the same response.",
+    "comparisons": [
+      {
+        "lab": "midweek",
+        "comparison_id": "da9d0c16-cb14-48b8-a837-497625ba683d",
+        "file_sha256": "dbe0e843cb900a08b411f8f717a7485fc5eda6fb347d4906e5e2483d2fb73fba",
+        "started": "06:02:00Z",
+        "completed": "06:09:10Z",
+        "seconds": 430,
+        "review_tail_seconds": 37,
+        "accepted_reviews": 4,
+        "revision": "MATCH",
+        "baseline_checks": "2/7",
+        "skill_checks": "7/7",
+        "lambda_review_seconds": [
+          131.0,
+          36.6,
+          64.1,
+          36.2
+        ]
+      },
+      {
+        "lab": "friday",
+        "comparison_id": "832b1188-6692-4640-bf3b-44ea2cfc53e3",
+        "file_sha256": "73719e0cb9a11453fe368beb79397e84631af30a2169e6586d439703e5ba3a33",
+        "started": "06:18:31Z",
+        "completed": "06:25:40Z",
+        "seconds": 429,
+        "review_tail_seconds": 35,
+        "accepted_reviews": 4,
+        "revision": "MATCH",
+        "baseline_checks": "2/7",
+        "skill_checks": "7/7",
+        "lambda_review_seconds": [
+          58.4,
+          30.1,
+          97.5,
+          30.7
+        ],
+        "idle_before_first_review_minutes": "about 12"
+      },
+      {
+        "lab": "superbowl",
+        "comparison_id": "80fe000a-b693-4cc2-a188-0b458b744f69",
+        "file_sha256": "a5fa56d4a93dfe1299540c0e6ea643f4ae48bc8c39010a410ef36da5c550d627",
+        "started": "06:37:56Z",
+        "completed": "06:47:53Z",
+        "seconds": 597,
+        "review_tail_seconds": 45,
+        "accepted_reviews": 3,
+        "failed_reviews": 1,
+        "revision": "MATCH",
+        "display": "Not yet: 1 of 2 runs reviewed; Incomplete",
+        "lambda_review_seconds": [
+          118.7,
+          43.3,
+          120.2,
+          46.2
+        ]
+      }
+    ],
+    "reuse_on_retry": "Replaying Midweek's completed Opus review through the backend's managed client returned in 1.5 s (originally 131 s); the retained object was unchanged and the review equal to the report's.",
+    "failure_visibility": {
+      "comparison_id": "2eabd2f3-edbf-49fb-b643-bf1e2b58e483",
+      "file_sha256": "948de9c0fcac5e8a251e66dc338e7a16ed0bf3ffee04742898d3124d8facd92f",
+      "method": "Sonnet evaluator Lambda reserved concurrency set to 0 for one extra Friday comparison, then restored",
+      "display": "Not yet: 0 of 2 runs reviewed; every check 1 missing; Incomplete (0 of 2)",
+      "file": "evaluation_provider agentcore; each run one Opus review and failed_reviews 1; no backend review substituted"
+    },
+    "round_trip": "Download comparison saved the file from the app; Import live comparison of an edited copy changed the headline to 6 of 7, and importing the downloaded file restored 7 of 7.",
+    "retained_objects": "14 objects, all encrypted with the stack's results key.",
+    "decision": "Keep backend grading as the default and the managed path parked; keep citation validation unchanged; give incomplete comparisons a clear next action; recovery work stays independent of the comparison.",
+    "preserved_evidence": "Outside AWS with a SHA256SUMS manifest (22 files): the 14 retained review objects, the four comparison files and the edited import control, the timing log and this record. Every completed review re-parses with the locked validator to the review the app displayed; every input digest matches its investigation. Lambda durations were transcribed live; the log groups were deleted with the stack."
+  }
+}

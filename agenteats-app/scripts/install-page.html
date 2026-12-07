@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" class="is-desktop">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="{{APP_NAME}}" />
+    <title>Add {{APP_NAME}} to your Home Screen</title>
+    <link rel="manifest" href="/pwa/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/pwa/icon-180.png" />
+    <link rel="stylesheet" href="/pwa/install/styles.css" />
+    <script>
+      /* Sets one class on <html> for the device (is-phone, is-tablet, is-desktop) and one for
+         the iOS generation (ios-new when Safari 27 or later, ios-old otherwise). Without
+         script the page stays on the desktop version, which links back to the app. */
+      (function () {
+        var ua = navigator.userAgent || "";
+        var touch = navigator.maxTouchPoints || 0;
+        var shortSide = Math.min(screen.width || 0, screen.height || 0);
+        var longSide = Math.max(screen.width || 0, screen.height || 0);
+        var iPhone = /iPhone|iPod/.test(ua);
+        var iPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1);
+        var android = /Android/i.test(ua);
+        var mobile = /Mobile/i.test(ua);
+
+        function deviceKind() {
+          if (iPhone || (android && mobile)) return "phone";
+          if (iPad || android) return "tablet";
+          if (touch > 0 && shortSide > 0 && shortSide <= 500) return "phone";
+          if (touch > 0 && shortSide > 500 && longSide <= 1400) return "tablet";
+          return "desktop";
+        }
+
+        function iosGeneration() {
+          if (!iPhone && !iPad) return null;
+          var os = ua.match(/(?:iPhone OS|CPU OS) (\d+)[._]/);
+          var safari = ua.match(/Version\/(\d+)[._]/);
+          var newest = Math.max(os ? +os[1] : 0, safari ? +safari[1] : 0);
+          return newest >= 27 ? "ios-new" : "ios-old";
+        }
+
+        var classes = ["is-" + deviceKind()];
+        var generation = iosGeneration();
+        if (generation) classes.push(generation);
+        document.documentElement.className = classes.join(" ");
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="brand">AgentEats</header>
+
+      <main>
+        <section class="guide guide-mobile">
+          <img
+            class="device device-phone"
+            src="/pwa/install/assets/homescreen/device-phone.svg"
+            width="338"
+            height="294"
+            alt=""
+          />
+          <img
+            class="device device-tablet"
+            src="/pwa/install/assets/homescreen/device-tablet.svg"
+            width="634"
+            height="294"
+            alt=""
+          />
+
+          <h1>Add {{APP_NAME}} to your&nbsp;Home&nbsp;Screen</h1>
+
+          <ol class="steps">
+            <li class="step step-new">
+              Tap
+              <span class="chip">
+                <img src="/pwa/install/assets/homescreen/icon-more.svg" width="18" height="18" alt="" />
+                <span class="sr-only">More</span>
+              </span>
+              <span class="where-phone">in the bottom bar,</span>
+              <span class="where-tablet">in the tool bar,</span>
+              then
+              <span class="chip">
+                <img src="/pwa/install/assets/homescreen/icon-share.svg" width="18" height="18" alt="" />
+                <span class="sr-only">Share</span>
+              </span>
+            </li>
+            <li class="step step-old">
+              Tap
+              <span class="chip">
+                <img src="/pwa/install/assets/homescreen/icon-share.svg" width="18" height="18" alt="" />
+                <span class="sr-only">Share</span>
+              </span>
+              <span class="where-phone">in the bottom bar</span>
+              <span class="where-tablet">in the tool bar</span>
+            </li>
+            <li class="step">
+              Select
+              <strong class="action">
+                <img src="/pwa/install/assets/homescreen/icon-add.svg" width="18" height="18" alt="" />
+                Add to Home Screen
+              </strong>
+            </li>
+          </ol>
+        </section>
+
+        <section class="guide guide-desktop">
+          <h1>Open this link on your iPhone&nbsp;or&nbsp;iPad</h1>
+          <p class="note">This page shows how to add {{APP_NAME}} to an iOS Home Screen.</p>
+          <a class="open" href="{{APP_URL}}">Open {{APP_NAME}}</a>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

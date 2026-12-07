@@ -1,0 +1,59 @@
+{
+  "labs": {
+    "midweek": {
+      "isolated_run": "Evidence came only from this run",
+      "both_services_acknowledged": "Both services acknowledged the fixed configuration",
+      "saved_configuration": "Both services saved and run the fixed configuration",
+      "acknowledged_before_recycling": "Both services confirmed the fix before connections were recycled",
+      "restart_persistence": "The fix survived a restart of the menu app service",
+      "all_processes_drained": "Every started process drained its traffic",
+      "fresh_database_read": "Aurora was read after traffic drained and the recovery window ended",
+      "recovery_window": "Both services stayed healthy for 60 seconds after the recycle and restart",
+      "healthy_before_release": "Both services were healthy for 60 seconds before the release",
+      "incident_observed": "Checkout failures with pinned sessions were seen before the fix",
+      "restart_checkout": "A checkout committed after the restart",
+      "ledger_scope": "Every Aurora row read belongs to this run",
+      "complete_request_outcomes": "Every request ended committed or failed, none left open",
+      "independent_reconciliation": "Accepted orders match committed Aurora rows, none lost or extra",
+      "evaluator_matches_freeze": "Your recovery check is the one you froze and regression-tested"
+    },
+    "friday": {
+      "isolated_run": "Evidence came only from this run's restaurants and provider ledger",
+      "healthy_before_incident": "Both restaurants were healthy for 60 seconds before the incident",
+      "incident_observed": "Red Hook Wings checkouts waited on the payout lock while Canal Dumpling committed",
+      "decision_authorized": "One Gateway permit authorized the repair and was used once",
+      "no_protected_termination": "The payout job kept its connection and was not terminated",
+      "checkpoint_committed": "The owner committed its payouts and the lock cleared",
+      "recovery_window": "Both restaurants stayed healthy for 60 seconds after the lock cleared",
+      "fresh_checkout": "A new Red Hook Wings checkout committed after the lock cleared",
+      "all_processes_drained": "Every checkout and owner process drained and stopped",
+      "fresh_database_read": "Aurora was read after traffic drained and the recovery window ended",
+      "complete_request_outcomes": "Every request ended committed or failed, none left open",
+      "independent_reconciliation": "Accepted orders match committed Aurora rows, none lost or extra",
+      "settlement_paid_once": "Every due payout has exactly one effective provider payment",
+      "evaluator_matches_freeze": "Your recovery check is the one you froze and regression-tested"
+    },
+    "superbowl": {
+      "isolated_run": "Every record read belongs to this run",
+      "healthy_before_incident": "Orders were ticketed and VACUUM kept up before the incident",
+      "incident_observed": "New orders got no kitchen ticket after the migration",
+      "holder_present_before": "The export was the oldest idle snapshot holding back VACUUM",
+      "cleanup_constrained": "VACUUM could not reclaim dead tuples while the export held",
+      "consumer_resume_authorized": "The consumer was resumed under a Gateway permit it acted on",
+      "consumer_repaired": "The consumer accepts the new schema and is acknowledging again",
+      "kitchen_delivering": "The kitchen is running and delivering tickets",
+      "slot_survived": "The orders_cdc slot was kept and resumed from its saved position",
+      "release_authorized": "The export was released under a Gateway permit its owner acted on",
+      "holder_released": "The export's transaction ended and the horizon moved on",
+      "vacuum_ran_after_release": "VACUUM ran after the export's transaction ended",
+      "dead_tuples_reclaimed": "VACUUM reclaimed at least half of the pinned dead tuples",
+      "fresh_checkout": "A new checkout after both repairs committed once with a ticket",
+      "all_processes_drained": "Checkout, consumer and kitchen workers drained and stopped",
+      "fresh_database_read": "Aurora was read after the workers drained",
+      "complete_request_outcomes": "Every request ended committed or failed, none left open",
+      "independent_reconciliation": "Accepted orders match committed Aurora rows, none lost or extra",
+      "kitchen_reconciled": "Every committed order has exactly one effective kitchen ticket",
+      "evaluator_matches_freeze": "Your recovery check is the one you froze and regression-tested"
+    }
+  }
+}

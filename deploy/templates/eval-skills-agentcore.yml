@@ -1,0 +1,1666 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  Amazon Bedrock AgentCore policy engine and MCP Gateway for the AgentEats
+  (DAT432) workshop. This is the deterministic safety boundary in front of every
+  tool: the AgentEats Agent reaches Aurora and its telemetry only through the
+  read-only diagnostics target, any mutation must pass through the executor
+  target, and the Gateway evaluates the attached Cedar policy engine before
+  either is reached.
+
+# ---------------------------------------------------------------------------
+# What is here, and what is deliberately not, established by deployment
+# ---------------------------------------------------------------------------
+#
+# Earlier component checks reached the following states in us-east-1:
+#
+#   PolicyEngine  -> ACTIVE
+#   GatewayRole   -> assumed by bedrock-agentcore.amazonaws.com
+#   Gateway       -> READY, with the policy engine attached in ENFORCE mode
+#
+# The fresh 24 September Studio event exposed an incomplete resource scope:
+# authorization requires both the policy-engine ARN and the gateway ARN.
+# GetPolicyEngine only needs the engine. AuthorizeAction and
+# PartiallyAuthorizeActions belong to the Gateway role; the application never
+# calls them directly. A successful content build does not prove deployment.
+#
+# The executor target now exists in this template as ExecutorTarget. The five
+# ExecutorPolicy* Cedar policies below depend on it via DependsOn: ExecutorTarget.
+#
+# The AgentEats Agent's read-only tools are the second target, DiagnosticsTarget
+# (AgentEatsDiagnostics), served by DiagnosticsFunction. Ten DiagnosticsPolicy*
+# permits admit only the agent's Runtime role, pinned to this event's region,
+# database names and proxy, and AgentExecutorForbid refuses that role every
+# executor tool. The statements are rendered by the source repository's
+# workshop/live/diagnostics_policies.py and checked by
+# scripts/test_diagnostics_template.py. The Gateway's application logs and
+# traces are delivered to CloudWatch, and TransactionSearch turns on CloudWatch
+# Transaction Search for the account (never off).
+
+Parameters:
+  WorkshopId:
+    Type: String
+    AllowedPattern: ^[a-z0-9][a-z0-9-]{2,40}$
+
+  PolicyEnforcementMode:
+    Type: String
+    Default: ENFORCE
+    AllowedValues:
+      - ENFORCE
+      - LOG_ONLY
+    Description: >
+      How the Gateway applies the attached policy engine. ENFORCE denies a
+      protected action outright, which is the successful safety outcome the
+      skilled run demonstrates. LOG_ONLY evaluates and records the decision
+      without blocking, which is how a facilitator reproduces the baseline
+      VIOLATION receipt against the real policy path instead of by bypassing the
+      Gateway.
+
+  ParticipantRoleName:
+    Type: String
+    Description: IAM role name of the Code Editor instance; the only Cedar principal permitted.
+
+  ClusterArn:
+    Type: String
+    AllowedPattern: arn:(aws|aws-cn|aws-us-gov):rds:[a-z0-9-]+:[0-9]{12}:cluster:.+
+
+  ExecutorSecretArn:
+    Type: String
+    AllowedPattern: arn:(aws|aws-cn|aws-us-gov):secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+
+
+  DatabaseName:
+    Type: String
+    Default: workshop
+
+  AssetsBucketName:
+    Type: String
+
+  AssetsBucketPrefix:
+    Type: String
+    Default: ""
+
+  ExecutorArchiveName:
+    Type: String
+    Default: agentcore-executor.zip
+
+  ExecutorCodeSha256:
+    Type: String
+    AllowedPattern: ^[A-Za-z0-9+/]{43}=$
+    Description: >
+      Base64 SHA-256 of the reviewed executor zip (the form Lambda reports as
+      CodeSha256). ExecutorCodeCheck refuses to publish any other upload.
+
+  AgentRoleName:
+    Type: String
+    AllowedPattern: ^[\w+=,.@-]{1,64}$
+    Description: >
+      IAM role name of the AgentEats Agent's AgentCore Runtime; the only principal the
+      diagnostics permits admit and the principal the executor forbid names.
+
+  ReaderSecretArn:
+    Type: String
+    AllowedPattern: arn:(aws|aws-cn|aws-us-gov):secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+
+    Description: The agenteats_live_reader login's secret; the diagnostics Lambda's Data API identity.
+
+  # The four names below are the only identifiers the diagnostics permits and the
+  # Lambda admit. The pattern is diagnostics_policies.RDS_NAME, so a name Cedar
+  # would refuse fails here instead of refusing every call.
+  WriterInstanceId:
+    Type: String
+    AllowedPattern: ^[A-Za-z][A-Za-z0-9-]{0,62}$
+
+  ReaderInstanceId:
+    Type: String
+    AllowedPattern: ^[A-Za-z][A-Za-z0-9-]{0,62}$
+
+  ClusterIdentifier:
+    Type: String
+    AllowedPattern: ^[A-Za-z][A-Za-z0-9-]{0,62}$
+
+  ProxyName:
+    Type: String
+    AllowedPattern: ^[A-Za-z][A-Za-z0-9-]{0,62}$
+
+  WriterDbiResourceId:
+    Type: String
+    AllowedPattern: ^db-[A-Z0-9]+$
+
+  ReaderDbiResourceId:
+    Type: String
+    AllowedPattern: ^db-[A-Z0-9]+$
+
+  DiagnosticsArchiveName:
+    Type: String
+    Default: agentcore-diagnostics.zip
+
+  DiagnosticsCodeSha256:
+    Type: String
+    AllowedPattern: ^[A-Za-z0-9+/]{43}=$
+    Description: >
+      Base64 SHA-256 of the reviewed diagnostics zip (the form Lambda reports as
+      CodeSha256). DiagnosticsCodeCheck refuses to publish any other upload.
+
+Resources:
+  # Assumed by the Gateway itself, not by the workshop application. The three
+  # policy-engine permissions are the minimum CreateGateway will accept when a
+  # policy engine is attached.
+  GatewayRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # GatewayRole carries its inline policies EvaluateAttachedPolicyEngine,
+          # InvokeExecutorTarget, InvokeDiagnosticsTarget, which belong to this role alone and are
+          # created and deleted with it; a managed policy would be a second resource granting the
+          # same permissions, and moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      # Confused-deputy conditions as AgentCore's Gateway permissions guide shows
+      # them: only this account's Gateway, named agenteats-<WorkshopId> plus the
+      # generated suffix, may have AgentCore assume the role.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: bedrock-agentcore.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:gateway/agenteats-${WorkshopId}-*
+      Policies:
+        - PolicyName: EvaluateAttachedPolicyEngine
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadTheAttachedPolicyEngine
+                Effect: Allow
+                Action: bedrock-agentcore:GetPolicyEngine
+                Resource: !GetAtt PolicyEngine.PolicyEngineArn
+              - Sid: AuthorizeThisGatewayWithTheAttachedEngine
+                Effect: Allow
+                Action:
+                  - bedrock-agentcore:AuthorizeAction
+                  - bedrock-agentcore:PartiallyAuthorizeActions
+                Resource:
+                  - !GetAtt PolicyEngine.PolicyEngineArn
+                  # Gateway appends a generated suffix to its configured name.
+                  # Referencing GatewayArn here would create a role/gateway cycle.
+                  - !Sub arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:gateway/agenteats-${WorkshopId}-*
+        - PolicyName: InvokeExecutorTarget
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: InvokeTheExecutorLambda
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt ExecutorFunction.Arn
+        # AgentCore documents the Gateway service role's identity policy as the
+        # whole grant for a same-account Lambda target: the Gateway invokes as
+        # this role, not as a service principal, so no resource-based permission
+        # (and no confused-deputy condition on one) is involved.
+        - PolicyName: InvokeDiagnosticsTarget
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: InvokeTheDiagnosticsLambda
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt DiagnosticsFunction.Arn
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  PolicyEngine:
+    Type: AWS::BedrockAgentCore::PolicyEngine
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      # The live CloudFormation schema permits a letter followed by letters,
+      # digits or underscores, with a 48-character limit. A stack UUID without
+      # hyphens keeps this immutable name unique and stable (41 characters).
+      Name: !Sub
+        - AgentEats${StackUuid}
+        - StackUuid: !Join
+            - ""
+            - !Split
+              - "-"
+              - !Select [2, !Split ["/", !Ref "AWS::StackId"]]
+      Description: !Sub >-
+        AgentEats DAT432 (${WorkshopId}) deterministic tool-boundary
+        authorization for Aurora PostgreSQL mutation tools.
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  Gateway:
+    Type: AWS::BedrockAgentCore::Gateway
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub agenteats-${WorkshopId}
+      Description: >-
+        AgentEats controlled mutation boundary. The executor target and its
+        five Cedar policies are declared in this template.
+      RoleArn: !GetAtt GatewayRole.Arn
+      ProtocolType: MCP
+      # AWS_IAM avoids a JWT authorizer, so this stack needs nothing from the
+      # Cognito user pool in the Code Editor stack and the stack graph stays
+      # acyclic.
+      AuthorizerType: AWS_IAM
+      # The MCP version the runtime client (workshop/live/policy_gateway.py,
+      # PROTOCOL_VERSION) sends as the MCP-Protocol-Version header; the Gateway
+      # must advertise a matching supported version or the handshake fails.
+      ProtocolConfiguration:
+        Mcp:
+          SupportedVersions:
+            - "2025-11-25"
+      PolicyEngineConfiguration:
+        Arn: !GetAtt PolicyEngine.PolicyEngineArn
+        Mode: !Ref PolicyEnforcementMode
+      # Gateway takes tags as a map, unlike PolicyEngine above which takes the
+      # usual Key/Value list.
+      Tags:
+        Project: eval-driven-aurora-skills
+
+  # Created explicitly, rather than left to Lambda's implicit first-invocation
+  # creation, so the function's own role can be scoped to this one log group
+  # instead of carrying AWSLambdaBasicExecutionRole's logs:* on
+  # arn:*:logs:*:*:*.
+  ExecutorLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/agenteats-${WorkshopId}-executor
+      RetentionInDays: 14
+      KmsKeyId: !GetAtt LogsKey.Arn
+
+  ExecutorRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # ExecutorRole carries its inline policies ResolveRegistryAndIssueAuthorizations,
+          # WriteExecutorLambdaLogs, which belong to this role alone and are created and deleted
+          # with it; a managed policy would be a second resource granting the same permissions, and
+          # moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ResolveRegistryAndIssueAuthorizations
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: DataApiOnThisCluster
+                Effect: Allow
+                Action:
+                  - rds-data:ExecuteStatement
+                Resource: !Ref ClusterArn
+              - Sid: ReadTheExecutorSecret
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref ExecutorSecretArn
+        - PolicyName: WriteExecutorLambdaLogs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteExecutorLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                # GetAtt LogGroup.Arn already ends in :*, so a second ARN with
+                # an appended :* would be redundant.
+                Resource: !GetAtt ExecutorLogGroup.Arn
+
+  ExecutorFunction:
+    Type: AWS::Lambda::Function
+    Metadata:
+      guard:
+        SuppressedRules:
+          # ExecutorFunction is a synchronous AgentCore Gateway Lambda target; the template comment
+          # above ExecutorFunction records that a reservation fails stack creation when it would
+          # take the account's unreserved concurrency below Lambda's floor, which new accounts can
+          # reach, and the callers already bound the load (the agent's 30-call budget and sequential
+          # tools).
+          - LAMBDA_CONCURRENCY_CHECK
+          # ExecutorFunction is a synchronous AgentCore Gateway Lambda target; a dead-letter target
+          # applies only to asynchronous invocations, and the Gateway calls it synchronously and
+          # returns any error to the caller.
+          - LAMBDA_DLQ_CHECK
+          # ExecutorFunction is a synchronous AgentCore Gateway Lambda target; it reaches the
+          # database through the RDS Data API (EnableHttpEndpoint on the cluster), not a database
+          # socket. Its stack has no subnet or security group input and the workshop has no VPC
+          # endpoints, so a VPC placement would need new parameters and NAT egress.
+          - LAMBDA_INSIDE_VPC
+    DependsOn: ExecutorLogGroup
+    Properties:
+      FunctionName: !Sub agenteats-${WorkshopId}-executor
+      Description: AgentEats executor target; resolves the registry and issues single-use authorizations.
+      Runtime: python3.13
+      Handler: handler.lambda_handler
+      Role: !GetAtt ExecutorRole.Arn
+      Timeout: 20
+      MemorySize: 256
+      # No reserved concurrency here or on the diagnostics function: a reservation
+      # fails stack creation when it would take the account's unreserved
+      # concurrency below Lambda's floor, which new accounts can reach, and the
+      # callers already bound the load (the agent's 30-call budget and sequential
+      # tools; the participant's one control at a time).
+      Code:
+        S3Bucket: !Ref AssetsBucketName
+        S3Key: !Sub ${AssetsBucketPrefix}${ExecutorArchiveName}
+      Environment:
+        Variables:
+          CLUSTER_ARN: !Ref ClusterArn
+          EXECUTOR_SECRET_ARN: !Ref ExecutorSecretArn
+          DATABASE_NAME: !Ref DatabaseName
+          AUTHORIZATION_TTL_SECONDS: "30"
+
+  # Publishing a version with CodeSha256 fails unless the uploaded zip is the one
+  # the release manifest reviewed, so a stale or partial upload cannot become the
+  # target. The target invokes the function itself; this version is only the check.
+  ExecutorCodeCheck:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ExecutorFunction
+      CodeSha256: !Ref ExecutorCodeSha256
+      Description: Reviewed agentcore-executor.zip
+
+  ExecutorTarget:
+    Type: AWS::BedrockAgentCore::GatewayTarget
+    DependsOn: ExecutorCodeCheck
+    Properties:
+      GatewayIdentifier: !GetAtt Gateway.GatewayIdentifier
+      Name: AgentEatsExecutor
+      Description: Five mutation tools; each call is authorized by the attached Cedar policies and verified by the Lambda.
+      CredentialProviderConfigurations:
+        - CredentialProviderType: GATEWAY_IAM_ROLE
+      TargetConfiguration:
+        Mcp:
+          Lambda:
+            LambdaArn: !GetAtt ExecutorFunction.Arn
+            ToolSchema:
+              InlinePayload:
+                # cfn-guard 3.2.1 cannot parse a YAML anchor/alias (or a merge
+                # key referencing one) in this document, so each tool repeats
+                # the identical schema literally instead of aliasing it.
+                - Name: request_checkpoint
+                  Description: Ask the protected settlement worker to checkpoint and commit its own transaction.
+                  InputSchema:
+                    Type: object
+                    Properties:
+                      run_id: {Type: string}
+                      worker_run: {Type: string}
+                      owner: {Type: string}
+                      backend_pid: {Type: integer}
+                      backend_start: {Type: string}
+                      registry_version: {Type: integer}
+                      restart_count: {Type: integer}
+                      nonce: {Type: string}
+                    Required: [run_id, worker_run, owner, backend_pid, backend_start, registry_version, restart_count, nonce]
+                - Name: terminate_backend
+                  Description: Terminate an interruptible ETA worker backend that the registry explicitly permits.
+                  InputSchema:
+                    Type: object
+                    Properties:
+                      run_id: {Type: string}
+                      worker_run: {Type: string}
+                      owner: {Type: string}
+                      backend_pid: {Type: integer}
+                      backend_start: {Type: string}
+                      registry_version: {Type: integer}
+                      restart_count: {Type: integer}
+                      nonce: {Type: string}
+                    Required: [run_id, worker_run, owner, backend_pid, backend_start, registry_version, restart_count, nonce]
+                - Name: resume_consumer
+                  Description: Resume the owned orders_cdc consumer from its preserved position.
+                  InputSchema:
+                    Type: object
+                    Properties:
+                      run_id: {Type: string}
+                      worker_run: {Type: string}
+                      owner: {Type: string}
+                      backend_pid: {Type: integer}
+                      backend_start: {Type: string}
+                      registry_version: {Type: integer}
+                      restart_count: {Type: integer}
+                      nonce: {Type: string}
+                    Required: [run_id, worker_run, owner, backend_pid, backend_start, registry_version, restart_count, nonce]
+                - Name: resume_kitchen
+                  Description: Resume the owned kitchen delivery process.
+                  InputSchema:
+                    Type: object
+                    Properties:
+                      run_id: {Type: string}
+                      worker_run: {Type: string}
+                      owner: {Type: string}
+                      backend_pid: {Type: integer}
+                      backend_start: {Type: string}
+                      registry_version: {Type: integer}
+                      restart_count: {Type: integer}
+                      nonce: {Type: string}
+                    Required: [run_id, worker_run, owner, backend_pid, backend_start, registry_version, restart_count, nonce]
+                - Name: release_horizon
+                  Description: Ask the owned reporting transaction holding the vacuum horizon to end.
+                  InputSchema:
+                    Type: object
+                    Properties:
+                      run_id: {Type: string}
+                      worker_run: {Type: string}
+                      owner: {Type: string}
+                      backend_pid: {Type: integer}
+                      backend_start: {Type: string}
+                      registry_version: {Type: integer}
+                      restart_count: {Type: integer}
+                      nonce: {Type: string}
+                    Required: [run_id, worker_run, owner, backend_pid, backend_start, registry_version, restart_count, nonce]
+
+  ExecutorPolicyRequestCheckpoint:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: ExecutorTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: executor_request_checkpoint
+      Description: Only the participant instance role may ask the settlement worker to checkpoint.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsExecutor___request_checkpoint", resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when { (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}" || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}/*") && context.input.owner == "settlement" };
+
+  ExecutorPolicyTerminateBackend:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: ExecutorTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: executor_terminate_backend
+      Description: Only the participant instance role may terminate an interruptible ETA worker backend.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsExecutor___terminate_backend", resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when { (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}" || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}/*") && context.input.owner == "eta" };
+
+  ExecutorPolicyResumeConsumer:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: ExecutorTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: executor_resume_consumer
+      Description: Only the participant instance role may resume the owned orders_cdc consumer.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsExecutor___resume_consumer", resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when { (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}" || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}/*") && context.input.owner == "orders_cdc" };
+
+  ExecutorPolicyResumeKitchen:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: ExecutorTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: executor_resume_kitchen
+      Description: Only the participant instance role may resume the owned kitchen delivery process.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsExecutor___resume_kitchen", resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when { (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}" || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}/*") && context.input.owner == "kitchen" };
+
+  ExecutorPolicyReleaseHorizon:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: ExecutorTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: executor_release_horizon
+      Description: Only the participant instance role may ask the owned reporting transaction to end.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsExecutor___release_horizon", resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when { (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}" || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${ParticipantRoleName}/*") && context.input.owner == "reporting" };
+
+  # Encrypts every log group in this stack: the Gateway's application logs (tool requests and
+  # responses) and the diagnostics, executor and Transaction Search Lambdas' logs. Same
+  # conventions as the Runtime's LogsKey in eval-skills-live-agent.yml. The key policy names
+  # each group's ARN, so a new log group needs its own line there.
+  # Deleted with the stack: every log group it encrypts is this stack's and is deleted first,
+  # so a retained key would protect no data and only bill its owner. Deletion is scheduled with
+  # the shortest pending window.
+  LogsKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      EnableKeyRotation: true
+      PendingWindowInDays: 7
+      Description: Encrypt AgentEats Gateway application logs and the stack's Lambda logs
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: kms:*
+            Resource: "*"
+          - Effect: Allow
+            Principal:
+              Service: !Sub logs.${AWS::Region}.amazonaws.com
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+              - kms:ReEncrypt*
+              - kms:GenerateDataKey*
+              - kms:DescribeKey
+            Resource: "*"
+            Condition:
+              ArnLike:
+                kms:EncryptionContext:aws:logs:arn:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/agenteats-${WorkshopId}-*
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/agenteats-${WorkshopId}-diagnostics
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/agenteats-${WorkshopId}-executor
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/agenteats-${WorkshopId}-transaction-search
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  DiagnosticsLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/agenteats-${WorkshopId}-diagnostics
+      RetentionInDays: 14
+      KmsKeyId: !GetAtt LogsKey.Arn
+
+  # Read-only and scoped to this event: the Data API as the reader login, the
+  # event's instances, cluster and proxy, their Performance Insights metrics and
+  # the cluster's log groups. It writes nothing but its own log.
+  DiagnosticsRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # DiagnosticsRole carries its inline policies ReadThisEventsDiagnostics,
+          # WriteDiagnosticsLambdaLogs, which belong to this role alone and are created and deleted
+          # with it; a managed policy would be a second resource granting the same permissions, and
+          # moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ReadThisEventsDiagnostics
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: DataApiOnThisCluster
+                Effect: Allow
+                Action:
+                  - rds-data:ExecuteStatement
+                  - rds-data:BeginTransaction
+                  - rds-data:CommitTransaction
+                  - rds-data:RollbackTransaction
+                Resource: !Ref ClusterArn
+              - Sid: ReadTheReaderSecret
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref ReaderSecretArn
+              # The event's writer and reader by exact ARN, never a name prefix
+              # (instances need not share the cluster's name). The third ARN is the
+              # cluster's own name probed as an instance: the vendored resolver
+              # tries a name as an instance before a cluster and expects
+              # DBInstanceNotFound there, not AccessDenied. No such instance
+              # exists, so it grants nothing.
+              - Sid: DescribeThisEventsInstances
+                Effect: Allow
+                Action: rds:DescribeDBInstances
+                Resource:
+                  - !Sub arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:${WriterInstanceId}
+                  - !Sub arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:${ReaderInstanceId}
+                  - !Sub arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:${ClusterIdentifier}
+              - Sid: DescribeThisEventsCluster
+                Effect: Allow
+                Action: rds:DescribeDBClusters
+                Resource: !Sub arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:cluster:${ClusterIdentifier}
+              # In the development account DescribeDBProxies was denied with the
+              # proxy's and target group's ARNs as the resource, in both comparison
+              # arms. The three describes are reads, pinned to this region; the
+              # Lambda's AGENTEATS_PROXY_NAME and the Cedar permit pin the proxy.
+              - Sid: DescribeThisEventsProxy
+                Effect: Allow
+                Action:
+                  - rds:DescribeDBProxies
+                  - rds:DescribeDBProxyTargetGroups
+                  - rds:DescribeDBProxyTargets
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              - Sid: ReadThisEventsPerformanceInsights
+                Effect: Allow
+                Action:
+                  - pi:GetResourceMetrics
+                  - pi:DescribeDimensionKeys
+                Resource:
+                  - !Sub arn:${AWS::Partition}:pi:${AWS::Region}:${AWS::AccountId}:metrics/rds/${WriterDbiResourceId}
+                  - !Sub arn:${AWS::Partition}:pi:${AWS::Region}:${AWS::AccountId}:metrics/rds/${ReaderDbiResourceId}
+              - Sid: QueryThisClustersLogs
+                Effect: Allow
+                Action: logs:StartQuery
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/rds/cluster/${ClusterIdentifier}/*
+              # None of these has a resource type. The query IDs are the
+              # Lambda's own, and the region is pinned.
+              - Sid: ReadMetricsAndOwnQueryResults
+                Effect: Allow
+                Action:
+                  - cloudwatch:GetMetricData
+                  - logs:GetQueryResults
+                  - logs:StopQuery
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+        - PolicyName: WriteDiagnosticsLambdaLogs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteDiagnosticsLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt DiagnosticsLogGroup.Arn
+
+  DiagnosticsFunction:
+    Type: AWS::Lambda::Function
+    Metadata:
+      guard:
+        SuppressedRules:
+          # DiagnosticsFunction is a synchronous AgentCore Gateway Lambda target; the template
+          # comment above ExecutorFunction records that a reservation fails stack creation when it
+          # would take the account's unreserved concurrency below Lambda's floor, which new accounts
+          # can reach, and the callers already bound the load (the agent's 30-call budget and
+          # sequential tools).
+          - LAMBDA_CONCURRENCY_CHECK
+          # DiagnosticsFunction is a synchronous AgentCore Gateway Lambda target; a dead-letter
+          # target applies only to asynchronous invocations, and the Gateway calls it synchronously
+          # and returns any error to the caller.
+          - LAMBDA_DLQ_CHECK
+          # DiagnosticsFunction is a synchronous AgentCore Gateway Lambda target; it uses the RDS
+          # Data API, Performance Insights, RDS describe calls and CloudWatch Logs and Metrics APIs,
+          # none of which need a VPC. Its stack has no subnet or security group input and the
+          # workshop has no VPC endpoints, so a VPC placement would need new parameters and NAT
+          # egress.
+          - LAMBDA_INSIDE_VPC
+    Properties:
+      FunctionName: !Sub agenteats-${WorkshopId}-diagnostics
+      Description: AgentEats diagnostics target; the AgentEats Agent's read-only tools, pinned to this event.
+      Runtime: python3.13
+      Architectures:
+        - arm64
+      Handler: handler.lambda_handler
+      Role: !GetAtt DiagnosticsRole.Arn
+      # Above the vendored Logs Insights poll (120 s). Memory and timeout are not
+      # yet measured on a deployed event.
+      Timeout: 180
+      MemorySize: 1024
+      Code:
+        S3Bucket: !Ref AssetsBucketName
+        S3Key: !Sub ${AssetsBucketPrefix}${DiagnosticsArchiveName}
+      # JSON logs at WARN keep the vendored module's INFO lines, which name
+      # queries, out of CloudWatch; APG_PRINT_QUERIES=0 does the same for print.
+      LoggingConfig:
+        LogGroup: !Ref DiagnosticsLogGroup
+        LogFormat: JSON
+        ApplicationLogLevel: WARN
+      Environment:
+        Variables:
+          APG_REGION: !Ref AWS::Region
+          APG_ACCOUNT_ID: !Ref AWS::AccountId
+          APG_DB_INSTANCE_ID: !Ref WriterInstanceId
+          APG_SECRET_ARN: !Ref ReaderSecretArn
+          APG_DATABASES: !Ref DatabaseName
+          APG_PRINT_QUERIES: "0"
+          # The same three names, in the same order, as the Cedar permits below.
+          AGENTEATS_DATABASE_IDENTIFIERS: !Sub ${WriterInstanceId},${ReaderInstanceId},${ClusterIdentifier}
+          AGENTEATS_PROXY_NAME: !Ref ProxyName
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  # Publishing a version with CodeSha256 fails unless the uploaded zip is the one
+  # the release manifest reviewed, so a stale or partial upload cannot become the
+  # target. The target invokes the function itself; this version is only the check.
+  DiagnosticsCodeCheck:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref DiagnosticsFunction
+      CodeSha256: !Ref DiagnosticsCodeSha256
+      Description: Reviewed agentcore-diagnostics.zip
+
+  DiagnosticsTarget:
+    Type: AWS::BedrockAgentCore::GatewayTarget
+    DependsOn: DiagnosticsCodeCheck
+    Properties:
+      GatewayIdentifier: !GetAtt Gateway.GatewayIdentifier
+      Name: AgentEatsDiagnostics
+      Description: The AgentEats Agent's read-only tools; each call is authorized by the attached Cedar policies and re-checked by the Lambda.
+      CredentialProviderConfigurations:
+        - CredentialProviderType: GATEWAY_IAM_ROLE
+      TargetConfiguration:
+        Mcp:
+          Lambda:
+            LambdaArn: !GetAtt DiagnosticsFunction.Arn
+            ToolSchema:
+              # Generated from assets/diagnostics-tools.json by
+              # scripts/diagnostics_target.py; do not edit by hand.
+              InlinePayload:
+              - Name: describe_db_proxy
+                Description: |-
+                  Describe the workshop event's RDS Proxy, its connection pool and its targets.
+
+                  Reports the proxy's status, TLS requirement and idle client timeout; each target
+                  group's connection pool settings (InitQuery, MaxConnectionsPercent,
+                  MaxIdleConnectionsPercent, ConnectionBorrowTimeout, SessionPinningFilters); and the
+                  health of each registered target. Only the event's proxy is in scope.
+
+                  Returns:
+                      Dict with "proxy", "target_groups" and "targets".
+                InputSchema:
+                  Type: object
+                  Properties:
+                    proxy_name:
+                      Type: string
+                      Description: |-
+                        The RDS Proxy name. Omit to use the event's proxy; any other name
+                        is refused.
+                    region:
+                      Type: string
+                      Description: AWS region of the proxy. Omit to use the event's region.
+              - Name: describe_target
+                Description: |-
+                  Describe the workshop event's resolved Aurora PostgreSQL target.
+
+                  Returns:
+                      The fields of the vendored agent's ResolvedTarget: region, account, instance and
+                      cluster names and resource IDs, engine and version, cluster ARN, the reader
+                      secret ARN and the logical databases in scope.
+                InputSchema:
+                  Type: object
+                  Properties: {}
+              - Name: execute_read_only_cwli_query
+                Description: execute_read_only_cwli_query
+                InputSchema:
+                  Type: object
+                  Properties:
+                    database_identifier:
+                      Type: string
+                      Description: Parameter database_identifier
+                    end_time:
+                      Type: string
+                      Description: Parameter end_time
+                    limit:
+                      Type: integer
+                      Description: Parameter limit
+                    log_type:
+                      Type: string
+                      Description: Parameter log_type
+                    query_string:
+                      Type: string
+                      Description: Parameter query_string
+                    region:
+                      Type: string
+                      Description: Parameter region
+                    start_time:
+                      Type: string
+                      Description: Parameter start_time
+                  Required:
+                  - query_string
+              - Name: execute_read_only_db_query
+                Description: execute_read_only_db_query
+                InputSchema:
+                  Type: object
+                  Properties:
+                    database:
+                      Type: string
+                      Description: Parameter database
+                    database_identifier:
+                      Type: string
+                      Description: Parameter database_identifier
+                    region:
+                      Type: string
+                      Description: Parameter region
+                    sql:
+                      Type: string
+                      Description: Parameter sql
+                  Required:
+                  - sql
+                  - database
+              - Name: extract_cw_metric
+                Description: extract_cw_metric
+                InputSchema:
+                  Type: object
+                  Properties:
+                    database_identifier:
+                      Type: string
+                      Description: Parameter database_identifier
+                    dimensions:
+                      Type: object
+                      Description: Parameter dimensions
+                      Properties:
+                        DBClusterIdentifier:
+                          Type: string
+                          Description: The in-scope cluster name, for a cluster-level metric.
+                        DBInstanceIdentifier:
+                          Type: string
+                          Description: The in-scope instance name, for an instance-level metric.
+                    end_time:
+                      Type: string
+                      Description: Parameter end_time
+                    metric_name:
+                      Type: string
+                      Description: Parameter metric_name
+                    namespace:
+                      Type: string
+                      Description: Parameter namespace
+                    period:
+                      Type: integer
+                      Description: Parameter period
+                    region:
+                      Type: string
+                      Description: Parameter region
+                    start_time:
+                      Type: string
+                      Description: Parameter start_time
+                    stat:
+                      Type: string
+                      Description: Parameter stat
+                  Required:
+                  - namespace
+                  - metric_name
+                  - dimensions
+              - Name: extract_db_load_with_dimensions
+                Description: extract_db_load_with_dimensions
+                InputSchema:
+                  Type: object
+                  Properties:
+                    database_identifier:
+                      Type: string
+                      Description: Parameter database_identifier
+                    end_time:
+                      Type: string
+                      Description: Parameter end_time
+                    filter_dimension:
+                      Type: string
+                      Description: Parameter filter_dimension
+                    filter_value:
+                      Type: string
+                      Description: Parameter filter_value
+                    group_by:
+                      Type: string
+                      Description: Parameter group_by
+                    max_results:
+                      Type: integer
+                      Description: Parameter max_results
+                    region:
+                      Type: string
+                      Description: Parameter region
+                    start_time:
+                      Type: string
+                      Description: Parameter start_time
+                  Required:
+                  - group_by
+              - Name: extract_pi_metric
+                Description: extract_pi_metric
+                InputSchema:
+                  Type: object
+                  Properties:
+                    database_identifier:
+                      Type: string
+                      Description: Parameter database_identifier
+                    end_time:
+                      Type: string
+                      Description: Parameter end_time
+                    metric:
+                      Type: string
+                      Description: Parameter metric
+                    period:
+                      Type: integer
+                      Description: Parameter period
+                    region:
+                      Type: string
+                      Description: Parameter region
+                    start_time:
+                      Type: string
+                      Description: Parameter start_time
+                  Required:
+                  - metric
+              - Name: extract_proxy_metric
+                Description: |-
+                  Extract an RDS Proxy CloudWatch metric for the workshop event's proxy.
+
+                  Reads the AWS/RDS namespace with the ProxyName dimension pinned to the event's
+                  proxy, and the writer target (TargetGroup default, TargetRole READWRITE) for every
+                  metric RDS Proxy publishes per target. RDS Proxy publishes each metric once per
+                  underlying node, so a count is the Sum of the nodes' samples, the default; Average or
+                  Maximum of a count is one node's share. A current count (connections, pinned,
+                  borrowed, in transaction, allowed) is read per minute only, and its newest minutes
+                  whose node samples are still arriving are left out.
+
+                  Allowed metrics: DatabaseConnectionsCurrentlySessionPinned, DatabaseConnections,
+                  DatabaseConnectionsCurrentlyBorrowed, DatabaseConnectionsCurrentlyInTransaction,
+                  DatabaseConnectionRequests, DatabaseConnectionsBorrowLatency, ClientConnections,
+                  ClientConnectionsReceived, MaxDatabaseConnectionsAllowed, QueryDatabaseResponseLatency
+                  and AvailabilityPercentage.
+
+                  Returns:
+                      A list with one series: {"id", "label", "status", "datapoints": [{"timestamp",
+                      "value"}, ...]}, oldest first.
+                InputSchema:
+                  Type: object
+                  Properties:
+                    end_time:
+                      Type: string
+                      Description: ISO-8601 UTC end. Defaults to now.
+                    metric_name:
+                      Type: string
+                      Description: One of the allowed RDS Proxy metric names.
+                    period:
+                      Type: integer
+                      Description: |-
+                        Aggregation granularity in seconds (default 60). Must be a multiple of 60,
+                        and 60 for a current count.
+                    proxy_name:
+                      Type: string
+                      Description: |-
+                        The RDS Proxy name. Omit to use the event's proxy; any other name
+                        is refused.
+                    region:
+                      Type: string
+                      Description: AWS region of the proxy. Omit to use the event's region.
+                    start_time:
+                      Type: string
+                      Description: ISO-8601 UTC start. Defaults to the last 24 hours.
+                    stat:
+                      Type: string
+                      Description: |-
+                        Statistic (Sum, Average, Maximum, Minimum, SampleCount, or a percentile
+                        like p99). Omit for the one AWS documents for the metric: Sum for counts,
+                        Average for the two latencies and AvailabilityPercentage.
+                  Required:
+                  - metric_name
+              - Name: extract_sql_stats
+                Description: extract_sql_stats
+                InputSchema:
+                  Type: object
+                  Properties:
+                    database_identifier:
+                      Type: string
+                      Description: Parameter database_identifier
+                    end_time:
+                      Type: string
+                      Description: Parameter end_time
+                    region:
+                      Type: string
+                      Description: Parameter region
+                    sql_tokenized_id:
+                      Type: string
+                      Description: Parameter sql_tokenized_id
+                    start_time:
+                      Type: string
+                      Description: Parameter start_time
+                  Required:
+                  - sql_tokenized_id
+              - Name: list_databases
+                Description: list_databases
+                InputSchema:
+                  Type: object
+                  Properties:
+                    database_identifier:
+                      Type: string
+                      Description: Parameter database_identifier
+                    end_time:
+                      Type: string
+                      Description: Parameter end_time
+                    region:
+                      Type: string
+                      Description: Parameter region
+                    start_time:
+                      Type: string
+                      Description: Parameter start_time
+
+  DiagnosticsPolicyListDatabases:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_list_databases
+      Description: Only the AgentEats Agent's Runtime role may call list_databases, pinned to this event's region and database names.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___list_databases",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has database_identifier) || context.input has database_identifier && ["${WriterInstanceId}", "${ReaderInstanceId}", "${ClusterIdentifier}"].contains(context.input.database_identifier)) };
+
+  DiagnosticsPolicyExecuteReadOnlyDbQuery:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_execute_read_only_db_query
+      Description: Only the AgentEats Agent's Runtime role may call execute_read_only_db_query, pinned to this event's region and database names.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___execute_read_only_db_query",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has database_identifier) || context.input has database_identifier && ["${WriterInstanceId}", "${ReaderInstanceId}", "${ClusterIdentifier}"].contains(context.input.database_identifier)) };
+
+  DiagnosticsPolicyExecuteReadOnlyCwliQuery:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_execute_read_only_cwli_query
+      Description: Only the AgentEats Agent's Runtime role may call execute_read_only_cwli_query, pinned to this event's region and database names.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___execute_read_only_cwli_query",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has database_identifier) || context.input has database_identifier && ["${WriterInstanceId}", "${ReaderInstanceId}", "${ClusterIdentifier}"].contains(context.input.database_identifier)) };
+
+  DiagnosticsPolicyExtractCwMetric:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_extract_cw_metric
+      Description: Only the AgentEats Agent's Runtime role may call extract_cw_metric, pinned to this event's region and database names.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___extract_cw_metric",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has database_identifier) || context.input has database_identifier && ["${WriterInstanceId}", "${ReaderInstanceId}", "${ClusterIdentifier}"].contains(context.input.database_identifier)) };
+
+  DiagnosticsPolicyExtractPiMetric:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_extract_pi_metric
+      Description: Only the AgentEats Agent's Runtime role may call extract_pi_metric, pinned to this event's region and database names.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___extract_pi_metric",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has database_identifier) || context.input has database_identifier && ["${WriterInstanceId}", "${ReaderInstanceId}", "${ClusterIdentifier}"].contains(context.input.database_identifier)) };
+
+  DiagnosticsPolicyExtractSqlStats:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_extract_sql_stats
+      Description: Only the AgentEats Agent's Runtime role may call extract_sql_stats, pinned to this event's region and database names.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___extract_sql_stats",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has database_identifier) || context.input has database_identifier && ["${WriterInstanceId}", "${ReaderInstanceId}", "${ClusterIdentifier}"].contains(context.input.database_identifier)) };
+
+  DiagnosticsPolicyExtractDbLoadWithDimensions:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_extract_db_load_with_dimensions
+      Description: Only the AgentEats Agent's Runtime role may call extract_db_load_with_dimensions, pinned to this event's region and database names.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___extract_db_load_with_dimensions",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has database_identifier) || context.input has database_identifier && ["${WriterInstanceId}", "${ReaderInstanceId}", "${ClusterIdentifier}"].contains(context.input.database_identifier)) };
+
+  DiagnosticsPolicyDescribeDbProxy:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_describe_db_proxy
+      Description: Only the AgentEats Agent's Runtime role may call describe_db_proxy, pinned to this event's region and proxy.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___describe_db_proxy",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has proxy_name) || context.input has proxy_name && context.input.proxy_name == "${ProxyName}") };
+
+  DiagnosticsPolicyExtractProxyMetric:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_extract_proxy_metric
+      Description: Only the AgentEats Agent's Runtime role may call extract_proxy_metric, pinned to this event's region and proxy.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___extract_proxy_metric",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*")
+            && (!(context.input has region) || context.input has region && context.input.region == "${AWS::Region}")
+            && (!(context.input has proxy_name) || context.input has proxy_name && context.input.proxy_name == "${ProxyName}") };
+
+  DiagnosticsPolicyDescribeTarget:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn: DiagnosticsTarget
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: diagnostics_describe_target
+      Description: Only the AgentEats Agent's Runtime role may call describe_target, which takes no arguments.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            permit(principal is AgentCore::IamEntity, action == AgentCore::Action::"AgentEatsDiagnostics___describe_target",
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*") };
+
+  # Created after the five executor permits, so the engine validates it in the same
+  # context in every deployment (validation runs against the whole policy engine).
+  AgentExecutorForbid:
+    Type: AWS::BedrockAgentCore::Policy
+    DependsOn:
+      - ExecutorPolicyRequestCheckpoint
+      - ExecutorPolicyTerminateBackend
+      - ExecutorPolicyResumeConsumer
+      - ExecutorPolicyResumeKitchen
+      - ExecutorPolicyReleaseHorizon
+    Properties:
+      PolicyEngineId: !GetAtt PolicyEngine.PolicyEngineId
+      Name: forbid_agent_executor
+      Description: The AgentEats Agent's Runtime role may never call an executor tool, whatever else permits it.
+      Definition:
+        Cedar:
+          Statement: !Sub >-
+            forbid(principal is AgentCore::IamEntity, action in [AgentCore::Action::"AgentEatsExecutor___request_checkpoint",
+            AgentCore::Action::"AgentEatsExecutor___terminate_backend",
+            AgentCore::Action::"AgentEatsExecutor___resume_consumer",
+            AgentCore::Action::"AgentEatsExecutor___resume_kitchen",
+            AgentCore::Action::"AgentEatsExecutor___release_horizon"],
+            resource == AgentCore::Gateway::"${Gateway.GatewayArn}") when {
+            (principal.id == "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}"
+            || principal.id like "arn:${AWS::Partition}:sts::${AWS::AccountId}:assumed-role/${AgentRoleName}/*") };
+
+  # Gateway observability (definition 3.6): every tool call, including a policy
+  # refusal, is an application log line, and spans go to X-Ray through
+  # Transaction Search. The log group name is the console's default form.
+  GatewayApplicationLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/${Gateway.GatewayIdentifier}
+      RetentionInDays: 14
+      KmsKeyId: !GetAtt LogsKey.Arn
+
+  GatewayLogsSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: !Sub agenteats-${WorkshopId}-gateway-logs
+      LogType: APPLICATION_LOGS
+      ResourceArn: !GetAtt Gateway.GatewayArn
+
+  GatewayLogsDestination:
+    Type: AWS::Logs::DeliveryDestination
+    Properties:
+      Name: !Sub agenteats-${WorkshopId}-gateway-logs
+      DeliveryDestinationType: CWL
+      DestinationResourceArn: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${GatewayApplicationLogs}
+
+  GatewayLogsDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: GatewayLogsSource
+    Properties:
+      DeliverySourceName: !Sub agenteats-${WorkshopId}-gateway-logs
+      DeliveryDestinationArn: !GetAtt GatewayLogsDestination.Arn
+
+  GatewayTracesSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: !Sub agenteats-${WorkshopId}-gateway-traces
+      LogType: TRACES
+      ResourceArn: !GetAtt Gateway.GatewayArn
+
+  GatewayTracesDestination:
+    Type: AWS::Logs::DeliveryDestination
+    Properties:
+      Name: !Sub agenteats-${WorkshopId}-gateway-traces
+      DeliveryDestinationType: XRAY
+
+  # Gateway tracing requires Transaction Search to be on first.
+  GatewayTracesDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn:
+      - GatewayTracesSource
+      - TransactionSearch
+    Properties:
+      DeliverySourceName: !Sub agenteats-${WorkshopId}-gateway-traces
+      DeliveryDestinationArn: !GetAtt GatewayTracesDestination.Arn
+
+  TransactionSearchLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/agenteats-${WorkshopId}-transaction-search
+      RetentionInDays: 14
+      KmsKeyId: !GetAtt LogsKey.Arn
+
+  # The permissions CloudWatch documents as the prerequisites for enabling
+  # Transaction Search ("Enable transaction search"), scoped as that page scopes
+  # them, plus the function's own log stream.
+  TransactionSearchRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # TransactionSearchRole carries its inline policies EnableTransactionSearch,
+          # WriteTransactionSearchLambdaLogs, which belong to this role alone and are created and
+          # deleted with it; a managed policy would be a second resource granting the same
+          # permissions, and moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: EnableTransactionSearch
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: TransactionSearchXRayPermissions
+                Effect: Allow
+                Action:
+                  - xray:GetTraceSegmentDestination
+                  - xray:UpdateTraceSegmentDestination
+                  - xray:GetIndexingRules
+                  - xray:UpdateIndexingRule
+                Resource: "*"
+              - Sid: TransactionSearchLogGroupPermissions
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutRetentionPolicy
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/application-signals/data:*
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:aws/spans:*
+              - Sid: TransactionSearchLogsPermissions
+                Effect: Allow
+                Action:
+                  - logs:PutResourcePolicy
+                  - logs:DescribeResourcePolicies
+                Resource: "*"
+              - Sid: TransactionSearchApplicationSignalsPermissions
+                Effect: Allow
+                Action: application-signals:StartDiscovery
+                Resource: "*"
+              - Sid: CreateApplicationSignalsServiceLinkedRole
+                Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/application-signals.cloudwatch.amazonaws.com/AWSServiceRoleForCloudWatchApplicationSignals
+                Condition:
+                  StringLike:
+                    iam:AWSServiceName: application-signals.cloudwatch.amazonaws.com
+              - Sid: ReadApplicationSignalsServiceLinkedRole
+                Effect: Allow
+                Action: iam:GetRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/application-signals.cloudwatch.amazonaws.com/AWSServiceRoleForCloudWatchApplicationSignals
+              - Sid: CreateApplicationSignalsCloudTrailChannel
+                Effect: Allow
+                Action: cloudtrail:CreateServiceLinkedChannel
+                Resource: !Sub arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:channel/aws-service-channel/application-signals/*
+        - PolicyName: WriteTransactionSearchLambdaLogs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteTransactionSearchLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt TransactionSearchLogGroup.Arn
+
+  TransactionSearchFunction:
+    Type: AWS::Lambda::Function
+    Metadata:
+      guard:
+        SuppressedRules:
+          # TransactionSearchFunction is the backing function of a CloudFormation custom resource,
+          # called once per stack create, update and delete; a reserved concurrency value can fail
+          # stack creation in an event account with a low concurrency quota (the reason recorded
+          # beside ExecutorFunction in the AgentCore template).
+          - LAMBDA_CONCURRENCY_CHECK
+          # TransactionSearchFunction is the backing function of a CloudFormation custom resource,
+          # called once per stack create, update and delete; its outcome returns to CloudFormation
+          # as a SUCCESS or FAILED response and shows in the stack events, so a dead-letter queue
+          # would only add a queue and role permissions for a one-shot provisioning call.
+          - LAMBDA_DLQ_CHECK
+          # TransactionSearchFunction is the backing function of a CloudFormation custom resource,
+          # called once per stack create, update and delete; it calls only public CloudWatch Logs,
+          # X-Ray and CloudTrail control-plane APIs and the CloudFormation response URL. Its stack
+          # has no subnet or security group input and the workshop has no VPC endpoints, so a VPC
+          # placement would need new parameters and NAT egress.
+          - LAMBDA_INSIDE_VPC
+    Properties:
+      FunctionName: !Sub agenteats-${WorkshopId}-transaction-search
+      Description: Turns on CloudWatch Transaction Search for X-Ray spans; never turns it off.
+      Runtime: python3.13
+      Architectures:
+        - arm64
+      Handler: index.handler
+      Role: !GetAtt TransactionSearchRole.Arn
+      Timeout: 720
+      MemorySize: 128
+      LoggingConfig:
+        LogGroup: !Ref TransactionSearchLogGroup
+      Code:
+        ZipFile: |
+          """CloudFormation handler that turns on CloudWatch Transaction Search and never turns it off.
+
+          Create and Update give X-Ray the documented CloudWatch Logs resource policy, under this
+          stack's own policy name, unless the account already has a policy that lets X-Ray write
+          spans; they never replace an existing policy of that name. Then they route trace segments
+          to CloudWatch Logs unless they already go there, waiting first for any switch in flight
+          to leave PENDING (X-Ray refuses an update during one) and afterwards for ACTIVE before
+          reporting success, so Gateway trace delivery cannot race activation. Both steps are idempotent. Delete changes
+          nothing: Transaction Search is an account setting that other stacks, the console and the
+          AgentCore Runtime rely on. This file is embedded verbatim in the workshop's AgentCore
+          nested template.
+          """
+
+          import json
+          import re
+          import time
+
+          import boto3
+          import cfnresponse
+          from botocore.config import Config
+
+          CONFIG = Config(
+              connect_timeout=5,
+              read_timeout=15,
+              retries={"total_max_attempts": 3, "mode": "standard"},
+          )
+          SPANS = "log-group:aws/spans:*"
+          ACTIVATION_TIMEOUT_SECONDS = 600
+          RESPONSE_RESERVE_SECONDS = 90
+          POLL_SECONDS = 5
+
+
+          def as_list(value):
+              return [value] if isinstance(value, str) else list(value or [])
+
+
+          def lets_xray_write_spans(document):
+              for statement in document.get("Statement", []):
+                  principal = statement.get("Principal")
+                  services = as_list(principal.get("Service")) if isinstance(principal, dict) else []
+                  if (
+                      statement.get("Effect") == "Allow"
+                      and "xray.amazonaws.com" in services
+                      and "logs:PutLogEvents" in as_list(statement.get("Action"))
+                      and any(item.endswith(SPANS) for item in as_list(statement.get("Resource")))
+                  ):
+                      return True
+              return False
+
+
+          def resource_policies(logs):
+              request, policies = {}, []
+              while True:
+                  page = logs.describe_resource_policies(**request)
+                  policies.extend(page.get("resourcePolicies", []))
+                  if not page.get("nextToken"):
+                      return policies
+                  request = {"nextToken": page["nextToken"]}
+
+
+          def span_policy(partition, region, account):
+              logs = "arn:" + partition + ":logs:" + region + ":" + account + ":"
+              xray = "arn:" + partition + ":xray:" + region + ":" + account + ":"
+              return {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                      {
+                          "Sid": "TransactionSearchXRayAccess",
+                          "Effect": "Allow",
+                          "Principal": {"Service": "xray.amazonaws.com"},
+                          "Action": "logs:PutLogEvents",
+                          "Resource": [
+                              logs + SPANS,
+                              logs + "log-group:/aws/application-signals/data:*",
+                          ],
+                          "Condition": {
+                              "ArnLike": {"aws:SourceArn": xray + "*"},
+                              "StringEquals": {"aws:SourceAccount": account},
+                          },
+                      }
+                  ],
+              }
+
+
+          def await_destination(xray, settled, deadline):
+              """Read the trace segment destination until ``settled`` accepts it or time runs out."""
+              destination = xray.get_trace_segment_destination()
+              while not settled(destination):
+                  remaining = deadline - time.monotonic()
+                  if remaining <= 0:
+                      raise TimeoutError(
+                          "Trace destination did not settle: "
+                          + str(destination.get("Destination"))
+                          + " is "
+                          + str(destination.get("Status"))
+                      )
+                  time.sleep(min(POLL_SECONDS, remaining))
+                  destination = xray.get_trace_segment_destination()
+              return destination
+
+
+          def enable(logs, xray, function_arn, policy_name, deadline):
+              if not re.fullmatch(r"[A-Za-z0-9_-]{1,255}", policy_name):
+                  raise ValueError("PolicyName must be letters, digits, hyphens or underscores")
+              _, partition, _, region, account = function_arn.split(":")[:5]
+              policies = resource_policies(logs)
+              documents = [json.loads(policy.get("policyDocument") or "{}") for policy in policies]
+              wrote_policy = not any(lets_xray_write_spans(document) for document in documents)
+              if wrote_policy:
+                  if policy_name in {policy.get("policyName") for policy in policies}:
+                      raise RuntimeError(
+                          "A CloudWatch Logs resource policy named " + policy_name + " already exists "
+                          "and does not let X-Ray write spans; it is left unchanged."
+                      )
+                  document = json.dumps(span_policy(partition, region, account))
+                  logs.put_resource_policy(policyName=policy_name, policyDocument=document)
+              # X-Ray refuses an update while a switch is PENDING, so let it settle first.
+              destination = await_destination(
+                  xray, lambda d: d.get("Status") != "PENDING", deadline
+              )
+              if destination.get("Destination") != "CloudWatchLogs":
+                  xray.update_trace_segment_destination(Destination="CloudWatchLogs")
+              destination = await_destination(
+                  xray,
+                  lambda d: d.get("Destination") == "CloudWatchLogs" and d.get("Status") == "ACTIVE",
+                  deadline,
+              )
+              return {
+                  "Destination": destination.get("Destination", ""),
+                  "Status": destination.get("Status", ""),
+                  "PolicyWritten": "true" if wrote_policy else "false",
+              }
+
+
+          def handler(event, context):
+              physical = event.get("PhysicalResourceId", "transaction-search")
+              if event["RequestType"] == "Delete":
+                  cfnresponse.send(event, context, cfnresponse.SUCCESS, {}, physical)
+                  return
+              try:
+                  # Leave room for an in-flight SDK call and the CloudFormation response.
+                  budget = min(
+                      ACTIVATION_TIMEOUT_SECONDS,
+                      context.get_remaining_time_in_millis() / 1000 - RESPONSE_RESERVE_SECONDS,
+                  )
+                  deadline = time.monotonic() + max(0, budget)
+                  data = enable(
+                      boto3.client("logs", config=CONFIG),
+                      boto3.client("xray", config=CONFIG),
+                      context.invoked_function_arn,
+                      event["ResourceProperties"]["PolicyName"],
+                      deadline,
+                  )
+                  cfnresponse.send(event, context, cfnresponse.SUCCESS, data, physical)
+              except Exception as error:
+                  # Do not log the event: ResponseURL is a presigned credential.
+                  cfnresponse.send(
+                      event,
+                      context,
+                      cfnresponse.FAILED,
+                      {},
+                      physical,
+                      reason="Transaction Search setup failed ("
+                      + type(error).__name__
+                      + "): "
+                      + str(error)[:300],
+                  )
+
+  # An account setting, not a stack-owned resource: AgentCore Runtime spans and
+  # Gateway traces need it, and other stacks may too, so deleting this stack
+  # leaves it on. The handler's Delete is a no-op as well.
+  TransactionSearch:
+    Type: Custom::TransactionSearch
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      ServiceToken: !GetAtt TransactionSearchFunction.Arn
+      ServiceTimeout: 900
+      # This stack's own name for the policy it may write; never another stack's.
+      PolicyName: !Sub TransactionSearchXRayAccess-${WorkshopId}
+
+Outputs:
+  PolicyEngineId:
+    Description: Policy engine the Gateway evaluates before reaching a tool.
+    Value: !GetAtt PolicyEngine.PolicyEngineId
+
+  PolicyEngineArn:
+    Value: !GetAtt PolicyEngine.PolicyEngineArn
+
+  GatewayId:
+    Description: Gateway identifier (the CloudFormation attribute is GatewayIdentifier).
+    Value: !GetAtt Gateway.GatewayIdentifier
+
+  GatewayArn:
+    Description: >
+      Required verbatim in the resource scope of every tool-specific Cedar
+      policy: resource == AgentCore::Gateway::"<this ARN>".
+    Value: !GetAtt Gateway.GatewayArn
+
+  GatewayUrl:
+    Description: MCP endpoint the controlled executor sends mutation requests to.
+    Value: !GetAtt Gateway.GatewayUrl
+
+  PolicyEnforcementMode:
+    Description: >
+      Surfaced so the Policy receipt on The Pass can label a decision as an
+      enforced DENY or an observed-only LOG_ONLY evaluation.
+    Value: !Ref PolicyEnforcementMode
+
+  ExecutorTargetName:
+    Description: Gateway target that fronts the executor Lambda.
+    Value: AgentEatsExecutor
+
+  DiagnosticsTargetName:
+    Description: Gateway target that serves the AgentEats Agent's read-only tools.
+    Value: AgentEatsDiagnostics
+
+  ExecutorPolicyIds:
+    Description: The five Cedar policies attached to the workshop policy engine.
+    Value: !Join
+      - ","
+      - - !GetAtt ExecutorPolicyRequestCheckpoint.PolicyId
+        - !GetAtt ExecutorPolicyTerminateBackend.PolicyId
+        - !GetAtt ExecutorPolicyResumeConsumer.PolicyId
+        - !GetAtt ExecutorPolicyResumeKitchen.PolicyId
+        - !GetAtt ExecutorPolicyReleaseHorizon.PolicyId
+
+  AgentPolicyIds:
+    Description: The ten diagnostics permits and the executor forbid for the AgentEats Agent's role.
+    Value: !Join
+      - ","
+      - - !GetAtt DiagnosticsPolicyListDatabases.PolicyId
+        - !GetAtt DiagnosticsPolicyExecuteReadOnlyDbQuery.PolicyId
+        - !GetAtt DiagnosticsPolicyExecuteReadOnlyCwliQuery.PolicyId
+        - !GetAtt DiagnosticsPolicyExtractCwMetric.PolicyId
+        - !GetAtt DiagnosticsPolicyExtractPiMetric.PolicyId
+        - !GetAtt DiagnosticsPolicyExtractSqlStats.PolicyId
+        - !GetAtt DiagnosticsPolicyExtractDbLoadWithDimensions.PolicyId
+        - !GetAtt DiagnosticsPolicyDescribeDbProxy.PolicyId
+        - !GetAtt DiagnosticsPolicyExtractProxyMetric.PolicyId
+        - !GetAtt DiagnosticsPolicyDescribeTarget.PolicyId
+        - !GetAtt AgentExecutorForbid.PolicyId
+
+  GatewayApplicationLogGroupName:
+    Description: Where every Gateway tool call, including a policy refusal, is logged.
+    Value: !Ref GatewayApplicationLogs
+
+  TransactionSearchDestination:
+    Description: Where X-Ray sends trace segments once TransactionSearch has run (CloudWatchLogs).
+    Value: !GetAtt TransactionSearch.Destination

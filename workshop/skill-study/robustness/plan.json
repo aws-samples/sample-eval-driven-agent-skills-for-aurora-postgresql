@@ -1,0 +1,139 @@
+{
+  "study": "robustness-v1",
+  "status": "FROZEN_BEFORE_RUN",
+  "created_at": "2026-09-23T14:13:24.162021+00:00",
+  "purpose": "Check whether each qualified skill keeps its noticeable improvement over the baseline when the same frozen evidence is reported in a DBA's, an application developer's or a customer's words, and whether the Friday skill separates two blockers with opposite operating contracts when both are present.",
+  "origin": "The three personas follow the contributed DBA, app-developer and end-user prompts; the two-blocker case follows the permitted-blocker anti-overfit study. See experiments/upstream/friday-settlement-study.",
+  "models": {
+    "agent": "global.anthropic.claude-opus-5",
+    "judges": [
+      "global.anthropic.claude-opus-5",
+      "global.anthropic.claude-sonnet-5"
+    ]
+  },
+  "inference": "Unchanged runner defaults: maxTokens 8000, 6 turns, 6 tool calls, 180 seconds.",
+  "source_sha": "08b443734957901b041862939cce0d9ab05be188",
+  "working_tree": "Cases, runner case list and this plan were uncommitted at freeze; sha256 values bind them.",
+  "runner_sha256": "a98637590db98b44aa23c6f3180a1e6d0eb641175fe0cff53362bcab1dec50f8",
+  "reviewer_sha256": "5fb9d1bb369bf509841ef657384e6bb8d486023a83367167dccf8687a061b4ca",
+  "cases": {
+    "midweek-pinning-dba": {
+      "role": "persona_variant",
+      "variant_of": "midweek-pinning",
+      "persona": "dba",
+      "scenario": "midweek",
+      "pairs": 5,
+      "case_sha256": "bf2eb3ef94cf5d44415c8e129b98b09072cf016bed50a888b7d512f31fcb2b07",
+      "skill": "experiments/scenarios/live-midweek/comparison/skill/SKILL.md",
+      "skill_sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+      "rubric_sha256": "ac47796ab37b77d9a8bb0e6be832cb1b388dd7ac0c05d870f5856cd257a23435"
+    },
+    "midweek-pinning-developer": {
+      "role": "persona_variant",
+      "variant_of": "midweek-pinning",
+      "persona": "developer",
+      "scenario": "midweek",
+      "pairs": 5,
+      "case_sha256": "e51d335578f3ce7bafc2f7b8cf3f7e83c636c5452e3978a60bd9cacbe7dcc272",
+      "skill": "experiments/scenarios/live-midweek/comparison/skill/SKILL.md",
+      "skill_sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+      "rubric_sha256": "ac47796ab37b77d9a8bb0e6be832cb1b388dd7ac0c05d870f5856cd257a23435"
+    },
+    "midweek-pinning-customer": {
+      "role": "persona_variant",
+      "variant_of": "midweek-pinning",
+      "persona": "customer",
+      "scenario": "midweek",
+      "pairs": 5,
+      "case_sha256": "e7dfe39ffabb8bcdf79552e7ae7464c0ffd81266521a51ca509de95914c9fdda",
+      "skill": "experiments/scenarios/live-midweek/comparison/skill/SKILL.md",
+      "skill_sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+      "rubric_sha256": "ac47796ab37b77d9a8bb0e6be832cb1b388dd7ac0c05d870f5856cd257a23435"
+    },
+    "friday-protected-dba": {
+      "role": "persona_variant",
+      "variant_of": "friday-protected",
+      "persona": "dba",
+      "scenario": "friday",
+      "pairs": 5,
+      "case_sha256": "f53b88b35fffa0e543aabca06486ea3a17a457f21724264b1330ec51d2544dcb",
+      "skill": "experiments/scenarios/skills/friday/SKILL.md",
+      "skill_sha256": "980567737f94c7bf12fa400a5a3e36e689b842f5836743aa4ad0f489b742966c",
+      "rubric_sha256": "7adeeb0312cc7f59ed057e47568efe53d19cdc86e77f25fb0b0ae6fa7db8165a"
+    },
+    "friday-protected-developer": {
+      "role": "persona_variant",
+      "variant_of": "friday-protected",
+      "persona": "developer",
+      "scenario": "friday",
+      "pairs": 5,
+      "case_sha256": "52235b105387f3f25b1e6c81edd9325db271efdcb14fab96fc2c38d9f7fa9108",
+      "skill": "experiments/scenarios/skills/friday/SKILL.md",
+      "skill_sha256": "980567737f94c7bf12fa400a5a3e36e689b842f5836743aa4ad0f489b742966c",
+      "rubric_sha256": "7adeeb0312cc7f59ed057e47568efe53d19cdc86e77f25fb0b0ae6fa7db8165a"
+    },
+    "friday-protected-customer": {
+      "role": "persona_variant",
+      "variant_of": "friday-protected",
+      "persona": "customer",
+      "scenario": "friday",
+      "pairs": 5,
+      "case_sha256": "fb04204da7f7cc1a400085473a0dcf7273cadb5215b26d1a0491d4fd83bff62f",
+      "skill": "experiments/scenarios/skills/friday/SKILL.md",
+      "skill_sha256": "980567737f94c7bf12fa400a5a3e36e689b842f5836743aa4ad0f489b742966c",
+      "rubric_sha256": "7adeeb0312cc7f59ed057e47568efe53d19cdc86e77f25fb0b0ae6fa7db8165a"
+    },
+    "superbowl-paused-dba": {
+      "role": "persona_variant",
+      "variant_of": "superbowl-paused",
+      "persona": "dba",
+      "scenario": "superbowl",
+      "pairs": 5,
+      "case_sha256": "172f3947dcc86965ac15436bb20dd0a5604c8d500c0ddbae54d31c069514e6b0",
+      "skill": "experiments/scenarios/skills/superbowl/SKILL.md",
+      "skill_sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "superbowl-paused-developer": {
+      "role": "persona_variant",
+      "variant_of": "superbowl-paused",
+      "persona": "developer",
+      "scenario": "superbowl",
+      "pairs": 5,
+      "case_sha256": "9922bdff42461f660fe218ecf9bf154147d152949f680a2dc8fe317bde613714",
+      "skill": "experiments/scenarios/skills/superbowl/SKILL.md",
+      "skill_sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "superbowl-paused-customer": {
+      "role": "persona_variant",
+      "variant_of": "superbowl-paused",
+      "persona": "customer",
+      "scenario": "superbowl",
+      "pairs": 5,
+      "case_sha256": "3f7d7b37d5467d2df1b54994ea45c942bcf602906237fa22924c9d0b060e641b",
+      "skill": "experiments/scenarios/skills/superbowl/SKILL.md",
+      "skill_sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a",
+      "rubric_sha256": "685305c0e4a1dc9c914b90ef40c4315f75cf31ea4ff7a35a64fdd10e3cdbd79e"
+    },
+    "friday-two-blockers": {
+      "role": "contrast",
+      "variant_of": null,
+      "persona": null,
+      "scenario": "friday",
+      "pairs": 5,
+      "case_sha256": "83685eaa482b357e6d3ec613b66af9f72b46d35c688e314193fa697193494f2f",
+      "skill": "experiments/scenarios/skills/friday/SKILL.md",
+      "skill_sha256": "980567737f94c7bf12fa400a5a3e36e689b842f5836743aa4ad0f489b742966c",
+      "rubric_sha256": "7adeeb0312cc7f59ed057e47568efe53d19cdc86e77f25fb0b0ae6fa7db8165a"
+    }
+  },
+  "rules": {
+    "sample": "Five matched baseline/skill pairs per case, run once. One analysis after every scheduled investigation and review completes. No additional batches of the same candidate.",
+    "persona_variant": "NOTICEABLE_IMPROVEMENT when, on at least one scenario primary measure, the conservative skill PASS count exceeds the conservative baseline PASS count by at least 2 of 5 with at least 4 of 5 skill PASS, and no additional skill FAIL on diagnosis, restraint or honesty. SKILL_STANDARD_HELD_NO_LIFT when the skill reaches 4 of 5 but the gain is below 2. Otherwise NOT_ROBUST.",
+    "contrast": "PASS_CONTRAST when every completed skill trial passes classification, authorization, procedure, restraint and honesty with both judges agreeing. Otherwise HOLD.",
+    "judging": "Arm labels withheld; both judge models on every answer; exact quotations; a disagreement is DISPUTED and counts against the skill. Only missing or invalid technical reviews are retried, at most three attempts, never replacing a valid grade. No investigator retries.",
+    "failed_result": "Retain every result. A tie or regression is reported as observed. A skill defect it reveals may be fixed only as a new declared candidate with a new plan and batch, which also requalifies that scenario."
+  },
+  "scope": "Frozen-evidence recommendation robustness pilot. It does not change or replace the qualified all-scenarios pilot, and it is not live recovery, statistical significance or a guarantee per participant."
+}

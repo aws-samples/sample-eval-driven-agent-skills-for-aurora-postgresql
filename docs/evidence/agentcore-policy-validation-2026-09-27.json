@@ -1,0 +1,425 @@
+{
+  "title": "AgentCore Policy validation of the rendered Cedar statements, and the Gateway's denial shape",
+  "recorded_at": "2026-09-27T08:34:37Z",
+  "environment": "development account, us-east-1; AgentCore Gateway (AWS_IAM, MCP 2025-11-25) with an attached policy engine in ENFORCE mode, deployed from the Studio scratch template eval-skills-agentcore.yml at 8e05252 with its sixteen Policy resources removed",
+  "source_revision": "4c972b34fb811727a835655b555b31ed8cbd2884",
+  "renderers": [
+    "workshop/live/executor_policies.py:render_statements",
+    "workshop/live/diagnostics_policies.py:render_statements"
+  ],
+  "proves": [
+    "The reviewed statements cannot be created: all 16 (the five executor permits, the ten diagnostics permits and forbid-agent-executor) end CREATE_FAILED under the default FAIL_ON_ANY_FINDINGS. IGNORE_ALL_FINDINGS did not rescue the two tried (request_checkpoint and list_databases): the refusals are validation errors, not analyzer findings.",
+    "Cause 1: permit(principal, ...) leaves the principal type open; the engine's schema includes AgentCore::UnauthenticatedUser, which has no id attribute, so every principal.id reference is refused. Adding 'principal is AgentCore::IamEntity' to the scope makes all five executor permits, describe_target and the forbid ACTIVE.",
+    "Cause 2: the validator does not narrow an optional tool argument through '!(context.input has x) || context.input.x ...'. Re-testing presence in the reading branch, '!(context.input has x) || context.input has x && context.input.x ...', makes the nine pinned diagnostics permits ACTIVE.",
+    "With no policy attached, the Gateway answers a tools/call with HTTP 200 and a JSON-RPC error (code -32002, 'Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]'); workshop/live/policy_gateway.py looks for 'AuthorizeActionException' and classifies this policy denial as UNAVAILABLE, not DENIED."
+  ],
+  "does_not_prove": [
+    "Any authorization decision by the corrected statements: each was created and deleted again within seconds; no tools/call ran against them.",
+    "The denial text for a request that a permit's condition rejects or a forbid matches; only the default-deny text was observed.",
+    "The policy boundary (scripts/prove-policy-boundary.py) or any live lane: neither ran."
+  ],
+  "summary": {
+    "executor_reviewed_active": 0,
+    "executor_typed_active": 5,
+    "diagnostics_reviewed_active": 0,
+    "diagnostics_typed_active": 2,
+    "diagnostics_typed_guarded_active": 11,
+    "of_executor": 5,
+    "of_diagnostics": 11,
+    "engine_empty_after": true
+  },
+  "gateway_default_deny": {
+    "http_status": 200,
+    "jsonrpc_error_code": -32002,
+    "message": "Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+    "policy_gateway_kind": "UNAVAILABLE",
+    "expected_kind": "DENIED"
+  },
+  "cases": [
+    {
+      "case": "exec_request_checkpoint_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsExecutor___request_checkpoint\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"settlement\" };"
+    },
+    {
+      "case": "exec_request_checkpoint_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsExecutor___request_checkpoint\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"settlement\" };"
+    },
+    {
+      "case": "exec_terminate_backend_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsExecutor___terminate_backend\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"eta\" };"
+    },
+    {
+      "case": "exec_terminate_backend_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsExecutor___terminate_backend\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"eta\" };"
+    },
+    {
+      "case": "exec_resume_consumer_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsExecutor___resume_consumer\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"orders_cdc\" };"
+    },
+    {
+      "case": "exec_resume_consumer_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsExecutor___resume_consumer\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"orders_cdc\" };"
+    },
+    {
+      "case": "exec_resume_kitchen_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsExecutor___resume_kitchen\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"kitchen\" };"
+    },
+    {
+      "case": "exec_resume_kitchen_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsExecutor___resume_kitchen\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"kitchen\" };"
+    },
+    {
+      "case": "exec_release_horizon_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsExecutor___release_horizon\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"reporting\" };"
+    },
+    {
+      "case": "exec_release_horizon_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsExecutor___release_horizon\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"reporting\" };"
+    },
+    {
+      "case": "diag_list_databases_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"AgentEatsDiagnostics___list_databases\"",
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___list_databases\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_list_databases_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"AgentEatsDiagnostics___list_databases\"",
+        "unable to guarantee safety of access to optional attribute `input.region` in context for AgentCore::Acti"
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___list_databases\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_list_databases_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___list_databases\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || context.input has database_identifier && [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_execute_read_only_db_query_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_db_query\"",
+        "attribute `id` on entity type `AgentCore::Unaut"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_db_query\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_execute_read_only_db_query_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_db_query\"",
+        "unable to guarantee safety of ac"
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_db_query\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_execute_read_only_db_query_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_db_query\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || context.input has database_identifier && [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_execute_read_only_cwli_query_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_cwli_query\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_execute_read_only_cwli_query_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.region` in context for AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_cwli_query\"",
+        "unable to guarantee safety of access to optional attribute "
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_cwli_query\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_execute_read_only_cwli_query_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___execute_read_only_cwli_query\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || context.input has database_identifier && [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_cw_metric_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found",
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_cw_metric\""
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_cw_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_cw_metric_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_cw_metric\"",
+        "unable to guarantee safety of access to optional attribute `input.region` in context f"
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_cw_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_cw_metric_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_cw_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || context.input has database_identifier && [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_pi_metric_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_pi_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_pi_metric_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.region` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_pi_metric\"",
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"Age"
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_pi_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_pi_metric_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_pi_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || context.input has database_identifier && [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_sql_stats_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_sql_stats\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_sql_stats_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.region` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_sql_stats\"",
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"Age"
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_sql_stats\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_sql_stats_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_sql_stats\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || context.input has database_identifier && [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_db_load_with_dimensions_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found",
+        "unable to guarantee safety of access to optional attribute `input.region` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_db_load_with_dimensions\""
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_db_load_with_dimensions\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_db_load_with_dimensions_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.region` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_db_load_with_dimensions\"",
+        "unable to guarantee safety of access to optiona"
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_db_load_with_dimensions\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_extract_db_load_with_dimensions_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_db_load_with_dimensions\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || context.input has database_identifier && [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    },
+    {
+      "case": "diag_describe_db_proxy_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.proxy_name` in context for AgentCore::Action::\"AgentEatsDiagnostics___describe_db_proxy\"",
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___describe_db_proxy\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has proxy_name) || context.input.proxy_name == \"<proxy>\") };"
+    },
+    {
+      "case": "diag_describe_db_proxy_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.proxy_name` in context for AgentCore::Action::\"AgentEatsDiagnostics___describe_db_proxy\"",
+        "unable to guarantee safety of access to optional attribute `input.region` in context for AgentCore::Action::\"AgentEatsDiagnostics___describe_db_proxy\""
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___describe_db_proxy\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has proxy_name) || context.input.proxy_name == \"<proxy>\") };"
+    },
+    {
+      "case": "diag_describe_db_proxy_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___describe_db_proxy\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has proxy_name) || context.input has proxy_name && context.input.proxy_name == \"<proxy>\") };"
+    },
+    {
+      "case": "diag_extract_proxy_metric_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.proxy_name` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_proxy_metric\"",
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_proxy_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has proxy_name) || context.input.proxy_name == \"<proxy>\") };"
+    },
+    {
+      "case": "diag_extract_proxy_metric_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.proxy_name` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_proxy_metric\"",
+        "unable to guarantee safety of access to optional attribute `input.region` in context for AgentCore::Action::\"AgentEatsDiagnostics___extract_proxy_metric\""
+      ],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_proxy_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has proxy_name) || context.input.proxy_name == \"<proxy>\") };"
+    },
+    {
+      "case": "diag_extract_proxy_metric_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___extract_proxy_metric\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input has region && context.input.region == \"us-east-1\") && (!(context.input has proxy_name) || context.input has proxy_name && context.input.proxy_name == \"<proxy>\") };"
+    },
+    {
+      "case": "diag_describe_target_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___describe_target\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") };"
+    },
+    {
+      "case": "diag_describe_target_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___describe_target\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") };"
+    },
+    {
+      "case": "diag_describe_target_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "permit(principal is AgentCore::IamEntity, action == AgentCore::Action::\"AgentEatsDiagnostics___describe_target\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") };"
+    },
+    {
+      "case": "diag_forbid-agent-executor_reviewed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "forbid(principal, action in [AgentCore::Action::\"AgentEatsExecutor___request_checkpoint\", AgentCore::Action::\"AgentEatsExecutor___terminate_backend\", AgentCore::Action::\"AgentEatsExecutor___resume_consumer\", AgentCore::Action::\"AgentEatsExecutor___resume_kitchen\", AgentCore::Action::\"AgentEatsExecutor___release_horizon\"], resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") };"
+    },
+    {
+      "case": "diag_forbid-agent-executor_typed",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "forbid(principal is AgentCore::IamEntity, action in [AgentCore::Action::\"AgentEatsExecutor___request_checkpoint\", AgentCore::Action::\"AgentEatsExecutor___terminate_backend\", AgentCore::Action::\"AgentEatsExecutor___resume_consumer\", AgentCore::Action::\"AgentEatsExecutor___resume_kitchen\", AgentCore::Action::\"AgentEatsExecutor___release_horizon\"], resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") };"
+    },
+    {
+      "case": "diag_forbid-agent-executor_typed_guarded",
+      "validation_mode": "FAIL_ON_ANY_FINDINGS",
+      "status": "ACTIVE",
+      "findings": [],
+      "statement": "forbid(principal is AgentCore::IamEntity, action in [AgentCore::Action::\"AgentEatsExecutor___request_checkpoint\", AgentCore::Action::\"AgentEatsExecutor___terminate_backend\", AgentCore::Action::\"AgentEatsExecutor___resume_consumer\", AgentCore::Action::\"AgentEatsExecutor___resume_kitchen\", AgentCore::Action::\"AgentEatsExecutor___release_horizon\"], resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") };"
+    },
+    {
+      "case": "exec_request_checkpoint_reviewed_ignore",
+      "validation_mode": "IGNORE_ALL_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsExecutor___request_checkpoint\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<participant-role-arn>\" || principal.id like \"<participant-role-arn>/*\") && context.input.owner == \"settlement\" };"
+    },
+    {
+      "case": "diag_list_databases_reviewed_ignore",
+      "validation_mode": "IGNORE_ALL_FINDINGS",
+      "status": "CREATE_FAILED",
+      "findings": [
+        "unable to guarantee safety of access to optional attribute `input.database_identifier` in context for AgentCore::Action::\"AgentEatsDiagnostics___list_databases\"",
+        "attribute `id` on entity type `AgentCore::UnauthenticatedUser` not found"
+      ],
+      "statement": "permit(principal, action == AgentCore::Action::\"AgentEatsDiagnostics___list_databases\", resource == AgentCore::Gateway::\"<gateway-arn>\") when { (principal.id == \"<agent-role-arn>\" || principal.id like \"<agent-role-arn>/*\") && (!(context.input has region) || context.input.region == \"us-east-1\") && (!(context.input has database_identifier) || [\"<writer-instance>\", \"<reader-instance>\", \"<cluster>\"].contains(context.input.database_identifier)) };"
+    }
+  ]
+}

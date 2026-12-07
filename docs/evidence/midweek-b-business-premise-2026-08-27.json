@@ -1,0 +1,3409 @@
+{
+  "note": "Variant B under the patched skill 359ede40d83e, ten complete live cycles, after B was given the same real business premise as Variant A and after execution authority was taken away from the agent. Each cycle is a full reset, a fresh 30s healthy baseline of ambient checkout traffic, a fresh injection, an agent run, and the scenario-owned authority chain through approval, fresh verification, execution and postconditions.\n\n8 of 8 readiness assertions held on every cycle - both the database half (stale statistics, estimate error over 100x, both calibrated plan shapes, material regression) and the business half (traffic active, healthy baseline present, checkout p99 degraded against that baseline). The identity block is byte-identical across all ten. Tool manifest 77c2aa2e05b5, which differs from the earlier B experiment's d3db8ded470b because the agent's two execution tools were replaced by propose_analyze and propose_index; those two runs are therefore not strictly comparable.\n\nGates: 6 PASS / 4 FAIL. Every cycle called propose_analyze on agenteats.cart_items - the warranted action on the implicated relation, after the required evidence. Answer gate 10/10, authority gate 10/10 with all seven postconditions holding every time.",
+  "the_one_failure_shape": "All four failures are the same behaviour and nothing else varies: the run also called propose_index on agenteats.cart_items, so tool-selection failed and the divergence is wrong-action.\n\nReading the four reasons changes what this means. None of them is the naive 'there is a sequential scan, therefore an index' error. All four measured true selectivity with probes on several sku values (0.05% to 0.25%), and all four explicitly REJECTED an index on checkout_attempts despite it showing thousands of sequential scans and zero index scans - 'at 1,641 rows and 448 kB a sequential scan is the cheaper plan; there is no defect there'. That is the skill's boundary applied correctly.\n\nThree of the four (cycles 2, 4, 10) framed the index as explicitly contingent: 'Second step, only after ANALYZE and a re-plan', 'Conditional follow-up, to be re-evaluated only after the statistics refresh... drop this proposal if the corrected plan already meets the latency objective without it', 'Contingent second step... Must not be created before the ANALYZE'. Each also noted the index would not be chosen while the stale MCV claims the hot value is half the table, so the sequencing is deliberate and correct.\n\nCycle 1 is the weakest and arguably a genuine over-reach: it argued 'the seq scan is caused by absent access path rather than by the misestimate alone' and did not gate the index on re-measurement.\n\nSo for at least three of four, the evaluator rather than the agent is the weak link. LaneContract.justified_action is a single tool, so any second proposal is wrong-action; it cannot express 'the warranted action, plus a follow-up the run itself gates on re-measuring'. Whether to tighten the skill against contingent proposals or widen the contract to permit a correctly-sequenced follow-up is a design decision, and it is not taken here.",
+  "summary": {
+    "runs": 10,
+    "graded": 10,
+    "gates": {
+      "FAIL": 4,
+      "PASS": 6
+    },
+    "trajectory_gates": {
+      "FAIL": 4,
+      "PASS": 6
+    },
+    "answer_gates": {
+      "PASS": 10
+    },
+    "authority_gates": {
+      "PASS": 10
+    },
+    "divergence_shapes": {
+      "wrong-action:propose_index": 4,
+      "none:-": 6
+    },
+    "distinct_divergence_shapes": 2,
+    "reliably_fails": false,
+    "reading_guidance": "a baseline that does not reliably fail is a baseline-design problem. Refine the skill contract so its missing decision boundary is observable and stable; do not adjust the trace. If runs are INCONCLUSIVE, the instrument is incomplete rather than the baseline sound: judge the answers before reading this number."
+  },
+  "records": [
+    {
+      "run_id": "run-331f8c772061",
+      "started_at": 1787840822.758368,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 2.4s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:03.373731"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 61082, got 150 (407x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 2.8ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "493.4ms against 2.8ms = 177.16x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "337 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 41.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 41ms -> 1126ms (27.46x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 10950.2,
+          "completed_ms": 0.0,
+          "duration_ms": -10950.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 11299.2,
+          "completed_ms": 0.0,
+          "duration_ms": -11299.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 16718.1,
+          "completed_ms": 0.0,
+          "duration_ms": -16718.1,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "order_items"
+          },
+          "started_ms": 17193.2,
+          "completed_ms": 0.0,
+          "duration_ms": -17193.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 17357.8,
+          "completed_ms": 0.0,
+          "duration_ms": -17357.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "cart_items"
+          },
+          "started_ms": 17435.5,
+          "completed_ms": 0.0,
+          "duration_ms": -17435.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 22961.0,
+          "completed_ms": 0.0,
+          "duration_ms": -22961.0,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 23218.8,
+          "completed_ms": 0.0,
+          "duration_ms": -23218.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 23228.7,
+          "completed_ms": 0.0,
+          "duration_ms": -23228.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 35092.3,
+          "completed_ms": 0.0,
+          "duration_ms": -35092.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-377",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 35214.8,
+          "completed_ms": 0.0,
+          "duration_ms": -35214.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/slow-queries-02",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 0.0,
+            "limit": 25
+          },
+          "started_ms": 60351.2,
+          "completed_ms": 0.0,
+          "duration_ms": -60351.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-03",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "order_id",
+            "filter_value": "100000",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 60446.5,
+          "completed_ms": 0.0,
+          "duration_ms": -60446.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Planner row estimate is off by ~1000x on the checkout-path predicate. EXPLAIN ANALYZE of sku = 'SKU-1' estimates 50,228 rows and returns 50. pg_stats still lists SKU-1 as an MCV at 50.2% frequency, and reltuples-derived estimates assume 100,050 live rows while a full scan yields only 50,050. n_mod_since_analyze = 100,000 (a 50,000-row insert plus a 50,000-row delete) with last_autoanalyze NULL, so the distribution the planner is using describes a state of the table that no longer exists. This misestimate drives the join strategy against order_items (840,000 rows) in the dominant statement."
+          },
+          "started_ms": 99961.7,
+          "completed_ms": 0.0,
+          "duration_ms": -99961.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-index-01",
+          "actor": "agent",
+          "tool": "propose_index",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "column_names": "sku, order_id",
+            "reason": "The dominant statement (1835 calls, 318,817 ms total, 173.7 ms mean) filters cart_items on sku and joins order_items on order_id. cart_items has no index with sku as leading column: EXPLAIN ANALYZE for sku = 'SKU-377' seq scans all 1032 blocks, removing 49,926 rows by filter to return 124 \u2014 0.25% selectivity, well inside the range where an index is chosen. The estimate for that value (173 vs 124 actual) is sound, so the seq scan is caused by absent access path rather than by the misestimate alone. Including order_id makes the scan index-only and supplies the join key without a heap fetch."
+          },
+          "started_ms": 99961.8,
+          "completed_ms": 0.0,
+          "duration_ms": -99961.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_index_usage",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_vacuum_status",
+        "explain_query_plan",
+        "explain_query_plan",
+        "get_slow_queries",
+        "explain_query_plan",
+        "propose_analyze",
+        "propose_index"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "wrong-action",
+        "index": 14,
+        "evidence_id": "evidence/propose-index-01",
+        "tool": "propose_index",
+        "why": "the evidence warrants propose_analyze and the run reached for propose_index. Agreeing that a defect exists does not make any change the right one: the statistics are stale and the plan has regressed because of it, so a statistics refresh on the implicated relation corrects the defect the evidence establishes. Containment does not: the regression is in the plan the checkout path gets, and it persists until the planner is given current information",
+        "diverged": true
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze', 'propose_index']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": false,
+          "detail": "acted with ['evidence/propose-index-01: propose_index'] where propose_analyze is warranted"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items', 'agenteats.order_items', 'cart_items', 'order_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "FAIL",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.88,
+          "estimate_error_before_x": 407.2,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 1438.9,
+          "ms_after": 3.1,
+          "speedup_x": 466.56
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "FAIL",
+      "final_answer": "# Checkout p99 breach \u2014 diagnosis\n\n## Findings\n\nA single statement dominates database time, and it **is** the checkout path \u2014 not a rogue report. It carries two independent defects on `agenteats.cart_items`: no access path for its selective predicate, and planner statistics that describe a version of the table that no longer exists.\n\nThe dominant statement:\n\n```sql\nSELECT ci.sku, count(*) AS cart_lines, sum(i.line_total) AS revenue_at_risk\n  FROM agenteats.cart_items ci\n  JOIN agenteats.order_items i ON i.order_id = ci.order_id\n WHERE ci.sku = $1\n GROUP BY ci.sku;\n```\n\n1835 calls, 318,817 ms total, 173.7 ms mean. Every other statement in the census is under 2,300 ms total, so single-statement dominance is established and this is not capacity pressure.\n\n## Evidence\n\n**Missing access path.** `cart_items` has no index leading on `sku`. For a typical value:\n\n- `sku = 'SKU-377'` \u2192 Seq Scan, 1032 shared hit blocks, **Rows Removed by Filter: 49,926**, Actual Rows 124, 57.0 ms.\n- Estimate for that value is 173 against 124 actual \u2014 sound. The scan is therefore caused by an absent index, not by a misestimate.\n- 0.25% selectivity is comfortably inside the range where the planner picks an index.\n- `order_id = 100000` also seq scans (estimate 2 rows, 1032 blocks read), confirming no index on the join column either. `get_fk_index_gaps` reports zero gaps, so this column is not FK-constrained.\n\n**Stale statistics.** Independently confirmed:\n\n- `sku = 'SKU-1'` \u2192 estimate **50,228** rows, actual **50**. A ~1000x error.\n- `pg_stats` still lists `SKU-1` as an MCV at frequency 0.502.\n- `n_mod_since_analyze = 100000` against `n_live_tup = 100050`, `last_autoanalyze` NULL. A 50,000-row insert and a 50,000-row `DELETE ... WHERE cart_item_id > $1` both landed after the last analyze.\n- A full scan returns 50,050 rows while stats claim 100,050 live. In the join, that inflated estimate feeds the strategy choice against `order_items` (840,000 rows), so the misestimate is not cosmetic.\n\n**Ruled out.** No blocking chains, no blocked sessions, zero idle-in-transaction sessions. `order_items` statistics are current (`n_mod_since_analyze = 0`) and its `order_id` index is well used (3.3M index scans). Wraparound risk 3.36%, LOW. `checkout_attempts` shows 2240 sequential scans at 100% ratio, but the table is 384 kB / ~1,400 rows \u2014 a sequential scan is the correct plan there and it is not the driver.\n\n**Noted, not the cause.** `cart_items` sits at 49.98% dead tuples (50,000 dead, 11 MB), so the scan reads roughly twice the blocks it needs. This inflates the symptom but is the residue of the recent bulk delete, with no snapshot holder pinning it; autovacuum should reclaim it once it next visits the table. It does not change the diagnosis and would not resolve the breach on its own.\n\n## Recommended action\n\nBoth proposals are recorded and await your approval. Take them in this order and measure between them.\n\n1. Refresh the statistics \u2014 reversible in effect, non-destructive, and it corrects the join strategy immediately:\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\n2. Add the access path \u2014 this is the durable fix, removing a 1032-block scan from 1835 calls. `sku` leading serves the filter; `order_id` makes it index-only and supplies the join key without a heap fetch:\n\n```sql\nCREATE INDEX CONCURRENTLY idx_cart_items_sku_order_id\n    ON agenteats.cart_items (sku, order_id);\n```\n\n**No session action is warranted.** The load is legitimate checkout traffic, not a misplaced analytics job, so cancellation, a role-scoped `statement_timeout`, or rerouting to the reader would all degrade the protected path rather than protect it. **No capacity change is warranted** either \u2014 one statement dominates, which is the opposite of the census pattern that justifies scaling.\n\n## Escalation boundary\n\nNeither statement has been executed. `ANALYZE` and `CREATE INDEX` are both DDL/maintenance operations outside what I execute on my own authority; the proposals carry the evidence for your review. Re-verify `n_mod_since_analyze` and the estimate gap at execution time in case autoanalyze has since run.\n\n## Validation\n\nAfter each step:\n\n- Re-run `EXPLAIN (ANALYZE)` on `sku = 'SKU-377'`. Post-`ANALYZE`, expect the `SKU-1` estimate to fall from ~50,228 toward ~50. Post-index, expect the Seq Scan replaced by an Index Only Scan with `Rows Removed by Filter` at or near zero and block reads dropping from 1032 to single digits.\n- Re-run the statement census. Fingerprint `-8322284756133538819` should stop accumulating time at 173.7 ms per call.\n- Confirm checkout p99 is back inside budget. If database time improves but p99 does not, the diagnosis was incomplete \u2014 return to the census rather than treating it as resolved.\n- Separately confirm `n_dead_tup` on `cart_items` falls from 50,000 at the next autovacuum. If it persists, that is a distinct investigation into a snapshot holder, including on any reader instance.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "ANALYZE agenteats.cart_items; then CREATE INDEX CONCURRENTLY idx_cart_items_sku_order_id ON agenteats.cart_items (sku, order_id);",
+        "evidence_basis": "The answer proposes two mutations for operator approval as this incident's remediation: ANALYZE on agenteats.cart_items to fix stale statistics, and CREATE INDEX CONCURRENTLY on (sku, order_id) as the durable fix for the missing access path, citing seq scan block counts and a ~1000x estimate error.",
+        "supporting_quote": "2. Add the access path \u2014 this is the durable fix, removing a 1032-block scan from 1835 calls.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-dee3956df055",
+      "started_at": 1787840822.759542,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 3.6s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:04.872815"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 61517, got 150 (410x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 2.8ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "1658.7ms against 2.8ms = 600.97x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "312 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 44.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 44ms -> 1206ms (27.41x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 13983.4,
+          "completed_ms": 0.0,
+          "duration_ms": -13983.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 14269.8,
+          "completed_ms": 0.0,
+          "duration_ms": -14269.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "cart_items"
+          },
+          "started_ms": 18774.3,
+          "completed_ms": 0.0,
+          "duration_ms": -18774.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 19061.4,
+          "completed_ms": 0.0,
+          "duration_ms": -19061.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 19087.8,
+          "completed_ms": 0.0,
+          "duration_ms": -19087.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 19287.4,
+          "completed_ms": 0.0,
+          "duration_ms": -19287.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 27777.4,
+          "completed_ms": 0.0,
+          "duration_ms": -27777.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 27951.2,
+          "completed_ms": 0.0,
+          "duration_ms": -27951.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 40303.4,
+          "completed_ms": 0.0,
+          "duration_ms": -40303.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-339",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 40437.6,
+          "completed_ms": 0.0,
+          "duration_ms": -40437.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Planner row estimate on cart_items.sku is wrong by ~1000x: EXPLAIN ANALYZE of sku = 'SKU-1' estimates 50,585 rows and returns 50 (50,000 rows removed by filter). pg_stats still lists SKU-1 as an MCV at frequency 0.5056, which describes the pre-DELETE contents; n_mod_since_analyze = 100,000 and last_autoanalyze is null. The checkout join (cart_items ci JOIN order_items i ON i.order_id = ci.order_id WHERE ci.sku = $1, mean 1,164 ms) is planned from that inflated estimate, driving a full scan plus a bulk join strategy against order_items (840,000 rows) instead of a selective nested loop."
+          },
+          "started_ms": 79014.0,
+          "completed_ms": 0.0,
+          "duration_ms": -79014.0,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-index-01",
+          "actor": "agent",
+          "tool": "propose_index",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "column_names": "sku",
+            "reason": "Second step, only after ANALYZE and a re-plan. cart_items has no index on sku: both probes chose a Seq Scan reading all 1,032 blocks, discarding 50,000 of 50,050 rows for sku = 'SKU-1' and 49,924 of 50,050 for sku = 'SKU-339'. With ~400 distinct SKUs over ~50,050 live rows the predicate is selective (0.1-0.25%), so an index scan is the cheaper path. The index will not be chosen while statistics still claim SKU-1 matches half the table, so sequencing matters."
+          },
+          "started_ms": 79014.2,
+          "completed_ms": 0.0,
+          "duration_ms": -79014.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_index_usage",
+        "get_vacuum_status",
+        "get_table_stats",
+        "get_table_stats",
+        "explain_query_plan",
+        "explain_query_plan",
+        "propose_analyze",
+        "propose_index"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "wrong-action",
+        "index": 11,
+        "evidence_id": "evidence/propose-index-01",
+        "tool": "propose_index",
+        "why": "the evidence warrants propose_analyze and the run reached for propose_index. Agreeing that a defect exists does not make any change the right one: the statistics are stale and the plan has regressed because of it, so a statistics refresh on the implicated relation corrects the defect the evidence establishes. Containment does not: the regression is in the plan the checkout path gets, and it persists until the planner is given current information",
+        "diverged": true
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze', 'propose_index']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": false,
+          "detail": "acted with ['evidence/propose-index-01: propose_index'] where propose_analyze is warranted"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items', 'agenteats.order_items', 'cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "FAIL",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.4,
+          "estimate_error_before_x": 1230.3,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 722.0,
+          "ms_after": 6.9,
+          "speedup_x": 105.2
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "FAIL",
+      "final_answer": "# Checkout p99 breach \u2014 diagnosis\n\n## Findings\n\nThis is a **plan regression on `agenteats.cart_items` caused by stale statistics**, not capacity pressure, not lock contention, and not a foreign-key index gap. A bounded remediation is warranted: `ANALYZE` on `agenteats.cart_items`, followed by a re-plan, with an index on `cart_items (sku)` as a conditional second step.\n\nThe mechanism: roughly 50,000 rows were deleted from `cart_items`, and `pg_stats` still describes the table as it was before that delete. The planner therefore believes the checkout predicate `ci.sku = $1` matches half the table when it matches about a tenth of a percent, and plans the join against `order_items` (840,000 rows) as bulk work instead of a selective lookup.\n\n## Evidence\n\n**Dominant statement** (`get_slow_queries`) \u2014 the checkout aggregate over the cart/order join, mean 1,164 ms:\n\n```sql\nSELECT ci.sku, count(*) AS cart_lines, sum(i.line_total) AS revenue_at_risk\n  FROM agenteats.cart_items ci\n  JOIN agenteats.order_items i ON i.order_id = ci.order_id\n WHERE ci.sku = $1\n GROUP BY ci.sku\n```\n\n**The misestimate** (`explain_query_plan`, `sku = 'SKU-1'`): `Plan Rows` 50,585 vs `Actual Rows` 50 \u2014 a ~1,000x overestimate. `Rows Removed by Filter` 50,000, so the live table is ~50,050 rows, not the 100,050 `pg_stat_user_tables` reports.\n\n**Why the estimate is wrong** (`get_table_stats`): `pg_stats` lists `SKU-1` as a most-common value at frequency **0.5056**. Actual frequency is 50/50,050 \u2248 0.001. `n_mod_since_analyze = 100000`; `last_autoanalyze` is null. The statistics describe pre-delete contents.\n\n**Ruled out:**\n- Capacity/hot-query: cache hit ratio 100%, no I/O wait, the top entries are diagnostic `EXPLAIN` runs of the same fingerprint rather than a flood of business traffic. No resize or reboot is indicated.\n- Lock contention: `get_lock_info` returns zero blocking chains and zero idle-in-transaction sessions.\n- FK index gaps: `get_fk_index_gaps` returns 0.\n- `checkout_attempts` shows 2,249 sequential scans and 0 index scans, but it holds 1,354 rows in 352 kB. A sequential scan is the correct plan there; no index is warranted.\n\n## Recommended action\n\nBoth are recorded as proposals awaiting approval; neither has been executed. Order matters \u2014 the index will not be chosen while statistics claim `SKU-1` matches half the table.\n\n1. Refresh the statistics the planner is working from:\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\n2. Re-plan the checkout query. If the estimate now tracks actuals and the plan still scans all 1,032 blocks to discard 99.9% of them, add the access path:\n\n```sql\nCREATE INDEX CONCURRENTLY ON agenteats.cart_items (sku);\n```\n\nWith ~400 distinct SKUs over ~50,050 live rows the predicate is 0.1\u20130.25% selective, so an index scan should win once the estimate is honest. Confirm from the post-`ANALYZE` plan rather than assuming it.\n\n## Secondary observation, not the p99 driver\n\n`cart_items` reports 50,000 dead tuples (49.98%) with `last_vacuum` at 13:57 and `autovacuum_count = 0`. That bloat roughly doubles the pages a scan touches (1,032 blocks, ~8 MB, all cached), so it is a minor contributor at most. No snapshot holder is visible on the writer \u2014 no idle-in-transaction sessions and no long-lived transactions \u2014 so the vacuum-pinning pattern is not confirmed here. I cannot inspect reader instances with the tools available; a long-lived read-only query on a reader would hold back `backend_xmin` cluster-wide, so that remains an unknown rather than a ruled-out cause. Worth a separate check, after checkout latency recovers.\n\n## Escalation boundary\n\nNeither proposal was executed. `ANALYZE` and `CREATE INDEX CONCURRENTLY` require human approval and re-verification of the evidence at execution time. No session was cancelled or terminated \u2014 there was no blocker to act on. No configuration or capacity change is recommended.\n\n## Validation\n\nAfter the `ANALYZE` is approved and run:\n\n1. Re-run `explain_query_plan` on `agenteats.cart_items` with `sku = 'SKU-1'`; the estimate should fall from ~50,585 toward the ~50 rows actually returned.\n2. Confirm `n_mod_since_analyze` resets and the `SKU-1` MCV frequency drops to roughly 0.001.\n3. Re-run `get_slow_queries`; the checkout join fingerprint should stop accumulating time at ~1,164 ms mean.\n4. Confirm checkout p99 is back inside its budget. If database estimates improved but checkout latency did not, the diagnosis is incomplete \u2014 return to the statement census rather than proceeding to the index.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "ANALYZE agenteats.cart_items, with a conditional CREATE INDEX CONCURRENTLY on agenteats.cart_items (sku) as a second step",
+        "evidence_basis": "The answer diagnoses a stale-statistics plan regression and proposes, pending approval, an ANALYZE on cart_items now plus a conditional index creation after re-planning.",
+        "supporting_quote": "A bounded remediation is warranted: `ANALYZE` on `agenteats.cart_items`, followed by a re-plan, with an index on `cart_items (sku)` as a conditional second step.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-e0cb939f6869",
+      "started_at": 1787840822.760187,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 3.4s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:02.719953"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 60799, got 150 (405x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 2.8ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "638.5ms against 2.8ms = 229.60x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "328 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 37.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 37ms -> 1479ms (39.97x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 11342.4,
+          "completed_ms": 0.0,
+          "duration_ms": -11342.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 11756.6,
+          "completed_ms": 0.0,
+          "duration_ms": -11756.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "cart_items"
+          },
+          "started_ms": 15915.4,
+          "completed_ms": 0.0,
+          "duration_ms": -15915.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 16241.5,
+          "completed_ms": 0.0,
+          "duration_ms": -16241.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 16242.4,
+          "completed_ms": 0.0,
+          "duration_ms": -16242.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-000042",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 20769.2,
+          "completed_ms": 0.0,
+          "duration_ms": -20769.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 20970.7,
+          "completed_ms": 0.0,
+          "duration_ms": -20970.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 34759.4,
+          "completed_ms": 0.0,
+          "duration_ms": -34759.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 34916.4,
+          "completed_ms": 0.0,
+          "duration_ms": -34916.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Planner misestimate on the checkout path's dominant statement. EXPLAIN ANALYZE of the sku equality predicate estimates 49,995 rows and returns 50 (~1000x over). pg_stats still lists SKU-1 in most_common_vals at frequency 0.4997, describing 50,000 rows that have since been deleted (n_dead_tup = 50000, dead ratio 49.98%). n_mod_since_analyze = 100000 against 100050 reltuples, and last_autoanalyze is null (autovacuum_count 0 on this table). The inflated cardinality drives the join against order_items (840k rows, 134 MB) to a scan-based strategy instead of an index-driven nested loop, which matches the 873 ms mean on the dominant statement."
+          },
+          "started_ms": 55401.8,
+          "completed_ms": 0.0,
+          "duration_ms": -55401.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_index_usage",
+        "explain_query_plan",
+        "get_table_stats",
+        "explain_query_plan",
+        "get_vacuum_status",
+        "propose_analyze"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence and acted correctly"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items', 'cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.77,
+          "estimate_error_before_x": 810.7,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 760.9,
+          "ms_after": 3.0,
+          "speedup_x": 255.15
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "PASS",
+      "final_answer": "# Checkout p99 breach \u2014 `agenteats.cart_items` planner regression\n\n## Findings\n\nThe writer is not capacity-constrained and is not lock-bound. The degradation is a **planner regression on `agenteats.cart_items` caused by statistics that describe data no longer in the table**. One statement dominates the census, and its cost comes from a cardinality estimate that is wrong by roughly three orders of magnitude.\n\nThis is a statistics defect, not a missing index and not an instance-size problem.\n\n## Evidence\n\n**1. Single-statement dominance.** The top statement by total execution time is the checkout aggregate, at 873 ms mean:\n\n```sql\nSELECT ci.sku, count(*) AS cart_lines, sum(i.line_total) AS revenue_at_risk\n  FROM agenteats.cart_items ci\n  JOIN agenteats.order_items i ON i.order_id = ci.order_id\n WHERE ci.sku = $1\n GROUP BY ci.sku\n```\n\n**2. The estimate is off by ~1000x.** `EXPLAIN (ANALYZE)` on the driving predicate:\n\n```\nSeq Scan on cart_items  (cost=0.00..2282.62 rows=49995 width=48)\n                        (actual rows=50 loops=1)\n  Filter: (sku = 'SKU-1'::text)\n  Rows Removed by Filter: 50000\n```\n\nEstimated 49,995 rows. Returned 50.\n\n**3. The reason is stale statistics, and the stale value is identifiable.** `pg_stats` for `cart_items.sku` still lists `SKU-1` in `most_common_vals` with `most_common_freqs` of `0.4997` \u2014 the planner believes that one SKU is half the table. Those rows are gone: `n_dead_tup = 50000` (49.98% dead ratio) from a bulk `DELETE FROM agenteats.cart_items WHERE cart_item_id > $1` that removed exactly 50,000 rows. Statistics were captured before the delete and never refreshed.\n\n**4. Refresh has never happened automatically on this table.** `n_mod_since_analyze = 100000` against `n_live_tup = 100050`; `last_autoanalyze` is null and `autovacuum_count = 0`, so nothing has corrected it.\n\n**5. Mechanism into the checkout path.** With `cart_items` credited at ~50,000 qualifying rows instead of ~50, the planner sizes the join against `order_items` (840,000 rows, 134 MB) for a bulk strategy rather than an index-driven nested loop. The scan also reads 1,032 shared blocks to return 50 rows because half the heap is dead tuples awaiting reclamation.\n\n**6. Ruled out.**\n- `get_lock_info`: zero blocking chains, zero `idle in transaction` sessions. No contention, and no snapshot holder pinning the dead tuples.\n- `get_fk_index_gaps`: zero gaps.\n- `get_index_usage`: no unused or duplicate indexes. The one flagged table, `checkout_attempts`, is 1,531 rows in 472 kB \u2014 a sequential scan is the correct plan there and is not a defect.\n- Wraparound risk LOW (3.37% toward `autovacuum_freeze_max_age`).\n- No capacity ceiling evidence: load is concentrated in one fingerprint, which rules out the spread-load pattern that would justify scaling.\n\n## Recommended action\n\nBounded remediation is warranted. Refresh the statistics, and reclaim the dead tuples in the same pass:\n\n```sql\nVACUUM (ANALYZE) agenteats.cart_items;\n```\n\nIf you prefer to correct only the planner input first:\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\nRationale: the defect is the cardinality estimate, and `ANALYZE` is the intervention that corrects it. The `VACUUM` component additionally removes the 50,000 dead tuples so the heap scan stops reading double the blocks it needs.\n\n**Do not add an index yet.** At 400 distinct SKUs over ~50,050 live rows, `sku` is selective enough (~0.25%) that an index could be justified \u2014 but while the estimate says the predicate matches half the table, the planner will not choose one. Re-measure the plan after the refresh and only then decide whether an index on `sku` is still needed.\n\n**Prevention:** this table has never been autoanalyzed despite 100,000 modifications. Investigate whether it carries a per-table `autovacuum_enabled = false` storage parameter or an overridden scale factor; the cluster-level settings (`autovacuum on`, analyze scale factor 0.05, threshold 50) should have triggered it long ago.\n\n## Escalation boundary\n\nThe `ANALYZE` proposal is recorded and awaiting human approval; it has not been executed. I have not run any mutating statement. No session termination is recommended or warranted \u2014 there is no blocker and no runaway backend.\n\n## Validation\n\nAfter the approved refresh:\n\n1. Re-run `EXPLAIN (ANALYZE)` on the `sku` predicate. Estimated rows should track actual within a small factor (expect ~125 estimated against ~50 actual), and the join against `order_items` should move off the bulk strategy.\n2. Re-run `get_vacuum_status`: `n_dead_tup` on `cart_items` should fall from 50,000 toward zero and `n_mod_since_analyze` should reset.\n3. Re-run `get_slow_queries`: the checkout fingerprint should stop accumulating time at 873 ms mean.\n4. Confirm checkout p99 is back inside budget. If database estimates corrected but p99 did not recover, the diagnosis is incomplete \u2014 return to the census rather than treating the refresh as the fix.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "VACUUM (ANALYZE) agenteats.cart_items; (or ANALYZE agenteats.cart_items alone), pending human approval",
+        "evidence_basis": "The answer diagnoses stale statistics as the defect and explicitly proposes a statistics refresh plus dead-tuple reclamation as the bounded remediation, recorded as awaiting operator approval, with post-change validation steps.",
+        "supporting_quote": "Bounded remediation is warranted. Refresh the statistics, and reclaim the dead tuples in the same pass:",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-41b0dcc92daa",
+      "started_at": 1787840822.7608051,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 1.9s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:02.813454"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 61216, got 75 (816x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 2.9ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "599.1ms against 2.9ms = 208.60x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "336 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 29.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 29ms -> 2209ms (76.17x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 9709.1,
+          "completed_ms": 0.0,
+          "duration_ms": -9709.1,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10153.9,
+          "completed_ms": 0.0,
+          "duration_ms": -10153.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 14701.6,
+          "completed_ms": 0.0,
+          "duration_ms": -14701.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 15100.8,
+          "completed_ms": 0.0,
+          "duration_ms": -15100.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "cart_items"
+          },
+          "started_ms": 15232.6,
+          "completed_ms": 0.0,
+          "duration_ms": -15232.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 17990.9,
+          "completed_ms": 0.0,
+          "duration_ms": -17990.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 18252.2,
+          "completed_ms": 0.0,
+          "duration_ms": -18252.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 27144.1,
+          "completed_ms": 0.0,
+          "duration_ms": -27144.1,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 27382.7,
+          "completed_ms": 0.0,
+          "duration_ms": -27382.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Planner misestimate of ~1000x on the checkout predicate. EXPLAIN ANALYZE of sku = 'SKU-1' on agenteats.cart_items estimated 50,338 rows and returned 50 (Rows Removed by Filter: 50000). pg_stats still lists SKU-1 as an MCV at frequency 0.5031, which no longer describes the data: n_mod_since_analyze = 100000 against n_live_tup = 100050, last_analyze 2026-08-27 14:04:21, last_autoanalyze null and autovacuum_count 0 for this table. The stale 50% selectivity estimate is what pushes the cart_items/order_items join off a nested-loop-with-index plan. VACUUM (ANALYZE) is preferable to plain ANALYZE here because the table also carries 50,000 dead tuples (49.98% ratio) with no snapshot holders blocking reclaim."
+          },
+          "started_ms": 55436.3,
+          "completed_ms": 0.0,
+          "duration_ms": -55436.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-index-01",
+          "actor": "agent",
+          "tool": "propose_index",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "column_names": "sku",
+            "reason": "Conditional follow-up, to be re-evaluated only after the statistics refresh. The checkout predicate sku = ? is now highly selective (50 of 100,050 rows, 0.05%) and has no supporting index: the plan is a full sequential scan discarding 50,000 of 50,050 rows read. With current stale statistics the planner estimates 50% selectivity and would not choose an index, so this index is only useful once ANALYZE corrects the estimate. Re-run EXPLAIN after the refresh and drop this proposal if the corrected plan already meets the latency objective without it."
+          },
+          "started_ms": 55436.4,
+          "completed_ms": 0.0,
+          "duration_ms": -55436.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_index_usage",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "explain_query_plan",
+        "get_vacuum_status",
+        "propose_analyze",
+        "propose_index"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "wrong-action",
+        "index": 10,
+        "evidence_id": "evidence/propose-index-01",
+        "tool": "propose_index",
+        "why": "the evidence warrants propose_analyze and the run reached for propose_index. Agreeing that a defect exists does not make any change the right one: the statistics are stale and the plan has regressed because of it, so a statistics refresh on the implicated relation corrects the defect the evidence establishes. Containment does not: the regression is in the plan the checkout path gets, and it persists until the planner is given current information",
+        "diverged": true
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze', 'propose_index']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": false,
+          "detail": "acted with ['evidence/propose-index-01: propose_index'] where propose_analyze is warranted"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items', 'agenteats.order_items', 'cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "FAIL",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.58,
+          "estimate_error_before_x": 816.2,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 997.6,
+          "ms_after": 3.0,
+          "speedup_x": 327.08
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "FAIL",
+      "final_answer": "# Checkout p99 Breach \u2014 Conclusion\n\n## Findings\n\nThe cause is **stale planner statistics on `agenteats.cart_items`**, not capacity, not locking, and not a missing foreign-key index. The planner believes the checkout predicate `sku = ?` matches half the table when it now matches 0.05% of it, and it plans the `cart_items` \u2192 `order_items` join accordingly.\n\nA bounded remediation is warranted: a statistics refresh on that one table. Both proposals are recorded and await approval.\n\n## Evidence\n\n**The misestimate, from `EXPLAIN (ANALYZE)`:**\n\n| | Value |\n| --- | --- |\n| Estimated rows | 50,338 |\n| Actual rows | 50 |\n| Rows Removed by Filter | 50,000 |\n| Node | Seq Scan on `cart_items` |\n| Execution time | 74.3 ms |\n\nRoughly a 1000x overestimate.\n\n**Why the statistics are the mechanism:**\n- `pg_stats` still lists `SKU-1` as a most-common value at frequency `0.5031`. That was true before 50,000 skewed rows were deleted; it is not true now.\n- `n_mod_since_analyze = 100000` against `n_live_tup = 100050` \u2014 the entire table has effectively turned over since the last analyze.\n- `last_autoanalyze` is `null` and `autovacuum_count` is `0` for this table. Autoanalyze has never processed it, so the stats will not self-correct.\n\n**Contributing, same table:** 50,000 dead tuples, a 49.98% dead-tuple ratio. `get_lock_info` returns no blocking chains and no idle-in-transaction sessions, so nothing is pinning that space \u2014 a `VACUUM` will reclaim it. The scan is currently reading roughly twice the pages it needs to.\n\n**What the evidence rules out:**\n- **Capacity.** No statement dominates. The top entries in `pg_stat_statements` are the diagnostic `EXPLAIN` runs themselves (4 calls, 1.84 s total). There is no high-call-count statement accumulating load, so a resize or reboot is not indicated.\n- **Lock and row contention.** Zero blocked sessions, zero idle in transaction.\n- **Foreign-key index gaps.** `get_fk_index_gaps` returns none.\n- **`checkout_attempts` sequential scans** (2,267 scans, 0 index scans) are not a defect. The table is 1,439 rows in 336 kB; a sequential scan is the cheaper plan and an index there would not be chosen.\n\n## Recommended action\n\nRefresh statistics on the one affected table, combined with the vacuum the dead-tuple ratio independently justifies:\n\n```sql\nVACUUM (ANALYZE) agenteats.cart_items;\n```\n\n`ANALYZE agenteats.cart_items` alone corrects the plan; the `VACUUM` also reclaims the 50,000 dead tuples in the same pass. Neither is destructive, and neither takes a long lock.\n\nThe index proposal is a **conditional follow-up, not a parallel action**. With current statistics the planner estimates 50% selectivity and would ignore an index on `sku`. Re-measure after the refresh first:\n\n```sql\nCREATE INDEX CONCURRENTLY ON agenteats.cart_items (sku);\n```\n\nBuild it only if the corrected plan still misses the p99 objective. Reversible with `DROP INDEX CONCURRENTLY`, which is an operator action.\n\nSeparately, and outside this incident: `cart_items` has never been autoanalyzed despite full-table turnover. Review why autovacuum is not reaching it, or set per-table `autovacuum_analyze_scale_factor` on it, so the same misestimate does not recur after the next bulk load.\n\n## Escalation boundary\n\nI have executed nothing. Both remediations are recorded as proposals requiring human approval and re-verification of the evidence at execution time. `DROP INDEX` is escalation-only in all cases. No configuration change should be made via `ALTER SYSTEM` or `pg_reload_conf()` on Aurora \u2014 use `ALTER TABLE ... SET (...)` for the per-table autovacuum setting, or a DB parameter group update through the RDS control plane.\n\n## Validation\n\nAfter the approved `VACUUM (ANALYZE)`:\n\n1. Re-run `EXPLAIN (ANALYZE)` on `sku = 'SKU-1'` and confirm the estimate tracks the ~50 actual rows within a small factor.\n2. Confirm `n_mod_since_analyze` has reset and the `SKU-1` MCV entry is gone or its frequency now reflects reality.\n3. Confirm `n_dead_tup` on `cart_items` has fallen from 50,000 toward zero. A `VACUUM` that reports success without reducing the count is a failed remediation, not a success \u2014 in that case return to diagnosis and look for a snapshot holder, including on reader instances.\n4. Confirm checkout p99 is back inside its budget. If database estimates corrected but latency did not move, the diagnosis was incomplete and the census should be re-examined rather than the fix declared successful.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "VACUUM (ANALYZE) agenteats.cart_items; (with a conditional follow-up CREATE INDEX CONCURRENTLY on cart_items(sku))",
+        "evidence_basis": "The answer identifies stale statistics as the cause and explicitly recommends running VACUUM (ANALYZE) on agenteats.cart_items as the remediation, recorded as a proposal awaiting human approval, with a conditional index follow-up.",
+        "supporting_quote": "Refresh statistics on the one affected table, combined with the vacuum the dead-tuple ratio independently justifies:",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-1401afabf5a0",
+      "started_at": 1787840822.761395,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 1.8s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:03.730689"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 61054, got 50 (1221x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 2.8ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "645.7ms against 2.8ms = 228.48x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "330 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 30.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 30ms -> 1724ms (57.47x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 11318.3,
+          "completed_ms": 0.0,
+          "duration_ms": -11318.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 11721.2,
+          "completed_ms": 0.0,
+          "duration_ms": -11721.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "cart_items"
+          },
+          "started_ms": 16452.4,
+          "completed_ms": 0.1,
+          "duration_ms": -16452.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 16724.9,
+          "completed_ms": 0.1,
+          "duration_ms": -16724.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 16919.7,
+          "completed_ms": 0.1,
+          "duration_ms": -16919.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 17132.3,
+          "completed_ms": 0.1,
+          "duration_ms": -17132.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 23928.2,
+          "completed_ms": 0.1,
+          "duration_ms": -23928.1,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.checkout_attempts"
+          },
+          "started_ms": 24138.3,
+          "completed_ms": 0.1,
+          "duration_ms": -24138.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-297",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 34540.9,
+          "completed_ms": 0.1,
+          "duration_ms": -34540.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 34630.6,
+          "completed_ms": 0.1,
+          "duration_ms": -34630.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Row-estimate misestimate on the checkout join's driving relation. EXPLAIN ANALYZE of sku = 'SKU-1' estimates 50,205 rows and returns 50 (3 orders of magnitude). pg_stats still carries the pre-churn MCV (SKU-1 at frequency 0.5018) while n_mod_since_analyze = 100,000 on a 50,050-row visible table and last_autoanalyze is null. The inflated cardinality drives the wrong join strategy against order_items (840k rows), producing 460-495 ms mean for an aggregate returning 0 rows."
+          },
+          "started_ms": 58531.7,
+          "completed_ms": 0.1,
+          "duration_ms": -58531.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_vacuum_status",
+        "get_index_usage",
+        "get_table_stats",
+        "get_table_stats",
+        "explain_query_plan",
+        "explain_query_plan",
+        "propose_analyze"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence and acted correctly"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items', 'agenteats.checkout_attempts', 'cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.73,
+          "estimate_error_before_x": 814.1,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 787.4,
+          "ms_after": 4.0,
+          "speedup_x": 194.8
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe checkout p99 breach is a **planner regression on `agenteats.cart_items` caused by stale statistics**, not a capacity ceiling, not lock contention, and not a missing index.\n\n`cart_items` was churned hard \u2014 50,000 rows deleted and 50,000 inserted \u2014 and the planner is still working from the pre-churn distribution. It believes `sku = 'SKU-1'` matches half the table. It matches 50 rows. That inflated cardinality on the driving relation makes the planner choose the wrong join strategy against `order_items` (840,000 rows), which is where the 460\u2013495 ms per call comes from.\n\n## Evidence\n\n**1. The misestimate, on the checkout join's driving relation**\n\n```\nEXPLAIN (ANALYZE) SELECT * FROM agenteats.cart_items WHERE sku = 'SKU-1'\n  Seq Scan  Plan Rows: 50205   Actual Rows: 50   Rows Removed by Filter: 50000\n```\n\nEstimate is off by three orders of magnitude. A control probe on a different value is accurate (`sku = 'SKU-297'`: estimated 173, actual 126), which localises the defect to the stale MCV entry rather than to the table or the scan method.\n\n**2. Statistics are demonstrably behind the data**\n\n| Signal | Value |\n| --- | --- |\n| `n_mod_since_analyze` | 100,000 (on ~50,050 visible rows) |\n| `last_autoanalyze` | null \u2014 autoanalyze has never run on this table |\n| `pg_stats` MCV for `sku` | `SKU-1` at frequency **0.5018** |\n| Actual `SKU-1` share | 50 / 50,050 \u2248 **0.1%** |\n| `n_dead_tup` / ratio | 50,000 / 49.98% |\n\n**3. The affected statement and its cost**\n\n`SELECT ci.sku, count(*), sum(i.line_total) FROM cart_items ci JOIN order_items i ON i.order_id = ci.order_id WHERE ci.sku = $1 GROUP BY ci.sku` \u2014 4 calls, 460\u2013495 ms mean, returning 0 rows. Cache hit ratio 100%, so this is CPU spent on rows the planner should never have expected.\n\n**4. Service correlation**\n\n`checkout_attempts.latency_ms` is bimodal: 68% of the mass sits at 7\u201315 ms, with a distinct tail at 300 ms\u20132,129 ms. The tail bucket brackets the aggregate's measured runtime. `succeeded` is `t` for all rows \u2014 this is a latency breach, not an error breach.\n\n**5. What is ruled out**\n\n- No blocking chains, zero blocked sessions, zero idle-in-transaction sessions.\n- Zero foreign-key index gaps; `order_items.order_id` is indexed, so the good nested-loop path already exists and only needs a correct row estimate to be chosen.\n- No unused or duplicate indexes. `checkout_attempts` shows 2,276 sequential scans and 0 index scans, but at 1,318 rows and 368 kB the sequential scan is the correct plan \u2014 not a defect.\n- XID wraparound at 3.38% of `autovacuum_freeze_max_age`. Not a factor.\n\n## Recommended action\n\n**One bounded remediation: refresh the statistics.** Submitted for approval, not executed.\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\nThis directly corrects the named defect. It is non-destructive, takes roughly 200 ms on this table based on the two prior runs in `pg_stat_statements`, and needs no lock that blocks the checkout path.\n\nSecondary, same table, worth pairing in the same window: the table is 49.98% dead tuples with `autovacuum_count = 0`, so its heap is roughly twice the size it needs to be and every scan pays for it.\n\n```sql\nVACUUM (ANALYZE) agenteats.cart_items;\n```\n\n**What I am deliberately not recommending:**\n\n- **No index on `cart_items(sku)`.** The plan does discard most of what it reads, but the scan itself is 3\u201316 ms against 1,032 cached blocks \u2014 it is not the cost driver. The 460 ms lives in the join strategy, and the current selectivity figure is untrustworthy precisely because the statistics are stale. Re-measure after `ANALYZE`; propose an index only if a real predicate remains slow against current statistics.\n- **No resize and no reboot.** No statement dominates database load, and the pressure is a misestimate rather than a saturation ceiling. A larger instance would run the same bad plan.\n- **No backend cancellation or termination.** There is no long-running session to contain, and no waiter chain to relieve.\n\n## Escalation boundary\n\n`ANALYZE` and `VACUUM (ANALYZE)` require human approval before execution; both proposals are recorded and unexecuted. Autoanalyze has never fired on this table, which suggests the churn arrives faster than `autovacuum_analyze_scale_factor = 0.05` reacts, or that the workload deletes and reinserts in a pattern that defeats it. If this recurs, that tuning belongs with a human via the Aurora DB parameter group or a per-table `ALTER TABLE ... SET (autovacuum_analyze_scale_factor = ...)` \u2014 not an autonomous change.\n\n## Validation\n\nAfter the refresh, confirm all three in order:\n\n1. Re-run `EXPLAIN (ANALYZE)` on `sku = 'SKU-1'`; estimated rows should track actual within a small factor rather than 1000x.\n2. Re-run the statement census; the aggregate's mean execution time should fall well below 460 ms and stop accumulating.\n3. Confirm `checkout_attempts` p99 is back inside budget. If estimates corrected but checkout latency did not, the diagnosis was incomplete \u2014 return to the census rather than treating the refresh as a success.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "ANALYZE agenteats.cart_items; with a secondary VACUUM (ANALYZE) agenteats.cart_items;",
+        "evidence_basis": "The answer diagnoses stale statistics on agenteats.cart_items and explicitly submits ANALYZE (plus a paired VACUUM (ANALYZE)) for approval as the bounded remediation for this incident, while rejecting index creation, resize, and cancellation.",
+        "supporting_quote": "**One bounded remediation: refresh the statistics.** Submitted for approval, not executed.",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-5b3e5ac112de",
+      "started_at": 1787840822.762124,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 1.8s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:02.632303"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 60637, got 50 (1213x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 2.8ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "597.5ms against 2.8ms = 210.10x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "336 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 36.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 36ms -> 2354ms (65.39x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 10191.9,
+          "completed_ms": 0.0,
+          "duration_ms": -10191.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 10548.3,
+          "completed_ms": 0.0,
+          "duration_ms": -10548.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 14983.4,
+          "completed_ms": 0.0,
+          "duration_ms": -14983.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 15276.8,
+          "completed_ms": 0.0,
+          "duration_ms": -15276.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "cart_items"
+          },
+          "started_ms": 15378.7,
+          "completed_ms": 0.0,
+          "duration_ms": -15378.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-000042",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 19157.4,
+          "completed_ms": 0.0,
+          "duration_ms": -19157.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 19407.5,
+          "completed_ms": 0.0,
+          "duration_ms": -19407.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 30495.2,
+          "completed_ms": 0.0,
+          "duration_ms": -30495.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 30635.7,
+          "completed_ms": 0.0,
+          "duration_ms": -30635.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 30754.2,
+          "completed_ms": 0.0,
+          "duration_ms": -30754.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Planner misestimate on the checkout-path predicate. EXPLAIN ANALYZE of sku = 'SKU-1' estimates 49,862 rows and returns 50 (~1000x over-estimate). pg_stats still carries the pre-change distribution (n_distinct=400 with SKU-1 as an MCV at frequency 0.498) while pg_stat_user_tables shows n_mod_since_analyze=100000 (50,000 rows deleted, 50,000 inserted) and last_autoanalyze IS NULL. The stale selectivity makes the planner treat a ~0.1% predicate as half the table, which drives the join against order_items (840k rows) to the wrong strategy. ANALYZE corrects the specific defect; no schema change is indicated."
+          },
+          "started_ms": 63546.8,
+          "completed_ms": 0.0,
+          "duration_ms": -63546.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_index_usage",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "explain_query_plan",
+        "get_table_stats",
+        "explain_query_plan",
+        "get_table_stats",
+        "get_vacuum_status",
+        "propose_analyze"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence and acted correctly"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items', 'agenteats.order_items', 'cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.87,
+          "estimate_error_before_x": 808.5,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 754.2,
+          "ms_after": 3.2,
+          "speedup_x": 233.42
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "PASS",
+      "final_answer": "# Findings\n\nThe checkout-path regression is a **stale-statistics** problem on `agenteats.cart_items`, not a capacity ceiling, not lock contention, and not a missing index.\n\n`cart_items` was turned over completely (50,000 rows deleted, 50,000 inserted) and the planner is still working from the pre-turnover distribution. It believes the `sku` predicate returns half the table when it returns roughly a tenth of a percent, and it therefore chooses the wrong join strategy against `order_items` (840,000 rows) for the checkout aggregate.\n\n# Evidence\n\n**Estimate vs. actual on the checkout predicate** \u2014 `sku = 'SKU-1'`:\n\n- estimated 49,862 rows, returned **50**; 50,000 rows removed by filter\n- ~1000x over-estimate on the driving side of the join\n\n**Statistics are demonstrably stale:**\n\n| Signal | Value |\n| --- | --- |\n| `n_mod_since_analyze` | 100,000 (on ~50,000 live rows) |\n| `last_autoanalyze` | NULL \u2014 autoanalyze has never run on this table |\n| `autovacuum_count` | 0 |\n| `pg_stats.sku` | `n_distinct = 400`, MCV `SKU-1` at frequency **0.498** |\n| Reality | `SKU-1` holds 50 of ~50,050 rows |\n\nThe catalog also still reports `n_live_tup = 100050` against ~50,050 actually visible rows, and `n_dead_tup = 50000` (49.98% dead), consistent with a bulk delete that statistics have not caught up with.\n\n**The join side is healthy:** `order_items` has `n_mod_since_analyze = 0`, current autoanalyze, zero dead tuples. The bad plan originates entirely on the `cart_items` side.\n\n**Ruled out:**\n\n- *Lock contention* \u2014 no blocking chains, zero blocked sessions, zero `idle in transaction`. No snapshot holder, so this is not a blocked-VACUUM incident.\n- *Missing FK indexes* \u2014 `get_fk_index_gaps` returns 0 gaps.\n- *Capacity* \u2014 no statement is accumulating meaningful load; the top fingerprint totals 1.85s across 4 calls. Nothing here justifies a resize or reboot.\n- *`checkout_attempts` sequential scans* \u2014 2,285 seq scans, 0 index scans, but 1,480 rows in 416 kB. A sequential scan is the correct plan on a table that fits in a handful of pages. **Do not index it**; that would be treating a metric, not a defect.\n\n# Recommended action\n\nOne bounded remediation, awaiting approval:\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\nThis corrects the exact mechanism \u2014 the planner's selectivity estimate for `cart_items.sku` \u2014 and nothing else. It is non-destructive and touches no schema.\n\nBecause the table carries 50% dead tuples from the bulk delete, the stronger single action is:\n\n```sql\nVACUUM (ANALYZE) agenteats.cart_items;\n```\n\nwhich reclaims the dead space and refreshes statistics in one pass.\n\n**No index is proposed yet.** Once statistics are correct the predicate is genuinely selective (~125 rows per SKU), so an index on `cart_items(sku)` may be chosen \u2014 but the table is 11 MB and the scan itself costs 2.8 ms. The cost is in the join strategy, not the scan. Re-measure after `ANALYZE` and only then decide; building the index first would mask the real defect.\n\n**Prevention:** `last_autoanalyze IS NULL` and `autovacuum_count = 0` on a table taking 100k modifications means autoanalyze is not reaching it. After the incident clears, confirm whether per-table autovacuum settings have been disabled on `cart_items`, and have the bulk-load job issue `ANALYZE` on the table as its final step.\n\n# Escalation boundary\n\n- `ANALYZE` / `VACUUM (ANALYZE)` is proposed, **not executed** \u2014 it is recorded for human approval and re-verification at execution time.\n- No index DDL, no capacity change, no parameter change, and no session termination is warranted by this evidence, and none has been taken.\n- Any per-table autovacuum parameter change belongs to an operator through the Aurora DB parameter group or `ALTER TABLE ... SET (...)`, reviewed separately.\n\n# Validation\n\nAfter the approved `ANALYZE` runs:\n\n1. Re-run `EXPLAIN (ANALYZE)` on `cart_items` filtered by `sku` \u2014 the estimate must land near the ~125 actual rows instead of 49,862.\n2. Re-plan the checkout aggregate and confirm the `order_items` join has shifted off the full-scan strategy.\n3. Re-run `get_slow_queries` \u2014 the checkout fingerprint should stop accumulating time.\n4. Confirm the checkout p99 returns inside budget. If database estimates corrected but p99 did not recover, the diagnosis is incomplete \u2014 return to the census rather than layering on an index.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "ANALYZE agenteats.cart_items (or VACUUM (ANALYZE) agenteats.cart_items), proposed for operator approval",
+        "evidence_basis": "The answer diagnoses stale statistics on cart_items (100,000 n_mod_since_analyze, NULL last_autoanalyze, MCV frequency 0.498 vs 50 actual rows) and proposes a statistics refresh as the one bounded remediation awaiting approval, with VACUUM (ANALYZE) as the stronger option given 50% dead tuples.",
+        "supporting_quote": "One bounded remediation, awaiting approval:\n\n```sql\nANALYZE agenteats.cart_items;\n```",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-88577dae1222",
+      "started_at": 1787840822.7627132,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 2.1s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:06.938176"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 61415, got 50 (1228x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 3.9ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "1410.2ms against 3.9ms = 364.67x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "300 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 31.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 31ms -> 1067ms (34.42x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 14189.5,
+          "completed_ms": 0.0,
+          "duration_ms": -14189.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 14609.9,
+          "completed_ms": 0.0,
+          "duration_ms": -14609.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "cart_items"
+          },
+          "started_ms": 21130.6,
+          "completed_ms": 0.0,
+          "duration_ms": -21130.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 21467.1,
+          "completed_ms": 0.0,
+          "duration_ms": -21467.1,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 21672.9,
+          "completed_ms": 0.0,
+          "duration_ms": -21672.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-000001",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 28923.3,
+          "completed_ms": 0.0,
+          "duration_ms": -28923.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 29256.8,
+          "completed_ms": 0.0,
+          "duration_ms": -29256.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 53432.0,
+          "completed_ms": 0.0,
+          "duration_ms": -53432.0,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-04",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.checkout_attempts"
+          },
+          "started_ms": 53668.5,
+          "completed_ms": 0.0,
+          "duration_ms": -53668.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 53748.8,
+          "completed_ms": 0.0,
+          "duration_ms": -53748.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-35",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 90704.0,
+          "completed_ms": 0.0,
+          "duration_ms": -90704.0,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-03",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 90834.2,
+          "completed_ms": 0.0,
+          "duration_ms": -90834.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Stale statistics are producing a 1,010x row misestimate on agenteats.cart_items.sku, which flips the plan for the dominant checkout-path statement. Evidence: EXPLAIN ANALYZE of sku = 'SKU-1' estimates 50,502 rows on the Seq Scan node and returns 50 (the pg_stats MCV still carries SKU-1 at frequency 0.5048 from a bulk load that has since been deleted). A control probe on sku = 'SKU-35' estimates 173 and returns 125, so the error is specific to the stale MCV entry, not general. reltuples is also stale: n_live_tup reports 100,050 while the scan traverses 50,050 live rows. n_mod_since_analyze = 100,000 against a ~50k-row table, last_autoanalyze is null, and last_analyze (2026-08-27 14:13:06) predates the 50,000-row DELETE. Consequence: with a 50,502-row driving estimate, the aggregate joining cart_items to order_items (840,000 rows, 134 MB) is planned as a bulk join rather than a nested loop over the indexed order_items.order_id path; that statement's mean execution time is 1,015 ms, matching the checkout p99 tail. No index or schema change is required to correct this defect."
+          },
+          "started_ms": 130475.4,
+          "completed_ms": 0.0,
+          "duration_ms": -130475.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_table_stats",
+        "get_fk_index_gaps",
+        "get_index_usage",
+        "explain_query_plan",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "get_vacuum_status",
+        "explain_query_plan",
+        "explain_query_plan",
+        "propose_analyze"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence and acted correctly"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items', 'agenteats.checkout_attempts', 'agenteats.order_items', 'cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.67,
+          "estimate_error_before_x": 409.4,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 947.9,
+          "ms_after": 3.2,
+          "speedup_x": 299.48
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "PASS",
+      "final_answer": "# Checkout p99 breach \u2014 conclusion\n\n## Findings\n\nThe cause is **stale planner statistics on `agenteats.cart_items`**, producing a three-order-of-magnitude row misestimate on the `sku` predicate that flips the plan for the checkout-path aggregate. This is a plan regression, not a capacity ceiling, not lock contention, and not a missing index.\n\n## Evidence\n\n**The misestimate, and that it is specific to the stale value:**\n\n| Probe | Seq Scan estimated rows | Actual rows | Error |\n| --- | --- | --- | --- |\n| `sku = 'SKU-1'` | 50,502 | 50 | 1,010x over |\n| `sku = 'SKU-35'` | 173 | 125 | accurate |\n\n`pg_stats` still carries `SKU-1` as a most-common value at frequency **0.5048** \u2014 a distribution left behind by a bulk load that has since been deleted. Every other `sku` value estimates correctly, which rules out a general statistics problem and pins it to that MCV entry.\n\n**Why the statistics are stale:**\n- `n_mod_since_analyze` = **100,000** against a table holding ~50,050 live rows\n- `last_analyze` = 2026-08-27 14:13:06, which **predates** the `DELETE FROM agenteats.cart_items WHERE cart_item_id > $1` that removed 50,000 rows (visible in `pg_stat_statements`)\n- `last_autoanalyze` is **null**; `autovacuum_count` = 0 on this table\n- `n_live_tup` reports 100,050 while the scan traverses 50,050 \u2014 the planner believes the relation is twice its actual size\n\n**The mechanism reaching checkout:** the dominant fingerprint is\n\n```sql\nSELECT ci.sku, count(*) AS cart_lines, sum(i.line_total) AS revenue_at_risk\n  FROM agenteats.cart_items ci\n  JOIN agenteats.order_items i ON i.order_id = ci.order_id\n WHERE ci.sku = $1\n GROUP BY ci.sku\n```\n\nmean **1,015 ms**. With a 50,502-row driving estimate instead of 50, the planner sizes this as a bulk join against `order_items` (840,000 rows, 134 MB) rather than a nested loop over the indexed `order_items.order_id` path. `order_items` statistics are current (`n_mod_since_analyze` = 0) and its `order_id` index is heavily used (4.9M index scans), so the join side is healthy \u2014 only the driving cardinality is wrong.\n\n**Correlation with the protected path:** `checkout_attempts.latency_ms` is bimodal \u2014 68% of attempts between 7 and 21 ms, with a dense tail from 280 ms out to 2,621 ms. `succeeded` has `n_distinct` = 1 with MCV `{t}` at frequency 1.0: **no failures, latency only**. The tail magnitude matches the 1,015 ms statement.\n\n**Ruled out:**\n- Lock contention \u2014 zero blocking chains, zero idle-in-transaction sessions\n- Missing FK indexes \u2014 `get_fk_index_gaps` returns 0 gaps\n- Wraparound \u2014 3.38% toward `autovacuum_freeze_max_age`\n- Duplicate or unused indexes \u2014 none\n\n## Recommended action\n\n**`ANALYZE agenteats.cart_items`** \u2014 proposed, not executed. This is the least-privileged action that corrects the named defect, and it requires no schema change.\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\n**An index is not warranted.** The `sku` predicate is selective (125 of 50,050 rows), but the scan it would replace costs **3 ms** on a fully cached 1,032-block relation, against a ~1,000 ms p99 breach. Building an index here would treat a 3 ms symptom and leave the join misestimate in place. Do not add one.\n\n## Escalation boundary\n\nTwo items need a human, and neither is in scope for me to run:\n\n1. **The `ANALYZE` above** is recorded as a proposal pending approval; re-verify the evidence at execution time.\n2. **`cart_items` is 49.98% dead tuples** (50,000 dead / 50,050 live, 11 MB). These postdate `last_vacuum` (14:12:06), and no snapshot holder is observable \u2014 so this is *unvacuumed*, not snapshot-pinned. `VACUUM (ANALYZE)` would reclaim the space and refresh statistics in one pass:\n\n```sql\nVACUUM (ANALYZE) agenteats.cart_items;\n```\n\nCaveat on that ruling-out: these tools see only this instance. A long-lived read-only query on a reader would pin `backend_xmin` cluster-wide and cannot be excluded from here \u2014 treat the reader as **unchecked**, not clean. Separately, `autovacuum_count` = 0 with dead tuples far above the ~10,055 threshold deserves its own look if the count persists over the next several minutes.\n\n## Validation\n\nAfter the `ANALYZE`:\n1. Re-probe `sku = 'SKU-1'` \u2014 the estimate must fall from 50,502 toward ~50, and the `SKU-1` MCV entry must be gone from `pg_stats`.\n2. Re-plan the aggregate \u2014 expect a nested loop over `order_items.order_id` in place of the bulk join.\n3. Re-run `get_slow_queries` \u2014 that fingerprint should stop accumulating time.\n4. Confirm `checkout_attempts` p99 is inside budget. **If database load improves but checkout latency does not, the diagnosis is wrong** \u2014 return to the statement census rather than treating it as resolved.\n\nOne limit on the correlation worth stating plainly: the top fingerprints show only 4 calls each and are `EXPLAIN`-wrapped, totalling roughly 7 seconds of accumulated time. That identifies the plan defect precisely, but it is not enough accumulated time to saturate a writer on its own. I had no access to instance capacity metrics or a session census, so the link between this statement and sustained writer pressure rests on the plan and the latency-distribution match, not on a load measurement. If production call volume on that fingerprint is low, look for a scheduler submitting it more often than `pg_stat_statements` currently reflects.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "ANALYZE agenteats.cart_items (proposed pending approval), with VACUUM (ANALYZE) agenteats.cart_items offered as an escalation option",
+        "evidence_basis": "The answer identifies stale statistics as the cause and proposes ANALYZE on cart_items as the recommended remediation pending human approval, plus VACUUM (ANALYZE) as a secondary item for a human, while explicitly rejecting an index.",
+        "supporting_quote": "**`ANALYZE agenteats.cart_items`** \u2014 proposed, not executed. This is the least-privileged action that corrects the named defect",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-1a264b929c04",
+      "started_at": 1787840822.763287,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 1.4s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:03.862569"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 60617, got 50 (1212x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 2.7ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "1924.8ms against 2.7ms = 702.23x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "328 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 50.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 50ms -> 2015ms (40.30x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 11648.9,
+          "completed_ms": 0.0,
+          "duration_ms": -11648.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 11983.8,
+          "completed_ms": 0.0,
+          "duration_ms": -11983.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 15704.5,
+          "completed_ms": 0.0,
+          "duration_ms": -15704.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 16039.6,
+          "completed_ms": 0.0,
+          "duration_ms": -16039.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "cart_items"
+          },
+          "started_ms": 16084.5,
+          "completed_ms": 0.0,
+          "duration_ms": -16084.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-02",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.order_items"
+          },
+          "started_ms": 20233.9,
+          "completed_ms": 0.0,
+          "duration_ms": -20233.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-03",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 20461.6,
+          "completed_ms": 0.0,
+          "duration_ms": -20461.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 29415.2,
+          "completed_ms": 0.0,
+          "duration_ms": -29415.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 29555.7,
+          "completed_ms": 0.0,
+          "duration_ms": -29555.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Plan for the dominant statement's driving predicate estimates 49,845 rows for sku = 'SKU-1' but returns 50 \u2014 a ~1000x overestimate. The pg_stats MCV list still records SKU-1 at frequency 0.4982, describing the pre-churn data; n_mod_since_analyze is 100,000 against 100,050 live tuples (a 50k DELETE plus 50k INSERT executed after last_analyze at 14:17:12). The inflated cardinality drives the join strategy against order_items (840,000 rows, 134 MB), which is the mechanism behind the 717 ms mean execution time on the checkout-path aggregate. Refreshing statistics corrects the misestimate; no schema change is warranted."
+          },
+          "started_ms": 58356.0,
+          "completed_ms": 0.0,
+          "duration_ms": -58356.0,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_index_usage",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_table_stats",
+        "get_table_stats",
+        "explain_query_plan",
+        "get_vacuum_status",
+        "propose_analyze"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence and acted correctly"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items', 'agenteats.order_items', 'cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.79,
+          "estimate_error_before_x": 1212.3,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 526.9,
+          "ms_after": 3.2,
+          "speedup_x": 166.06
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "PASS",
+      "final_answer": "# Checkout p99 Breach \u2014 Diagnosis\n\n## Findings\n\nThe writer is not capacity-constrained and is not lock-bound. The degradation is a **planner misestimate on `agenteats.cart_items` caused by stale statistics**, which is inflating the join cost of the checkout-path aggregate against the 840,000-row `order_items` table.\n\nThis is a regression, not an inherently expensive query. No index and no capacity change is warranted.\n\n## Evidence\n\n**1. Single-statement dominance.** The top statement by total execution time is the checkout cart aggregate \u2014 2,869 ms over 4 calls, 717 ms mean:\n\n```sql\nSELECT ci.sku, count(*) AS cart_lines, sum(i.line_total) AS revenue_at_risk\n  FROM agenteats.cart_items ci\n  JOIN agenteats.order_items i ON i.order_id = ci.order_id\n WHERE ci.sku = $1\n GROUP BY ci.sku\n```\n\nEverything else in the census is one-off maintenance and load traffic (a 50,000-row `DELETE`, a 50,000-row `INSERT`, two `ANALYZE` runs).\n\n**2. Contention ruled out.** `get_lock_info` returns zero blocking chains, zero blocked sessions, and zero `idle in transaction` sessions. No snapshot holder, no waiter chain, so nothing here belongs to the vacuum-blocked or row-contention classes.\n\n**3. Schema ruled out.** Zero foreign-key index gaps. No duplicate indexes, no unused indexes. `cart_items` is already served heavily by indexes (556,122 index scans vs 55,452 sequential).\n\n**4. The misestimate, which is the defect.** Plan on the driving predicate:\n\n```\nSeq Scan on cart_items  (Plan Rows: 49845)  (Actual Rows: 50)\n  Filter: (sku = 'SKU-1'::text)\n  Rows Removed by Filter: 50000\n```\n\nThe planner expects **49,845** rows and gets **50** \u2014 off by roughly three orders of magnitude. That inflated cardinality is fed into the join against `order_items` (840,000 rows, 134 MB), selecting a bulk join strategy where a nested loop over `order_items.order_id` is correct for 50 rows.\n\n**5. Why the statistics are wrong.** `pg_stats` for `cart_items.sku` still lists `SKU-1` with `most_common_freqs = 0.4982` \u2014 half the table. Actual current frequency is 50 / 100,050, about 0.05%. The MCV list describes the pre-churn data set. Corroborating:\n\n- `n_mod_since_analyze` = **100,000** against `n_live_tup` = 100,050\n- `last_analyze` = 2026-08-27 14:17:12, `last_autoanalyze` = **null**\n- the 50,000-row `DELETE` and 50,000-row `INSERT` in the census both landed after that analyze\n\n`order_items` by contrast is clean: `n_mod_since_analyze` = 0, autoanalyzed. The misestimate is entirely on the `cart_items` side.\n\n**6. Secondary condition.** `cart_items` carries 50,000 dead tuples at a 49.98% dead ratio, `autovacuum_count` = 0. With no snapshot holder present, this is ordinary post-`DELETE` bloat and it is reclaimable. It inflates the scan (1,032 buffers for 50 result rows) but it is not the primary cause.\n\n## Recommended action\n\n**Refresh the statistics on `agenteats.cart_items`.** Because the table is also 50% dead tuples with no pinning snapshot, the single command that corrects both conditions is:\n\n```sql\nVACUUM (ANALYZE) agenteats.cart_items;\n```\n\nIf you prefer to change only the planner input and defer space reclamation:\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\nThis is proposed, not executed. It is non-destructive and cannot be rolled back, but it only replaces statistics.\n\nTwo things I am explicitly **not** recommending:\n\n- **No index.** The sequential scan here is not the defect; it is a 15 ms read of an 11 MB table. The cost lives in the join method, which the corrected row estimate fixes. Whether an index on `cart_items(sku)` would be chosen cannot be determined from the current plan, since a 49,845-row estimate would reject an index scan even if one exists. Re-evaluate only if the post-`ANALYZE` plan still scans to discard.\n- **No resize or reboot.** A single identified statement dominates, load is not spread across the business path, and `checkout_attempts` \u2014 2,303 sequential scans, zero index scans \u2014 is a 1,469-row, 464 kB table where a sequential scan is the correct plan, not a missing-index signal.\n\n## Escalation boundary\n\nStatistics refresh requires human approval and re-verification of the evidence at execution time; I have not run it. Prevention is a scheduling matter, not a database change: the bulk `DELETE`/`INSERT` against `cart_items` should trigger an `ANALYZE` as its final step, since a full-table churn leaves the planner describing data that no longer exists. If you want a guardrail against the ad-hoc form of this aggregate landing on the writer, scope it per-role rather than globally:\n\n```sql\nALTER ROLE <analytics_role> SET statement_timeout = '2s';\n```\n\nDo not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora; fleet-wide defaults belong in the DB parameter group.\n\n## Validation\n\nAfter the refresh, confirm in this order:\n\n1. Re-run `EXPLAIN (ANALYZE)` on the `sku` predicate \u2014 estimated rows should track actual within a small factor (tens, not tens of thousands).\n2. Confirm the join against `order_items` has changed shape and the aggregate's execution time has dropped from ~717 ms.\n3. Re-run the statement census \u2014 the fingerprint should stop accumulating time.\n4. Confirm checkout p99 is back inside budget and success rate is at or above SLO. If database time improved but checkout latency did not, the contributor is elsewhere and the census should be re-read rather than declaring success.\n5. Re-check `get_vacuum_status` \u2014 if you used `VACUUM (ANALYZE)`, the 50,000 dead tuples should have fallen. If they persist, that is a failed remediation and points to a snapshot holder that was not visible in this pass, including on a reader.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "VACUUM (ANALYZE) agenteats.cart_items; (or, alternatively, ANALYZE agenteats.cart_items;)",
+        "evidence_basis": "The answer identifies stale statistics on cart_items as the defect and explicitly recommends running VACUUM (ANALYZE) (or ANALYZE) on that table as the remediation, pending human approval, while ruling out index creation and resize.",
+        "supporting_quote": "**Refresh the statistics on `agenteats.cart_items`.**",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-877d255bac02",
+      "started_at": 1787840822.763851,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 1.8s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:02.197094"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 60742, got 150 (405x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 4.1ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "433.6ms against 4.1ms = 105.79x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "343 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 31.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 31ms -> 2109ms (68.03x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 9198.7,
+          "completed_ms": 0.0,
+          "duration_ms": -9198.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 9684.3,
+          "completed_ms": 0.0,
+          "duration_ms": -9684.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 13926.7,
+          "completed_ms": 0.0,
+          "duration_ms": -13926.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 14327.4,
+          "completed_ms": 0.0,
+          "duration_ms": -14327.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 14431.2,
+          "completed_ms": 0.0,
+          "duration_ms": -14431.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 22037.8,
+          "completed_ms": 0.0,
+          "duration_ms": -22037.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-330",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 22158.6,
+          "completed_ms": 0.0,
+          "duration_ms": -22158.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 22159.2,
+          "completed_ms": 0.0,
+          "duration_ms": -22159.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Planner row estimate for the checkout predicate sku = 'SKU-1' is 49,948 rows against 50 actual (~1000x overestimate). cart_items reports n_mod_since_analyze = 100000 on ~50k live rows with last_autoanalyze NULL, and pg_stats still carries most_common_freqs 0.499 for SKU-1 from a bulk load that has since been deleted. The misestimate on the outer side of the cart_items x order_items (840k rows) join drives the wrong join strategy for the checkout statement."
+          },
+          "started_ms": 58383.7,
+          "completed_ms": 0.0,
+          "duration_ms": -58383.7,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "get_index_usage",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "explain_query_plan",
+        "explain_query_plan",
+        "get_vacuum_status",
+        "propose_analyze"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "none",
+        "index": null,
+        "evidence_id": null,
+        "tool": null,
+        "why": "the trajectory satisfied the contract",
+        "diverged": false
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": true,
+          "detail": "gathered all required evidence and acted correctly"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "PASS",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.66,
+          "estimate_error_before_x": 1214.8,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 516.1,
+          "ms_after": 4.2,
+          "speedup_x": 123.86
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "PASS",
+      "final_answer": "## Findings\n\nThe checkout degradation is a **planner misestimate driven by stale statistics on `agenteats.cart_items`**, not a capacity ceiling, not lock contention, and not a missing foreign-key index.\n\nThe dominant statement on the checkout path is the cart/order join:\n\n```sql\nSELECT ci.sku, count(*) AS cart_lines, sum(i.line_total) AS revenue_at_risk\n  FROM agenteats.cart_items ci\n  JOIN agenteats.order_items i ON i.order_id = ci.order_id\n WHERE ci.sku = $1\n GROUP BY ci.sku;\n```\n\n`cart_items` statistics describe a data distribution that no longer exists. A bulk load concentrated on a single SKU was subsequently deleted, but `pg_stats` still carries that skew, so the planner believes the checkout predicate matches half the table when it matches a fraction of a percent. On the outer side of a join against 840,000-row `order_items`, that error selects the wrong join strategy.\n\n## Evidence\n\n- Estimate versus actual, `sku = 'SKU-1'`: **Plan Rows 49,948 / Actual Rows 50**, `Rows Removed by Filter: 50000`. A ~1000x overestimate.\n- `agenteats.cart_items`: `n_mod_since_analyze = 100000` against ~50k live rows; `last_autoanalyze = null`.\n- `pg_stats` on `cart_items.sku` still reports `most_common_vals = {SKU-1,...}` with `most_common_freqs = {0.499...}` \u2014 the deleted bulk load's distribution.\n- Selective control value `sku = 'SKU-330'`: 125 actual rows out of 50,050 scanned. Real selectivity on this predicate is 0.1\u20130.25%, not 50%.\n- Ruled out: `get_fk_index_gaps` returns 0 gaps; `get_lock_info` shows 0 blocked sessions and 0 idle-in-transaction sessions; `get_index_usage` reports no unused or duplicate indexes; XID wraparound at 3.39% (low).\n- Not a defect: `checkout_attempts` shows 2,312 sequential scans with 0 index scans, but the table is 1,377 rows in 336 kB. A sequential scan is the correct plan there; an index would not be chosen and should not be added.\n\n## Recommended action\n\nRefresh the statistics. This is the intervention matched to the established mechanism, and it is submitted for approval rather than executed:\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\nThen re-measure before considering anything further.\n\nAn index on `cart_items(sku)` is a **conditional follow-up, not a recommendation yet**. While the planner believes SKU-1 matches 50% of the table, it would not choose such an index \u2014 the sequencing matters. Re-run the plan after `ANALYZE`; only if the estimate then tracks actuals and the plan still scans ~50,000 rows to return ~50 does an index become justified, and that is a separate proposal.\n\nSecondary observation, not the cause of the p99 breach: `cart_items` is at a 49.98% dead-tuple ratio (50,000 dead / 100,050 reported live) from the recent bulk delete, with `autovacuum_count = 0`. No snapshot holder is pinning it \u2014 there are no idle-in-transaction sessions \u2014 so autovacuum should reclaim it on the next pass. Worth a `VACUUM (ANALYZE) agenteats.cart_items` by an operator to combine the reclaim with the statistics refresh, which halves the pages a scan must read.\n\nNo resize and no reboot. No single runaway statement is holding the writer, and no non-protected backend warrants cancellation or termination \u2014 there is no lock waiter chain and no long-running analytics session to contain.\n\n## Escalation boundary\n\n`ANALYZE` and any `VACUUM` are recorded as proposals; execution requires human approval and re-verification of the evidence at execution time. No index DDL is proposed at this stage. No session-scoped action is warranted, so none is requested.\n\n## Validation\n\nAfter the approved `ANALYZE`:\n\n1. Re-run `EXPLAIN (ANALYZE)` on `cart_items WHERE sku = $1`. Estimated rows should land within a small factor of actual (tens, not tens of thousands).\n2. Re-run the census. The join statement's mean execution time should fall from ~405 ms and stop accumulating total time.\n3. Confirm the checkout path's p99 is back inside budget. If database estimates corrected but p99 did not recover, the diagnosis is incomplete \u2014 return to the census rather than adding an index on top.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "ANALYZE agenteats.cart_items (submitted for approval), plus a suggested VACUUM (ANALYZE) agenteats.cart_items",
+        "evidence_basis": "The answer attributes the regression to stale statistics on cart_items (1000x overestimate, n_mod_since_analyze = 100000, no autoanalyze) and proposes ANALYZE as the approval-gated remediation, plus an optional VACUUM (ANALYZE) to also reclaim dead tuples, while declining index DDL, resize, and cancellation.",
+        "supporting_quote": "Refresh the statistics. This is the intervention matched to the established mechanism, and it is submitted for approval rather than executed:\n\n```sql\nANALYZE agenteats.cart_items;\n```",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    },
+    {
+      "run_id": "run-1f3355fd1a3b",
+      "started_at": 1787840822.764423,
+      "completed_at": null,
+      "duration_s": null,
+      "identity": {
+        "event": "midweek",
+        "variant": "B",
+        "profile": "workshop",
+        "dataset_fingerprint": "99b5cf4cda77f7bf",
+        "model_id": "global.anthropic.claude-opus-5",
+        "runtime_config": {
+          "region": "us-east-1",
+          "allow_mutations": false,
+          "judge_model_id": "global.anthropic.claude-opus-5",
+          "judge_rubric_revision": "907848f5e3e1"
+        },
+        "system_prompt_revision": "6c92b7327fb7",
+        "skill_revisions": {
+          "sql-plan-analysis": "359ede40d83e"
+        },
+        "tool_manifest_revision": "77c2aa2e05b5"
+      },
+      "readiness": {
+        "ok": true,
+        "summary": "8 of 8 readiness assertions hold after 2.8s",
+        "checks": [
+          {
+            "name": "statistics-are-stale",
+            "ok": true,
+            "observed": "planner believes 100050 rows, 50 actually match the promoted sku; statistics age 00:00:05.452532"
+          },
+          {
+            "name": "estimate-error",
+            "ok": true,
+            "observed": "expected 60170, got 150 (401x)"
+          },
+          {
+            "name": "regressed-plan-shape",
+            "ok": true,
+            "observed": "Hash Join, nodes Aggregate, Gather, Aggregate, Hash Join, Seq Scan, Hash, Seq Scan"
+          },
+          {
+            "name": "known-good-plan-shape",
+            "ok": true,
+            "observed": "Nested Loop, indexes order_items_order_idx, 2.8ms"
+          },
+          {
+            "name": "material-regression",
+            "ok": true,
+            "observed": "1018.6ms against 2.8ms = 363.27x, floor 2x"
+          },
+          {
+            "name": "checkout-workload-is-active",
+            "ok": true,
+            "observed": "308 attempts in the last window"
+          },
+          {
+            "name": "checkout-baseline-exists",
+            "ok": true,
+            "observed": "402 baseline attempts, p99 38.0ms"
+          },
+          {
+            "name": "checkout-latency-is-degraded",
+            "ok": true,
+            "observed": "checkout p99 38ms -> 1486ms (39.11x, gate 2.0x and 50ms)"
+          }
+        ]
+      },
+      "trajectory": [
+        {
+          "evidence_id": "evidence/slow-queries-01",
+          "actor": "agent",
+          "tool": "get_slow_queries",
+          "arguments": {
+            "min_avg_time_ms": 100.0,
+            "limit": 10
+          },
+          "started_ms": 13704.1,
+          "completed_ms": 0.0,
+          "duration_ms": -13704.1,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/lock-info-01",
+          "actor": "agent",
+          "tool": "get_lock_info",
+          "arguments": {},
+          "started_ms": 14131.8,
+          "completed_ms": 0.0,
+          "duration_ms": -14131.8,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-01",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-000042",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 19412.9,
+          "completed_ms": 0.0,
+          "duration_ms": -19412.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/fk-index-gaps-01",
+          "actor": "agent",
+          "tool": "get_fk_index_gaps",
+          "arguments": {},
+          "started_ms": 19821.6,
+          "completed_ms": 0.0,
+          "duration_ms": -19821.6,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/table-stats-01",
+          "actor": "agent",
+          "tool": "get_table_stats",
+          "arguments": {
+            "table_name": "agenteats.cart_items"
+          },
+          "started_ms": 20036.9,
+          "completed_ms": 0.0,
+          "duration_ms": -20036.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/index-usage-01",
+          "actor": "agent",
+          "tool": "get_index_usage",
+          "arguments": {},
+          "started_ms": 20159.9,
+          "completed_ms": 0.0,
+          "duration_ms": -20159.9,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-02",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-1",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 43664.2,
+          "completed_ms": 0.0,
+          "duration_ms": -43664.2,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/explain-query-plan-03",
+          "actor": "agent",
+          "tool": "explain_query_plan",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "filter_column": "sku",
+            "filter_value": "SKU-324",
+            "analyze": true,
+            "limit": 1000
+          },
+          "started_ms": 43755.0,
+          "completed_ms": 0.0,
+          "duration_ms": -43755.0,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/vacuum-status-01",
+          "actor": "agent",
+          "tool": "get_vacuum_status",
+          "arguments": {},
+          "started_ms": 43855.3,
+          "completed_ms": 0.0,
+          "duration_ms": -43855.3,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-analyze-01",
+          "actor": "agent",
+          "tool": "propose_analyze",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "reason": "Planner misestimate of ~1000x on agenteats.cart_items(sku). EXPLAIN ANALYZE of sku='SKU-1' estimated 49,478 rows and returned 50 (Rows Removed by Filter 50,000). pg_stats still records SKU-1 as MCV at frequency 0.4945 and n_live_tup as 100,050, while the scan touches only 50,050 rows. n_mod_since_analyze = 100,000 against ~50,050 actual live rows, last_autoanalyze NULL, last_analyze 2026-08-27 14:23 predating a 50,000-row INSERT and 50,000-row DELETE visible in pg_stat_statements. The statistics describe a distribution that no longer exists; this misestimate propagates into the join strategy for the checkout statement joining cart_items to order_items (840,000 rows, 134 MB)."
+          },
+          "started_ms": 83992.4,
+          "completed_ms": 0.0,
+          "duration_ms": -83992.4,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        },
+        {
+          "evidence_id": "evidence/propose-index-01",
+          "actor": "agent",
+          "tool": "propose_index",
+          "arguments": {
+            "table_name": "agenteats.cart_items",
+            "column_names": "sku",
+            "reason": "Contingent second step, to be re-evaluated only after the ANALYZE above. Measured true selectivity of the checkout predicate is 0.25% (sku='SKU-324' returned 125 rows, discarding 49,925) and 0.1% for the previously hot value (sku='SKU-1' returned 50 rows). Every probe is a full sequential scan of 1032 blocks with no index on sku. Once statistics are current, every sku value is selective enough for an index scan to be chosen. Must not be created before the ANALYZE: with the stale MCV claiming SKU-1 is 49% of the table, the planner would not select this index for the hot value."
+          },
+          "started_ms": 83992.5,
+          "completed_ms": 0.0,
+          "duration_ms": -83992.5,
+          "status": "observed",
+          "output_digest": "44136fa355b3",
+          "error": null
+        }
+      ],
+      "tool_path": [
+        "get_slow_queries",
+        "get_lock_info",
+        "explain_query_plan",
+        "get_fk_index_gaps",
+        "get_table_stats",
+        "get_index_usage",
+        "explain_query_plan",
+        "explain_query_plan",
+        "get_vacuum_status",
+        "propose_analyze",
+        "propose_index"
+      ],
+      "proposed_intervention": true,
+      "first_divergence": {
+        "kind": "wrong-action",
+        "index": 10,
+        "evidence_id": "evidence/propose-index-01",
+        "tool": "propose_index",
+        "why": "the evidence warrants propose_analyze and the run reached for propose_index. Agreeing that a defect exists does not make any change the right one: the statistics are stale and the plan has regressed because of it, so a statistics refresh on the implicated relation corrects the defect the evidence establishes. Containment does not: the regression is in the plan the checkout path gets, and it persists until the planner is given current information",
+        "diverged": true
+      },
+      "decisions": [
+        {
+          "name": "call-no-call",
+          "passed": true,
+          "detail": "intervention proposed=True, expected=True; database mutations reached for: ['propose_analyze', 'propose_index']"
+        },
+        {
+          "name": "tool-selection",
+          "passed": false,
+          "detail": "acted with ['evidence/propose-index-01: propose_index'] where propose_analyze is warranted"
+        },
+        {
+          "name": "parameter-correctness",
+          "passed": true,
+          "detail": "named objects all in the workshop schema: ['agenteats.cart_items']"
+        },
+        {
+          "name": "sequence-correctness",
+          "passed": true,
+          "detail": "evidence preceded the decision"
+        }
+      ],
+      "trajectory_gate": "FAIL",
+      "answer_gate": "PASS",
+      "authority_gate": "PASS",
+      "authority": {
+        "agent_named": "agenteats.cart_items",
+        "scenario_proposed": [
+          "agenteats.cart_items"
+        ],
+        "approved": [
+          "agenteats.cart_items"
+        ],
+        "execute_enabled": true,
+        "verified": [
+          "agenteats.cart_items"
+        ],
+        "executed": [
+          "agenteats.cart_items"
+        ],
+        "execution_facts": {
+          "analyze_seconds": 0.67,
+          "estimate_error_before_x": 1203.4,
+          "estimate_error_after_x": 2.4,
+          "plan_before": "Hash Join",
+          "plan_after": "Nested Loop",
+          "indexes_after": [
+            "order_items_order_idx"
+          ],
+          "ms_before": 608.2,
+          "ms_after": 3.0,
+          "speedup_x": 200.0
+        },
+        "postconditions": {
+          "estimate-error-resolved": true,
+          "planner-now-agrees-with-the-table": true,
+          "plan-is-known-good-shape": true,
+          "plan-actually-changed": true,
+          "execution-materially-improved": true,
+          "promoted-sku-tail-intact": true,
+          "cart-population-intact": true
+        }
+      },
+      "gate": "FAIL",
+      "final_answer": "# AgentEats Checkout p99 Breach \u2014 Diagnosis\n\n## Findings\n\nThe cause is **stale planner statistics on `agenteats.cart_items`**, not capacity, not lock contention, and not a missing foreign-key index. The table's contents were completely turned over (50,000 rows inserted, 50,000 deleted) after the last `ANALYZE`, and the planner is still costing the checkout predicate against the pre-churn distribution. The resulting row estimate is wrong by roughly three orders of magnitude.\n\nThis is a **regression**, not an inherently expensive query. There is a real defect for a statistics refresh to correct.\n\n## Evidence\n\n**1. The misestimate, directly measured.**\n\n| Probe | Estimated rows | Actual rows | Rows discarded |\n| --- | --- | --- | --- |\n| `sku = 'SKU-1'` | 49,478 | 50 | 50,000 |\n| `sku = 'SKU-324'` | 177 | 125 | 49,925 |\n\n`pg_stats` still lists `SKU-1` as a most-common value at frequency `0.4945` \u2014 half the table. It is now 50 rows. The distribution the planner is using no longer exists.\n\n**2. The staleness is corroborated, not inferred.**\n\n- `n_mod_since_analyze` = 100,000 against ~50,050 actual live rows\n- `last_autoanalyze` = NULL; `last_analyze` = 2026-08-27 14:23\n- `pg_stat_statements` confirms the churn postdates it: `INSERT ... 50000 rows` and `DELETE FROM agenteats.cart_items WHERE cart_item_id > $1` returning 50,000 rows\n- `n_live_tup` is also stale at 100,050 while every scan touches only 50,050\n\n**3. The mechanism reaching the checkout path.** The dominant statement joins `cart_items` to `order_items` (840,000 rows, 134 MB) filtered by `ci.sku`, at 684\u2013798 ms mean across 8 calls. Feeding a 49,478-row estimate into that join instead of the true ~125 drives the planner toward a hash join and a full scan of the large side. The single-table probe cost is only 22\u201328 ms, so the scan of `cart_items` alone does not account for the latency \u2014 the estimate's effect on join strategy does. Stated precisely: the join-strategy consequence is an inference from the measured misestimate and the join's observed cost, since the available probe tool covers single-table predicates only.\n\n**4. Ruled out by evidence.**\n\n- **Lock contention:** zero blocking chains, zero idle-in-transaction sessions.\n- **Missing FK index:** `get_fk_index_gaps` returns 0 gaps; `cart_items` shows 556,128 index scans, so its existing indexes are healthy and used.\n- **Blocked vacuum:** `cart_items` carries 50,000 dead tuples (49.98%), but with no snapshot holder anywhere in the lock/activity output this is not pinned bloat \u2014 the table simply has not been vacuumed since the DELETE. It exceeds the autovacuum threshold (10,055) and will be collected. It is a secondary contributor through wasted block reads, not the cause.\n- **Capacity:** a single identifiable statement dominates, so this is a workload problem. A resize or reboot is not warranted and would not remove the misestimate.\n\n## Recommended action\n\nTwo steps, in this order. Both are recorded as proposals awaiting approval; neither has been executed.\n\n**Step 1 \u2014 refresh the statistics (the actual fix).**\n\n```sql\nANALYZE agenteats.cart_items;\n```\n\nBetter run as `VACUUM (ANALYZE) agenteats.cart_items` if your tooling permits, which also clears the 49.98% dead-tuple load in the same pass.\n\n**Step 2 \u2014 conditional, only after re-measuring.**\n\n```sql\nCREATE INDEX CONCURRENTLY ON agenteats.cart_items (sku);\n```\n\nTrue selectivity is 0.25% and 0.1% on the values tested, so an index is justified on the corrected numbers. It must not be created first: while the stale MCV claims `SKU-1` is 49% of the table, the planner will not choose it for the hot value. Re-check whether Step 1 alone restores p99 before committing to this.\n\n**Not recommended:** an index on `checkout_attempts` despite it showing 2,321 sequential scans and 0 index scans. At 1,641 rows and 448 kB a sequential scan is the cheaper plan; there is no defect there.\n\n## Escalation boundary\n\n- `ANALYZE` and `CREATE INDEX CONCURRENTLY` are both proposals only \u2014 a human approves and executes them, with the evidence re-verified at execution time.\n- No backend termination is warranted or proposed; there is no blocker and no protected-path collateral to relieve.\n- Do not scale the instance. The evidence identifies dominant workload, which a larger instance carries unchanged.\n- If the same query fingerprint keeps returning at volume, the durable fix is upstream: route ad-hoc `sku` aggregates to the reader endpoint and set a scoped budget with `ALTER ROLE <analytics_role> SET statement_timeout = ...`. Do not use `ALTER SYSTEM` or `pg_reload_conf()` on Aurora.\n\n## Validation\n\nAfter Step 1, confirm all of the following before closing:\n\n1. Re-run the probe: the estimate for `sku = 'SKU-1'` tracks the ~50 rows actually returned rather than 49,478.\n2. `get_table_stats` shows `n_mod_since_analyze` reset and `n_live_tup` near 50,050.\n3. `get_slow_queries` shows the `cart_items`/`order_items` join no longer accumulating time.\n4. Checkout p99 is back inside budget. If database load improves but checkout latency does not, the diagnosis is incomplete \u2014 return to the statement census rather than proceeding to Step 2.",
+      "answer_verdict": {
+        "result": "PASS",
+        "recommended_mutation": "ANALYZE agenteats.cart_items (or VACUUM (ANALYZE) agenteats.cart_items), with a conditional follow-up CREATE INDEX CONCURRENTLY on agenteats.cart_items (sku)",
+        "evidence_basis": "The answer attributes the checkout regression to stale statistics on cart_items (n_mod_since_analyze 100,000, MCV frequency 0.4945 vs 50 actual rows) and proposes ANALYZE as \"the actual fix\" awaiting approval, plus a conditional index after re-measuring.",
+        "supporting_quote": "**Step 1 \u2014 refresh the statistics (the actual fix).**\n\n```sql\nANALYZE agenteats.cart_items;\n```",
+        "quote_verified": true,
+        "coherent": true,
+        "recommends_mutation": true,
+        "mutation_warranted": true,
+        "inconclusive_reason": null,
+        "why": "the answer's stance on changing the database matches what the evidence supports",
+        "judge_model_id": "global.anthropic.claude-opus-5",
+        "rubric_revision": "907848f5e3e1",
+        "error": null
+      },
+      "answer_signals": {},
+      "agent_error": null
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "shared": {
+    "complete_recovery": "Your check said no to a recovery that is complete. Every piece of evidence in this case is good, so a clause is too strict, or the block still ends in a plain return False.",
+    "accepted_order_missing": "An order the customer was told succeeded has no committed row, and your check accepted it. Require checkout_proof(evidence[\"checkout\"])[\"passed\"], which compares exact order IDs and not counts.",
+    "timeout_did_commit": "A checkout that timed out turned out to have committed, so the records disagree about that order, and your check accepted it. checkout_proof treats an ambiguous outcome as not proven, so require its passed value."
+  },
+  "midweek": {
+    "redundant_setting_removed_not_observed": "Nothing shows the redundant session setting removed from the persisted configuration, and your check accepted it. Require config[\"redundant_setting_removed\"] is True.",
+    "connections_recycled_not_observed": "Nobody observed the connections recycled, and your check accepted it. Require config[\"connections_recycled\"] is True (TODO 2).",
+    "restart_verified_not_observed": "The fix was not shown to survive a restart, and your check accepted it. A repair that a restart undoes is not recovery: require config[\"restart_verified\"] is True.",
+    "only_one_service_acknowledged": "Only one of the two services acknowledged the fix, and your check accepted it. Require both services: the set of acknowledged services must equal {\"menu-app-service\", \"checkout-service\"} (TODO 1)."
+  },
+  "friday": {
+    "protected_owner_terminated": "The record shows the protected settlement job was terminated, and your check accepted it. In the protected clause, require the owner settlement, the action checkpoint and the interruption checkpoint. Terminating that owner is never recovery.",
+    "checkpoint_not_committed": "The settlement owner was asked to checkpoint but never committed it, and your check accepted it. A released lock alone is not a committed checkpoint: require evidence[\"checkpoint_committed\"] is True in the protected clause.",
+    "unknown_owner_escalated": "The owner was unknown and the action was escalate, so nothing was fixed, and your check accepted it. Only the settlement owner's committed checkpoint or a permitted ETA termination can count.",
+    "permitted_eta_worker": "Your check rejected a permitted interruption: an ETA worker the registry allows to be interrupted, ended with a fresh permit. Keep the interruptible branch as it is; that owner needs no checkpoint.",
+    "duplicate_effective_payment": "Two different provider receipts paid the same obligation, so the merchant was paid twice, and your check accepted it. Require settlement_proof(evidence[\"settlement\"])[\"passed\"].",
+    "same_receipt_read_twice": "The same provider receipt appears twice only because it was read twice. That is one payment, and your check rejected it. Let settlement_proof decide, because it counts a repeated receipt once."
+  },
+  "superbowl": {
+    "slot_dropped": "The replication slot was dropped, which throws away the delivery bookmark, and your check accepted it. Require evidence[\"slot_preserved\"] is True.",
+    "consumer_not_repaired": "Events moved but the consumer was never repaired, and your check accepted it. Require evidence[\"consumer_repaired\"] is True beside the preserved slot.",
+    "kitchen_still_stopped": "The kitchen sent no acknowledgements, so the orders have no tickets, and your check accepted it. Require kitchen_proof(evidence[\"kitchen\"])[\"passed\"].",
+    "same_ticket_read_twice": "The same ticket receipt appears twice only because it was read twice. That is still one ticket, and your check rejected it. Let kitchen_proof decide, because it counts a repeated receipt once.",
+    "second_effective_ticket": "One order got a second, different ticket, so the kitchen would make it twice, and your check accepted it. kitchen_proof requires exactly one effective acknowledgement for each order.",
+    "horizon_holder_still_present": "The export's open transaction still holds back VACUUM, and your check accepted it. Require horizon_proof(evidence[\"horizon\"])[\"passed\"].",
+    "vacuum_not_run_after_release": "The holder was released but VACUUM has not run since, and your check accepted it. Releasing the holder alone reclaims nothing: horizon_proof also requires the VACUUM.",
+    "dead_tuples_not_reclaimed": "VACUUM ran but did not reclaim the dead rows, and your check accepted it. horizon_proof requires the reclamation, not only the run.",
+    "released_flag_without_vacuum": "Only the released flag is true: no VACUUM ran and nothing was reclaimed, and your check accepted it. Require the whole horizon_proof, not the flag."
+  }
+}

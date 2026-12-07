@@ -1,0 +1,638 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  Aurora PostgreSQL 18.6 on Graviton4 R8g for the AgentEats (DAT432) eval-driven
+  agent skills workshop. The scenario engine, guarded MCP tools, and the live
+  Strands agent use a direct TLS connection from the workshop application host.
+  Performance Insights is enabled so the DatabaseInsightsAdapter can call the
+  Performance Insights API, and a reader instance exists so the Super Bowl
+  scenario has real AuroraReplicaLag to diagnose.
+
+Parameters:
+  WorkshopId:
+    Type: String
+    AllowedPattern: ^[a-z0-9][a-z0-9-]{2,40}$
+
+  DatabaseSubnetA:
+    Type: AWS::EC2::Subnet::Id
+
+  DatabaseSubnetB:
+    Type: AWS::EC2::Subnet::Id
+
+  AuroraSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+
+  CodeEditorSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+
+  AuroraEngineVersion:
+    Type: String
+    Default: "18.6"
+
+  DatabaseName:
+    Type: String
+    Default: workshop
+    AllowedPattern: ^[A-Za-z_][A-Za-z0-9_]{0,62}$
+
+  DatabaseInstanceClass:
+    Type: String
+    Default: db.r8g.large
+    AllowedValues:
+      - db.r8g.large
+      - db.r8g.xlarge
+
+  DatabaseInsightsMode:
+    Type: String
+    Default: advanced
+    AllowedValues:
+      - standard
+      - advanced
+    Description: >
+      CloudWatch Database Insights mode. Standard is sufficient for every
+      Performance Insights API call the workshop makes (GetResourceMetrics,
+      DescribeDimensionKeys, GetDimensionKeyDetails). Advanced is the default
+      because it adds Lock analysis (Friday's payout lock tree), per-query
+      statistics and slow SQL analysis in the console. It is billed per
+      vCPU-hour and forces a 465-day retention period.
+
+  PerformanceInsightsRetentionDays:
+    Type: Number
+    Default: 7
+    AllowedValues:
+      - 7
+      - 465
+    Description: >
+      Performance Insights retention. 7 days is the free tier and outlives any
+      workshop session. Ignored when DatabaseInsightsMode is advanced, which
+      requires 465.
+
+  MaxConnections:
+    Type: Number
+    Default: 500
+    MinValue: 100
+    MaxValue: 5000
+    Description: >
+      Pinned so the Dinner Rush saturation story reproduces identically on every
+      instance class. The deterministic limiter is the application connection
+      pool, not this value, so it must stay comfortably above the pool ceiling.
+
+Conditions:
+  AdvancedInsights: !Equals [!Ref DatabaseInsightsMode, advanced]
+
+Resources:
+  DatabaseSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: !Sub Eval skills Aurora subnet group (${WorkshopId})
+      SubnetIds:
+        - !Ref DatabaseSubnetA
+        - !Ref DatabaseSubnetB
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  # One cluster parameter group covers both instances. Aurora PostgreSQL accepts
+  # instance-scoped parameters here and applies them cluster-wide, which is what
+  # the Aurora PostgreSQL documentation instructs for max_connections
+  # specifically. Verified against the RDS API rather than assumed: a
+  # modify-db-cluster-parameter-group carrying max_connections is accepted for
+  # family aurora-postgresql18.
+  ClusterParameterGroup:
+    Type: AWS::RDS::DBClusterParameterGroup
+    Metadata:
+      guard:
+        SuppressedRules:
+          # ClusterParameterGroup holds engine parameters, not storage; the rule matched it by
+          # resource family.
+          - RDS_STORAGE_ENCRYPTED
+    Properties:
+      Description: !Sub Eval skills Aurora parameters (${WorkshopId})
+      Family: !Sub
+        - aurora-postgresql${MajorVersion}
+        - MajorVersion: !Select [0, !Split [".", !Ref AuroraEngineVersion]]
+      Parameters:
+        rds.force_ssl: "1"
+        # The Super Bowl scenario follows checkout through a logical replication
+        # slot and CDC worker, so logical replication must be on. Static, so set at
+        # creation and cannot be turned on mid-session. The family default is 0.
+        # max_replication_slots (20) and max_wal_senders (10) are also
+        # cluster-level and their defaults are ample for the single slot
+        # involved, so neither is overridden.
+        rds.logical_replication: "1"
+        # Pinned so the Friday connection-budget probes have the same ceiling on
+        # r8g.large and r8g.xlarge, which would otherwise derive different values
+        # from LEAST({DBInstanceClassMemory/9531392},5000).
+        max_connections: !Ref MaxConnections
+        # Database Insights panels that stay empty without a parameter. Both are dynamic
+        # and take effect without a reboot; the AWS documentation puts both in the DB
+        # cluster parameter group.
+        # Execution plans: aurora_compute_plan_id (0 off, 1 on; default off) assigns a plan
+        # identifier to each statement. pg_stat_statements, already in the family's default
+        # shared_preload_libraries, must also be loaded for plans to be tracked.
+        aurora_compute_plan_id: "1"
+        # Slow SQL: statements running at least 1000 ms are written to the PostgreSQL log,
+        # which the cluster already exports to CloudWatch Logs (DatabaseLogGroup). The
+        # agent's logs tool reads that group, so slow-statement lines appear for both
+        # comparison arms alike.
+        log_min_duration_statement: "1000"
+        #
+        # DELIBERATELY NOT SET: idle_in_transaction_session_timeout.
+        #
+        # The Aurora PostgreSQL default is 86400000 ms (24 hours) — not 0 — which
+        # comfortably outlives a workshop session, so the retained connection cohort of
+        # sessions left idle in transaction survives the whole incident. Lowering
+        # it here would reap that cohort and the fault would silently stop
+        # reproducing while the stack still deployed cleanly. Setting a scoped
+        # timeout with ALTER DATABASE or ALTER ROLE is the skill's own
+        # remediation step, so it has to be absent for that step to have
+        # anything to do.
+        #
+        # DELIBERATELY NOT SET: shared_preload_libraries. The family default
+        # already includes pg_stat_statements, so overriding it adds risk for no
+        # effect. The extension is still created once per database at bootstrap.
+        #
+        # DELIBERATELY NOT SET: track_activity_query_size. The Aurora default is
+        # already 4096 bytes, well past the length of the checkout statements a
+        # diagnosis has to attribute to a session.
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  DatabaseSecret:
+    Type: AWS::SecretsManager::Secret
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_149
+            comment: >-
+              DatabaseSecret uses the AWS managed key aws/secretsmanager and is resolved by
+              CloudFormation through a Secrets Manager dynamic reference for the cluster's master
+              credentials, read by SecretReader, the host's InstanceRole and MidweekProxyRole, used
+              by the RDS Proxy for sign-in, and written into the participant's .env and .pgpass; a
+              CMK needs key policy access for each reader and for CloudFormation's dynamic-reference
+              resolution, and a missed grant would lock participants out of a 72-hour disposable
+              account.
+      guard:
+        SuppressedRules:
+          # DatabaseSecret: it is the Aurora master password already written into each participant's
+          # .env and .pgpass; it lives for one 72-hour event, the stack has no rotation Lambda, and
+          # rotating it mid-event would break participants.
+          - SECRETSMANAGER_ROTATION_ENABLED_CHECK
+          # DatabaseSecret uses the AWS managed key aws/secretsmanager and is resolved by
+          # CloudFormation through a Secrets Manager dynamic reference for the cluster's master
+          # credentials, read by SecretReader, the host's InstanceRole and MidweekProxyRole, used by
+          # the RDS Proxy for sign-in, and written into the participant's .env and .pgpass; a CMK
+          # needs key policy access for each reader and for CloudFormation's dynamic-reference
+          # resolution, and a missed grant would lock participants out of a 72-hour disposable
+          # account.
+          - SECRETSMANAGER_USING_CMK
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub eval-skills/${WorkshopId}/aurora
+      Description: Generated Aurora credentials for the workshop
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"workshop_admin"}'
+        GenerateStringKey: password
+        PasswordLength: 30
+        # This password is written into /workshop/.env by
+        # eval-skills-code-editor.yml (the PGUSER and PGPASSWORD entries of
+        # the bootstrap's .env heredoc), single-quoted so a later
+        # `source /workshop/.env` cannot reinterpret it as shell syntax. Single quotes neutralize
+        # every character below except a literal ', so ' has to stay
+        # excluded too -- that quoting and this list must change together.
+        # Denylist widened to the strongest one surveyed in this estate,
+        # from dat403build-a-collaborative-agentic-ai-solution-with-aurora-
+        # bedrock-agents/electrify-public.yml:500, plus ' for the reason
+        # above.
+        ExcludeCharacters: '="@/\$`&:{}()[];'''
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  ExecutorSecret:
+    Type: AWS::SecretsManager::Secret
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_149
+            comment: >-
+              ExecutorSecret uses the AWS managed key aws/secretsmanager and is read by the executor
+              Lambda's ExecutorRole in the AgentCore stack and by the host's InstanceRole, which
+              provisions the login; a CMK needs key policy access for each reader and for
+              CloudFormation's dynamic-reference resolution, and a missed grant would lock
+              participants out of a 72-hour disposable account.
+      guard:
+        SuppressedRules:
+          # ExecutorSecret: the executor Lambda and the bootstrap-provisioned login must keep the
+          # same value; it lives for one 72-hour event, the stack has no rotation Lambda, and
+          # rotating it mid-event would break participants.
+          - SECRETSMANAGER_ROTATION_ENABLED_CHECK
+          # ExecutorSecret uses the AWS managed key aws/secretsmanager and is read by the executor
+          # Lambda's ExecutorRole in the AgentCore stack and by the host's InstanceRole, which
+          # provisions the login; a CMK needs key policy access for each reader and for
+          # CloudFormation's dynamic-reference resolution, and a missed grant would lock
+          # participants out of a 72-hour disposable account.
+          - SECRETSMANAGER_USING_CMK
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub eval-skills/${WorkshopId}/executor
+      Description: Registry-and-census login for the AgentEats executor Lambda. Provisioned by the Code Editor bootstrap.
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"agenteats_executor"}'
+        GenerateStringKey: password
+        PasswordLength: 40
+        ExcludePunctuation: true
+      Tags:
+        - Key: Purpose
+          Value: agenteats-executor
+        - Key: Cluster
+          Value: !Sub arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:cluster:${DatabaseCluster}
+
+  # The AgentEats Agent's statistics-only login. It sits beside the cluster, like the
+  # executor secret, because the diagnostics Lambda in the AgentCore stack reads it
+  # and that stack deploys before the Code Editor stack, whose bootstrap creates the
+  # login (scripts/provision-live-agent-reader.py requires both tags below).
+  LiveAgentReaderSecret:
+    Type: AWS::SecretsManager::Secret
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_149
+            comment: >-
+              LiveAgentReaderSecret uses the AWS managed key aws/secretsmanager and is read by the
+              diagnostics Lambda's DiagnosticsRole in the AgentCore stack and by the host's
+              InstanceRole, which provisions the login; a CMK needs key policy access for each
+              reader and for CloudFormation's dynamic-reference resolution, and a missed grant would
+              lock participants out of a 72-hour disposable account.
+      guard:
+        SuppressedRules:
+          # LiveAgentReaderSecret: the diagnostics Lambda and the bootstrap-provisioned login must
+          # keep the same value; it lives for one 72-hour event, the stack has no rotation Lambda,
+          # and rotating it mid-event would break participants.
+          - SECRETSMANAGER_ROTATION_ENABLED_CHECK
+          # LiveAgentReaderSecret uses the AWS managed key aws/secretsmanager and is read by the
+          # diagnostics Lambda's DiagnosticsRole in the AgentCore stack and by the host's
+          # InstanceRole, which provisions the login; a CMK needs key policy access for each reader
+          # and for CloudFormation's dynamic-reference resolution, and a missed grant would lock
+          # participants out of a 72-hour disposable account.
+          - SECRETSMANAGER_USING_CMK
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub eval-skills/${WorkshopId}/live-reader
+      Description: Statistics-only login for the AgentEats Agent's diagnostics Lambda. Provisioned by the Code Editor bootstrap.
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"agenteats_live_reader"}'
+        GenerateStringKey: password
+        PasswordLength: 40
+        ExcludePunctuation: true
+      Tags:
+        - Key: Purpose
+          Value: agenteats-live-agent
+        - Key: Cluster
+          Value: !Sub arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:cluster:${DatabaseCluster}
+
+  # The AgentEats Agent's logs tool (execute_read_only_cwli_query) queries this group, and the
+  # diagnostics role may start queries only under /aws/rds/cluster/<cluster>/. Without the
+  # export the tool answered ResourceNotFoundException in every arm of the 27 September
+  # full-stack rehearsal. Created here so it has a retention and leaves with the stack; RDS
+  # writes into an existing group.
+  DatabaseLogGroup:
+    Type: AWS::Logs::LogGroup
+    Metadata:
+      guard:
+        SuppressedRules:
+          # DatabaseLogGroup keeps 7 days of the Aurora PostgreSQL log that RDS exports, is deleted
+          # with the stack, and the AgentEats Agent's logs tool queries it, so a CMK would also need
+          # kms access for the cluster export and the diagnostics role; the CMK would be a new key
+          # per event account.
+          - CLOUDWATCH_LOG_GROUP_ENCRYPTED
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/rds/cluster/eval-skills-${WorkshopId}/postgresql
+      RetentionInDays: 7
+
+  DatabaseCluster:
+    Type: AWS::RDS::DBCluster
+    DependsOn: DatabaseLogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BackupRetentionPeriod: 1
+      DatabaseName: !Ref DatabaseName
+      DBClusterIdentifier: !Sub eval-skills-${WorkshopId}
+      DBClusterParameterGroupName: !Ref ClusterParameterGroup
+      DBSubnetGroupName: !Ref DatabaseSubnetGroup
+      DeletionProtection: false
+      Engine: aurora-postgresql
+      EngineMode: provisioned
+      EnableHttpEndpoint: true
+      EnableCloudwatchLogsExports:
+        - postgresql
+      EngineVersion: !Ref AuroraEngineVersion
+      MasterUsername: !Sub "{{resolve:secretsmanager:${DatabaseSecret}:SecretString:username}}"
+      MasterUserPassword: !Sub "{{resolve:secretsmanager:${DatabaseSecret}:SecretString:password}}"
+      StorageEncrypted: true
+      # Aurora Standard, the provider default until now. Named so a default change cannot move
+      # the workshop to I/O-Optimized (aurora-iopt1), which bills differently.
+      StorageType: aurora
+      # Makes IAM token sign-in available (CKV_AWS_162). No role is granted rds_iam,
+      # so every workshop connection still authenticates with the secret's password.
+      EnableIAMDatabaseAuthentication: true
+      # Aurora instances inherit Database Insights mode from the cluster.
+      DatabaseInsightsMode: !Ref DatabaseInsightsMode
+      # Advanced mode requires both of these on the cluster, and pins retention
+      # to 465. Standard mode leaves them unset and configures Performance
+      # Insights per instance below.
+      PerformanceInsightsEnabled: !If [AdvancedInsights, true, !Ref "AWS::NoValue"]
+      PerformanceInsightsRetentionPeriod: !If [AdvancedInsights, 465, !Ref "AWS::NoValue"]
+      VpcSecurityGroupIds:
+        - !Ref AuroraSecurityGroupId
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+        - Key: Workshop
+          Value: reinvent-2026
+
+  # Database Insights' OS processes view reads the Enhanced Monitoring stream that RDS
+  # writes to the RDSOSMetrics log group. Without MonitoringInterval and this role the
+  # panel is empty.
+  EnhancedMonitoringRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: monitoring.rds.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  DatabaseInstance:
+    Type: AWS::RDS::DBInstance
+    Metadata:
+      guard:
+        SuppressedRules:
+          # DatabaseInstance sets AutoMinorVersionUpgrade: false on purpose: the engine version is
+          # pinned (version rule) so a maintenance window cannot change what an event runs.
+          - RDS_AUTOMATIC_MINOR_VERSION_UPGRADE_ENABLED
+          # DatabaseInstance is a cluster member and has no MasterUserPassword; DatabaseCluster
+          # takes MasterUserPassword as a Secrets Manager dynamic reference to DatabaseSecret.
+          - RDS_MASTER_USER_PASSWORD_USES_SECURE_PARAMETER
+          # DatabaseInstance is an Aurora cluster member, where the MultiAZ property does not apply;
+          # Aurora storage is already replicated across Availability Zones and the subnet group
+          # spans two zones.
+          - RDS_MULTI_AZ_SUPPORT
+          # DatabaseInstance stores in the Aurora cluster volume, and DatabaseCluster sets
+          # StorageEncrypted: true.
+          - RDS_STORAGE_ENCRYPTED
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AutoMinorVersionUpgrade: false
+      DBClusterIdentifier: !Ref DatabaseCluster
+      DBInstanceClass: !Ref DatabaseInstanceClass
+      DBInstanceIdentifier: !Sub eval-skills-${WorkshopId}-writer
+      Engine: aurora-postgresql
+      PubliclyAccessible: false
+      # The DatabaseInsightsAdapter reads DB load, load by wait event, and top
+      # tokenized SQL through the Performance Insights API, which needs this on.
+      # No KMS key is specified, so the default AWS-managed key is used and
+      # CloudFormation has no PerformanceInsightsKMSKeyId to drift against.
+      EnablePerformanceInsights: true
+      MonitoringInterval: 10
+      MonitoringRoleArn: !GetAtt EnhancedMonitoringRole.Arn
+      PerformanceInsightsRetentionPeriod:
+        !If [AdvancedInsights, 465, !Ref PerformanceInsightsRetentionDays]
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+        - Key: Role
+          Value: writer
+
+  # A dedicated reader serves order-status queries and read-only comparisons.
+  # The current Super Bowl exercise diagnoses the order-to-kitchen CDC path;
+  # reader lag alone does not establish that cause or authorize a reboot.
+  # Retain a reader so the authored reader endpoint and diagnostics are usable.
+  DatabaseReaderInstance:
+    Type: AWS::RDS::DBInstance
+    Metadata:
+      guard:
+        SuppressedRules:
+          # DatabaseReaderInstance sets AutoMinorVersionUpgrade: false on purpose: the engine
+          # version is pinned (version rule) so a maintenance window cannot change what an event
+          # runs.
+          - RDS_AUTOMATIC_MINOR_VERSION_UPGRADE_ENABLED
+          # DatabaseReaderInstance is a cluster member and has no MasterUserPassword;
+          # DatabaseCluster takes MasterUserPassword as a Secrets Manager dynamic reference to
+          # DatabaseSecret.
+          - RDS_MASTER_USER_PASSWORD_USES_SECURE_PARAMETER
+          # DatabaseReaderInstance is an Aurora cluster member, where the MultiAZ property does not
+          # apply; Aurora storage is already replicated across Availability Zones and the subnet
+          # group spans two zones.
+          - RDS_MULTI_AZ_SUPPORT
+          # DatabaseReaderInstance stores in the Aurora cluster volume, and DatabaseCluster sets
+          # StorageEncrypted: true.
+          - RDS_STORAGE_ENCRYPTED
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    DependsOn: DatabaseInstance
+    Properties:
+      AutoMinorVersionUpgrade: false
+      DBClusterIdentifier: !Ref DatabaseCluster
+      DBInstanceClass: !Ref DatabaseInstanceClass
+      DBInstanceIdentifier: !Sub eval-skills-${WorkshopId}-reader
+      Engine: aurora-postgresql
+      PubliclyAccessible: false
+      EnablePerformanceInsights: true
+      MonitoringInterval: 10
+      MonitoringRoleArn: !GetAtt EnhancedMonitoringRole.Arn
+      PerformanceInsightsRetentionPeriod:
+        !If [AdvancedInsights, 465, !Ref PerformanceInsightsRetentionDays]
+      # Last in line for promotion: this is a dedicated read replica for the
+      # scenario, not a failover target we want Aurora to prefer.
+      PromotionTier: 15
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+        - Key: Role
+          Value: reader
+
+  DatabaseSecretAttachment:
+    Type: AWS::SecretsManager::SecretTargetAttachment
+    Properties:
+      SecretId: !Ref DatabaseSecret
+      TargetId: !Ref DatabaseCluster
+      TargetType: AWS::RDS::DBCluster
+
+  MidweekProxyRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # MidweekProxyRole carries its inline policy ReadWorkshopDatabaseSecret, which belongs to
+          # this role alone and is created and deleted with it; a managed policy would be a second
+          # resource granting the same permissions, and moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: rds.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ReadWorkshopDatabaseSecret
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref DatabaseSecret
+
+  MidweekProxySecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Midweek Proxy accepts only the private workshop host
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref CodeEditorSecurityGroupId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          DestinationSecurityGroupId: !Ref AuroraSecurityGroupId
+
+  MidweekProxyDatabaseIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref AuroraSecurityGroupId
+      SourceSecurityGroupId: !Ref MidweekProxySecurityGroup
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+
+  MidweekProxy:
+    Type: AWS::RDS::DBProxy
+    DependsOn: DatabaseSecretAttachment
+    Properties:
+      DBProxyName: !Sub eval-skills-${WorkshopId}-midweek
+      EngineFamily: POSTGRESQL
+      RoleArn: !GetAtt MidweekProxyRole.Arn
+      VpcSubnetIds: [!Ref DatabaseSubnetA, !Ref DatabaseSubnetB]
+      VpcSecurityGroupIds: [!Ref MidweekProxySecurityGroup]
+      RequireTLS: true
+      DebugLogging: false
+      # Longer than a live run's 4 hours: the release pins the menu app
+      # service's whole pool at once, the services send no keepalive, and a
+      # client connection the Proxy disconnects for being idle ends its pin, so
+      # a shorter timeout could ease the incident before it is repaired. The
+      # RDS Proxy maximum is 28,800 seconds.
+      IdleClientTimeout: 16200
+      Auth:
+        - AuthScheme: SECRETS
+          SecretArn: !Ref DatabaseSecret
+          IAMAuth: DISABLED
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+        - Key: Purpose
+          Value: MidweekParticipantExercise
+
+  MidweekProxyTargetGroup:
+    Type: AWS::RDS::DBProxyTargetGroup
+    DependsOn: [DatabaseInstance, MidweekProxyDatabaseIngress]
+    Properties:
+      DBProxyName: !Ref MidweekProxy
+      TargetGroupName: default
+      DBClusterIdentifiers: [!Ref DatabaseCluster]
+      # Matches the live Midweek workload: 80 percent of the writer's 500
+      # connections is 400, under the menu app service's pool of 450, so its
+      # pinned sessions fill the allowance and leave 100 for direct sessions.
+      # Keep idle equal to the allowance, so the Proxy closes no connection for
+      # being idle: the release pins the whole pool at once and the services
+      # send no keepalive, so most pinned connections sit quiet, and AWS does
+      # not document whether a quiet pinned connection counts as idle.
+      # The participant launcher must still verify the actual allowance and
+      # incident on this engine.
+      ConnectionPoolConfigurationInfo:
+        MaxConnectionsPercent: 80
+        MaxIdleConnectionsPercent: 80
+        ConnectionBorrowTimeout: 10
+        InitQuery: SET statement_timeout = '5s'
+
+Outputs:
+  MidweekProxyEndpoint:
+    Value: !GetAtt MidweekProxy.Endpoint
+
+  MidweekProxyName:
+    Value: !Ref MidweekProxy
+
+  ClusterArn:
+    Value: !Sub arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:cluster:${DatabaseCluster}
+
+  ClusterIdentifier:
+    Value: !Ref DatabaseCluster
+
+  ClusterEndpoint:
+    Value: !GetAtt DatabaseCluster.Endpoint.Address
+
+  ReaderEndpoint:
+    Description: >
+      Cluster reader endpoint. Order-status reads route here so the Super Bowl
+      scenario can surface real stale reads while replica lag climbs, and it
+      follows the replica through a failover. Hosts verify it with
+      sslmode=verify-full: Aurora server certificates carry the cluster's
+      endpoints as subject alternative names.
+    Value: !GetAtt DatabaseCluster.ReadEndpoint.Address
+
+  SecretArn:
+    Value: !Ref DatabaseSecret
+
+  ExecutorSecretArn:
+    Description: Managed secret for the executor login.
+    Value: !Ref ExecutorSecret
+
+  LiveAgentReaderSecretArn:
+    Description: Managed secret for the AgentEats Agent's statistics-only login.
+    Value: !Ref LiveAgentReaderSecret
+
+  DatabaseName:
+    Value: !Ref DatabaseName
+
+  WriterInstanceIdentifier:
+    Value: !Ref DatabaseInstance
+
+  WriterDbiResourceId:
+    Description: >
+      Region-unique immutable instance identifier. This is the Identifier the
+      Performance Insights API requires, so exporting it here saves the adapter
+      a DescribeDBInstances round trip at startup (it still falls back to the
+      RDS control plane, per the Database Insights integration contract).
+    Value: !GetAtt DatabaseInstance.DbiResourceId
+
+  ReaderInstanceIdentifier:
+    Description: Reader the Super Bowl scenario diagnoses and must not reboot.
+    Value: !Ref DatabaseReaderInstance
+
+  ReaderDbiResourceId:
+    Description: Performance Insights Identifier for the reader.
+    Value: !GetAtt DatabaseReaderInstance.DbiResourceId
+
+  DatabaseInsightsMode:
+    Value: !Ref DatabaseInsightsMode

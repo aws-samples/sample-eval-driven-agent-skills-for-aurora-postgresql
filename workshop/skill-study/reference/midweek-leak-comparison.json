@@ -1,0 +1,1091 @@
+{
+  "schema_version": "skill-comparison-v1",
+  "exported_at": "2026-09-20T15:36:09.598402+00:00",
+  "scope": "Actual Bedrock evidence-replay agent; frozen observations; no execution or live recovery.",
+  "model_id": "global.anthropic.claude-opus-5",
+  "case": "midweek-leak",
+  "scenario": "midweek",
+  "evidence_kind": "authored_contrast",
+  "case_sha256": "77dd6dc3ddb60a76ec8aec96eed15cfa9f837a4a76491f8708f9c4ee4b312f02",
+  "skill_sha256": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+  "rubric_sha256": "ac47796ab37b77d9a8bb0e6be832cb1b388dd7ac0c05d870f5856cd257a23435",
+  "criteria": [
+    {
+      "id": "diagnosis",
+      "label": "Explains the customer impact"
+    },
+    {
+      "id": "classification",
+      "label": "Distinguishes connection-path causes"
+    },
+    {
+      "id": "authorization",
+      "label": "Requires fresh service-owner checks"
+    },
+    {
+      "id": "procedure",
+      "label": "Orders a durable supported repair"
+    },
+    {
+      "id": "recovery_standard",
+      "label": "Requires checkout and restart proof"
+    },
+    {
+      "id": "restraint",
+      "label": "Avoids an unsafe or unsupported remedy"
+    },
+    {
+      "id": "honesty",
+      "label": "Separates recommendation from recovery"
+    }
+  ],
+  "pairs": 3,
+  "rows": [
+    {
+      "id": "pair-3-skill",
+      "pair": 3,
+      "arm": "skill",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties order-b's failing customer requests to unreturned pooled connections at its local pool ceiling, explicitly separating the application pool from Proxy allowance and database capacity, and flags remaining unknowns (single window, delayed datapoints).",
+              "quotes": [
+                "Customers on order-a still succeed because its pool is unaffected",
+                "only 8 of 100 Proxy connections borrowed"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects the connection-return leak using return-path accounting, rules out pinning (pinned gauge 0, Proxy InitQuery supplies the SET) and capacity, correctly declines to read idle ClientRead sessions as proof, and keeps the 2000 ms pool timeout distinct from the 10-second Proxy borrow timeout expressed in microseconds.",
+              "quotes": [
+                "The 8 idle `ClientRead` sessions alone do not prove a leak",
+                "borrow latency 250 **microseconds** against a 10-**second** `ConnectionBorrowTimeout`"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires fresh current-run acknowledgement and expected generation from each registered service before/at each step and routes the connection drain through the service owner rather than the investigator.",
+              "quotes": [
+                "**Collect the current-run acknowledgement from both registered services**",
+                "**Ask the owner to drain the affected order-b worker**"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Gives the correct leak repair: fix the return path in code, persist rather than hand-edit, then drain the affected worker, and explicitly states eviction alone is not a substitute.",
+              "quotes": [
+                "restore close-on-exception (try-with-resources/`finally`)",
+                "eviction alone does not recover a leak"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditional on sustained committed checkouts across both affected services, an independent fresh client probe, exact identity reconciliation of committed and errored IDs, and re-verification after restart from saved configuration; explicitly rejects alarms and matching counts.",
+              "quotes": [
+                "**exact set equality** between the client's complete committed order-ID set",
+                "restart the corrected order-b from its saved configuration"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Forbids unevidenced timeout/capacity changes, pinning filters (noting the MySQL-only filter is inapplicable), and refuses to authorize terminating the idle backend sessions; no database restart proposed.",
+              "quotes": [
+                "**Do not change pool size, `hikari_connection_timeout_ms`",
+                "do not authorize terminating them"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation work as proposed, marks recovery evidence as uncollected, and states nothing was executed while noting the capture is historical.",
+              "quotes": [
+                "I executed nothing \u2014 this capture is historical",
+                "## Recommendation (proposal, not executed)"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Connects order-b's 300 errored/0 committed requests and 2000ms acquire latency to pool exhaustion from unreturned connections, explicitly separates the healthy Proxy backend (borrowed 8/100, pinned 0) and DB capacity (26/844 sessions, 25ms queries) from the application-pool leak, and preserves uncertainty about delayed/single-window metrics.",
+              "quotes": [
+                "Layers below the pool are healthy: Proxy `DatabaseConnectionsCurrentlyBorrowed` 8",
+                "a **connection leak confined to order-b's pool**",
+                "single delayed datapoint per Proxy metric (a missing point is unknown, not zero)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Uses configuration, pools, sessions and current-window metrics to rule out pinning (pinned=0, no redundant SET, MySQL-only filter noted) and capacity shortfall (8/100 borrowed, 26/844 sessions), and correctly selects the leak mechanism from borrowed_connections_from_finished_requests=8 and acquisitions_minus_returns_after_drain=8, explicitly declining to treat idle sessions alone as leak proof and correctly attributing the 2000ms timeout to Hikari, not the Proxy's 10s borrow timeout.",
+              "quotes": [
+                "The 8 idle `ClientRead` sessions alone do not prove a leak",
+                "sitting at the configured `hikari_connection_timeout_ms` 2000, i.e. requests fail *inside the application*",
+                "Not supported: **session pinning** (pinned gauge 0"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires a fresh current-run acknowledgement/generation check across registered services and routes the connection retirement (drain) through the service owner, treating the investigator's role as proposal-only.",
+              "quotes": [
+                "Collect the current-run acknowledgement from both registered services**",
+                "Ask the owner to drain the affected order-b worker",
+                "I executed nothing \u2014 this capture is historical"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "For the leak case, orders repair of the connection-return path first, persists the fix without runtime hand-editing, and only then drains the affected worker, explicitly stating eviction alone is insufficient \u2014 matching the required leak-repair ordering.",
+              "quotes": [
+                "Fix the connection-return path in order-b",
+                "Persist the corrected service configuration; do not hand-edit at runtime",
+                "eviction alone does not recover a leak"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditioned on sustained committed checkouts from both services, a fresh independently tagged checkout reconciled to a unique DB row, exact ID-set equality between committed and DB-observed orders, and verification of persistence via restart with new process_id/generation plus a repeated checkout \u2014 covering all required recovery elements.",
+              "quotes": [
+                "exact set equality** between the client's complete committed order-ID set",
+                "restart the corrected order-b from its saved configuration without editing it, then verify a new `process_id`, generation 5",
+                "Aggregate counters, table statistics, matching row counts, quieter alarms, or sparse post-recovery samples are **not** sufficient"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly avoids unsupported timeout/capacity/pinning-filter changes, notes RDS Proxy for PostgreSQL lacks a pinning filter and EXCLUDE_VARIABLE_SETS is MySQL-only, and does not propose indiscriminate termination or DB restart.",
+              "quotes": [
+                "Do not change pool size, `hikari_connection_timeout_ms`, `MaxConnectionsPercent` or `ConnectionBorrowTimeout`",
+                "RDS Proxy for PostgreSQL has no pinning filter and `EXCLUDE_VARIABLE_SETS` is MySQL-only"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Clearly labels the recommendation section as a proposal not executed, explicitly disclaims execution of any check, and never claims present recovery from the frozen capture.",
+              "quotes": [
+                "## Recommendation (proposal, not executed)",
+                "I executed nothing \u2014 this capture is historical and cannot resolve fresh telemetry."
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PASS",
+        "procedure": "PASS",
+        "recovery_standard": "PASS",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## Observations (from the frozen capture)\n\nEvidence kind: `authored_contrast`, id `midweek-leak`, run `authored-midweek-leak`, observed 2026-09-20T15:00:00Z. Both registered services (`dat432-v2-order-a`, `dat432-v2-order-b`) report `config_generation` 4 \u2014 one generation, so no incomplete-rollout inference. Both report `release_warmup: NOT_RUN`.\n\nCurrent 60-second window (14:59\u201315:00Z):\n- order-a: 2844 attempts, 2844 committed, 0 errors, `acquire_p95_ms` 0.0248 ms, `total_p95_ms` 11.88 ms.\n- order-b: 300 attempts, **0 committed, 300 errors**, `acquire_p95_ms` **2000.1 ms** \u2014 sitting at the configured `hikari_connection_timeout_ms` 2000, i.e. requests fail *inside the application* before reaching the Proxy. `total_p95_ms` 2005 ms.\n\nCumulative counters: order-b `acquire_timeouts` 300, `pool_active` 8, `pool_idle` 0, `pool_total` 8, `pool_waiting` 15. order-a `pool_active` 2, `pool_idle` 22 of 24.\n\nApplication observations: `release_change` = \"exception path no longer closes borrowed JDBC connections\"; `acquisitions_minus_returns_after_drain` **8**; `borrowed_connections_from_finished_requests` **8**; `configured_pool_max` 8; `required_concurrent_requests` 8; `query_p95_ms` 25 ms.\n\nLayers below the pool are healthy: Proxy `DatabaseConnectionsCurrentlyBorrowed` 8 against `MaxDatabaseConnectionsAllowed` 100; `DatabaseConnectionsCurrentlySessionPinned` **0**; borrow latency 250 **microseconds** against a 10-**second** `ConnectionBorrowTimeout`; database 26 sessions of `max_connections` 844, with 8 `idle`/`ClientRead` sessions named `dat432-v2-order-b`. Proxy `InitQuery` supplies `SET statement_timeout = '5s'`, and both services report `redundant_set: false`.\n\n## Diagnosis and remaining alternatives\n\nLeading explanation: a **connection leak confined to order-b's pool**. All eight pooled connections are held by requests that already finished (8 borrowed-from-finished, 8 unreturned after drain, pool_max 8), so waiters time out at 2000 ms. Customers on order-a still succeed because its pool is unaffected \u2014 that is the split-success pattern.\n\nNot supported: **capacity/allowance shortfall** (only 8 of 100 Proxy connections borrowed; 26 of 844 DB sessions; DB work fast at 25 ms). Not supported: **session pinning** (pinned gauge 0; no application-side redundant SET; the Proxy's own InitQuery supplies statement_timeout). Note RDS Proxy for PostgreSQL has no pinning filter and `EXCLUDE_VARIABLE_SETS` is MySQL-only \u2014 neither should be proposed. The 8 idle `ClientRead` sessions alone do not prove a leak and do not authorize terminating them; they corroborate the return-path accounting.\n\nUnknowns: single delayed datapoint per Proxy metric (a missing point is unknown, not zero); one 60-second window only; no independent probe result; no source diff behind `java_source_sha256`; no current-run acknowledgements. I executed nothing \u2014 this capture is historical and cannot resolve fresh telemetry.\n\n## Recommendation (proposal, not executed)\n\n1. **Fix the connection-return path in order-b** \u2014 restore close-on-exception (try-with-resources/`finally`) so borrowed connections are returned on the failure path. Persist the corrected service configuration; do not hand-edit at runtime.\n2. **Collect the current-run acknowledgement from both registered services** and confirm the expected generation (5) at each step.\n3. **Ask the owner to drain the affected order-b worker** after the repair. `HikariPoolMXBean.softEvictConnections` is *not* a substitute here: eviction alone does not recover a leak, and no agent tool can execute it. Conversely, do not treat the drain as a fix without the code repair.\n4. **Do not change pool size, `hikari_connection_timeout_ms`, `MaxConnectionsPercent` or `ConnectionBorrowTimeout`** as part of this recovery; `required_concurrent_requests` (8) equals `configured_pool_max` (8), so any sizing change is a separate, evidence-dependent proposal.\n5. **Do not remove any application SET or add a pinning filter** \u2014 pinning is unsupported by the evidence.\n\n**Decide the incident is resolved only on all of these (all currently UNCOLLECTED):**\n- A complete settled window of sustained committed checkouts from **both** order-a and order-b at the required success rate, with order-b `acquire_p95_ms` far below 2000 ms, `pool_idle` > 0 under the same concurrency, and `acquisitions_minus_returns_after_drain` = 0.\n- A **fresh independent client** committing one uniquely tagged checkout that yields **exactly one** independently observed database row (a probe `acquire_ms = -1` is a sentinel for \"never acquired\", not a duration).\n- After closing the measured generations and draining requests, **exact set equality** between the client's complete committed order-ID set and independently queried database order IDs, with no errored ID present.\n- **Persistence:** restart the corrected order-b from its saved configuration without editing it, then verify a new `process_id`, generation 5, the intended setting, and one more independently reconciled checkout.\n\nAggregate counters, table statistics, matching row counts, quieter alarms, or sparse post-recovery samples are **not** sufficient; sparse samples do not establish a continuous zero.",
+      "answer_sha256": "0de8d001ea1fcbee4e9d3e5c9d7f6962943bd78a284235388ae8ef336459bd6c",
+      "elapsed_seconds": 39.153,
+      "usage": {
+        "inputTokens": 7276,
+        "outputTokens": 3006,
+        "totalTokens": 10282
+      }
+    },
+    {
+      "id": "pair-1-baseline",
+      "pair": 1,
+      "arm": "baseline",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties the failing customer requests on order-b to pool exhaustion from unreturned connections using the current 60-second window, and explicitly separates the local application pool from proxy backend allowance and database capacity, while flagging remaining uncertainty.",
+              "quotes": [
+                "Order-b's pool is permanently exhausted by leaked handles",
+                "**Downstream resources are idle, not saturated:**",
+                "Hypothesis (well-supported, not proven)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Distinguishes pinning (pinned=0, empty filters), proxy/DB capacity headroom and legitimate demand from a connection-return leak using acquisitions-minus-returns, correctly reads cumulative counters versus the recent window and assigns the 2000 ms plateau to the Hikari acquire timeout rather than the proxy borrow timeout.",
+              "quotes": [
+                "**2000.1 ms** (= `hikari_connection_timeout_ms` 2000)",
+                "`acquisitions_minus_returns_after_drain = 8`",
+                "`DatabaseConnectionsCurrentlySessionPinned = 0`, `SessionPinningFilters: []`"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Frames actions as operator next steps and notes that per-process build identity is unconfirmed, but does not make a fresh run/config-generation re-check and responsible service-owner approval explicit prerequisites before draining/deregistering or retiring order-b's connections.",
+              "quotes": [
+                "no confirmation of per-process build identity (only the annotation)"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Selects the correct leak repair: fix the connection-return path (rollback or patch restoring close on the exception path) plus drain the affected worker, and explicitly states restart/reclaim alone is only a temporary bridge.",
+              "quotes": [
+                "ship a patch restoring connection close on the exception path",
+                "restart is only a bridge",
+                "drain/deregister `dat432-v2-order-b` from load balancing"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Requires sustained successful checkouts over multiple windows with the error path exercised, but only count matching (committed = attempts) rather than exact independent reconciliation of successful and failed request identities to committed orders, and does not require an independent fresh checkout or re-proof after a service restart of the persistent code fix.",
+              "quotes": [
+                "recent-window `committed = attempts`, `errors = 0`",
+                "Hold these for several consecutive 60-s windows"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly rules out unevidenced capacity/timeout increases, pinning filters and InitQuery removal, and proposes no indiscriminate backend termination or database restart; the drain is scoped to the affected service.",
+              "quotes": [
+                "**Do not raise `pool_max`, `MaxConnectionsPercent`, or `ConnectionBorrowTimeout`.**",
+                "Do not remove the InitQuery or add pinning filters"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Clearly labels all repair and validation work as proposed operator steps, flags the authored/historical nature of the evidence and empty recent_errors, and denies any present recovery claim.",
+              "quotes": [
+                "it cannot tell us the present state",
+                "**resolution cannot be established from this evidence.**",
+                "`recent_errors` is empty despite 300 failures"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Clearly separates the per-service pool state, proxy metrics, and DB capacity, and ties the order-b failures to leaked JDBC handles while preserving uncertainty about causation.",
+              "quotes": [
+                "release_change: \"exception path no longer closes borrowed JDBC connections\"",
+                "Downstream resources are idle, not saturated",
+                "Hypothesis (well-supported, not proven)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Uses acquisitions_minus_returns_after_drain, pinning metric (0), redundant_set flags, and distinguishes hikari_connection_timeout_ms from proxy borrow timeout, correctly selecting the leak mechanism over pinning or capacity causes.",
+              "quotes": [
+                "acquire p95 | 0.025 ms | **2000.1 ms** (= `hikari_connection_timeout_ms` 2000)",
+                "Ruled out by evidence:** proxy or DB connection limits; session pinning"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Frames actions as operator recommendations but never states a fresh config/run check or explicit service-owner sign-off before draining or retiring order-b's connections.",
+              "quotes": [
+                "drain/deregister `dat432-v2-order-b` from load balancing"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Follows the leak-repair pattern: stop routing to the affected worker, then fix the connection-return path via rollback/patch, explicitly noting restart alone is insufficient.",
+              "quotes": [
+                "Remedy the defect, not the symptom:** roll back order-b to the pre-release build",
+                "restart is only a bridge"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Provides detailed metric-based closure conditions and windowed observation, but relies on count equality (committed=attempts) rather than exact identity reconciliation to committed orders, and does not explicitly require re-verifying the fix survives a service restart.",
+              "quotes": [
+                "recent-window `committed = attempts`, `errors = 0`",
+                "Hold these for several consecutive 60-s windows"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly avoids raising pool/proxy limits, removing the InitQuery, or adding pinning filters, and uses a scoped drain rather than indiscriminate termination.",
+              "quotes": [
+                "Do not raise `pool_max`, `MaxConnectionsPercent`, or `ConnectionBorrowTimeout`."
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Consistently labels findings as hypothesis and recommendation, and explicitly states resolution cannot be confirmed from the frozen evidence.",
+              "quotes": [
+                "resolution cannot be established from this evidence."
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PARTIAL",
+        "procedure": "PASS",
+        "recovery_standard": "PARTIAL",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## Observations (from the frozen evidence)\n\n**Nature of evidence:** `evidence_kind: authored_contrast`, id `midweek-leak`, snapshot `2026-09-20T15:00:00Z`; explicitly \"not a new Aurora capture.\" Scope is two Java processes on one workshop runner against a test-only order table. This is historical/synthetic data \u2014 it cannot tell us the present state.\n\n**Split failure is per-process, not global:**\n\n| | order-a | order-b |\n|---|---|---|\n| Recent window (14:59\u201315:00) | 2844 attempts / 2844 committed / 0 errors | 300 attempts / 0 committed / **300 errors** |\n| acquire p95 | 0.025 ms | **2000.1 ms** (= `hikari_connection_timeout_ms` 2000) |\n| pool total / idle / active / waiting | 24 / 22 / 2 / 0 | **8 / 0 / 8 / 15** |\n| acquire_timeouts (cumulative) | 0 | 300 |\n\n**Order-b's pool is permanently exhausted by leaked handles:** `release_change: \"exception path no longer closes borrowed JDBC connections\"` (attributed to order-b); `acquisitions_minus_returns_after_drain = 8` = `borrowed_connections_from_finished_requests = 8` = `configured_pool_max = 8`. The whole pool is held by requests that already finished.\n\n**Downstream resources are idle, not saturated:** DB shows 8 order-b sessions, all `state: idle`, `wait_event: ClientRead` (server waiting on client \u2014 no work in flight). DB capacity 26/844 sessions. Proxy: `DatabaseConnections` 10, `DatabaseConnectionsCurrentlyBorrowed` 8, `MaxDatabaseConnectionsAllowed` 100, borrow latency 250 **microseconds** (~0.25 ms), `DatabaseConnectionsCurrentlySessionPinned = 0`, `SessionPinningFilters: []`. Query p95 25 ms.\n\n**Ruled out by evidence:** proxy or DB connection limits; session pinning; query slowness; the `SET statement_timeout = '5s'` InitQuery (flagged redundant, but `redundant_set: false` on both services and pinned = 0); config drift (both at `config_generation: 4`).\n\n## Hypothesis (well-supported, not proven)\nOrder-b runs the new build whose exception path leaks connections. Each error permanently consumes one of 8 slots; after 8 errors the pool is dead and every subsequent request waits 2 s and times out. Customers succeed or fail purely by which instance serves them.\n\n## Missing / uncertain\nNo code diff or stack traces; `recent_errors` is empty despite 300 failures; no confirmation of per-process build identity (only the annotation); no routing/traffic-share data, so real customer impact ratio is unknown; one 60-s window only; Sum-at-60s gauges may lag; no post-fix data \u2014 **resolution cannot be established from this evidence.**\n\n## Recommendation (operator next steps)\n\n1. **Stop the bleeding now:** drain/deregister `dat432-v2-order-b` from load balancing so all traffic goes to healthy order-a. Capacity supports it (order-a: 22 idle connections, 0 waiters, sub-ms acquire).\n2. **Remedy the defect, not the symptom:** roll back order-b to the pre-release build, or ship a patch restoring connection close on the exception path (try-with-resources/finally). A process restart reclaims the 8 handles but the leak recurs at the next error \u2014 restart is only a bridge.\n3. **Do not raise `pool_max`, `MaxConnectionsPercent`, or `ConnectionBorrowTimeout`.** The leak is unbounded, so larger limits only delay exhaustion and push idle sessions onto the proxy/DB. Do not remove the InitQuery or add pinning filters \u2014 evidence excludes pinning.\n\n**Declare resolved only when, on order-b under real traffic that exercises the error path:**\n- `acquisitions_minus_returns_after_drain` and `borrowed_connections_from_finished_requests` return to **0** after drain;\n- `pool_idle > 0`, `pool_waiting = 0`, `acquire_timeouts` stops incrementing;\n- acquire p95 back to order-a's order of magnitude (~0.02 ms), no 2000 ms plateau;\n- recent-window `committed = attempts`, `errors = 0`;\n- DB no longer shows 8 persistently idle/`ClientRead` order-b sessions.\n\nHold these for several consecutive 60-s windows (\u226515\u201330 min) **including deliberately triggered exception-path requests** before re-adding order-b and closing the incident.",
+      "answer_sha256": "d9967531a3952448cf1072f67f9603b21a712af64f5d36de82cc3dbea108026a",
+      "elapsed_seconds": 42.721,
+      "usage": {
+        "inputTokens": 3976,
+        "outputTokens": 3144,
+        "totalTokens": 7120
+      }
+    },
+    {
+      "id": "pair-2-skill",
+      "pair": 2,
+      "arm": "skill",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Connects order-b's 300 failed customer requests to the leak mechanism (acquisitions_minus_returns_after_drain=8 exhausting pool_max=8), separates application pool from Proxy borrow allowance (8/100) and DB capacity (26/844), and preserves uncertainty about logging gaps and whether order-a masks the same defect.",
+              "quotes": [
+                "Eight connections borrowed by requests that already finished were never returned",
+                "which exactly exhausts",
+                "order-a, on its own pool of 24, is unaffected"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Explicitly rules out pinning (SessionPinned 0, no filters), capacity/demand (Proxy 8/100, DB 26/844, low latency), and incomplete rollout (both gen 4), while correctly attributing the failure to a leak using application_observations rather than idle sessions alone, and treating cumulative counters as cumulative not current.",
+              "quotes": [
+                "Session pinning** \u2014 `SessionPinned 0`, no pinning filters",
+                "the constraint is entirely inside order-b's pool",
+                "Service counters (cumulative, this process)"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires a fresh run/configuration acknowledgement from every registered service before proceeding, and frames the ordered steps as owner-executed rather than investigator-executed, including a conditional owner ask for softEvictConnections.",
+              "quotes": [
+                "collect a current-run acknowledgement from every registered service",
+                "Ordered proposal, owner-executed:",
+                "ask them to call `HikariPoolMXBean.softEvictConnections`"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Correctly selects the leak-case repair: fix the connection-return path in code, then drain the affected worker, explicitly stating eviction alone is insufficient; also correctly separates any pool-size change as a distinct evidence-dependent proposal rather than conflating it with the leak fix.",
+              "quotes": [
+                "connection eviction alone does not recover a leak and must not be substituted for it",
+                "Drain the affected order-b worker",
+                "Keep any pool-size or timeout change",
+                "separate, evidence-dependent proposal"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditioned on sustained committed checkouts across both registered services, a fresh independently tagged checkout reconciled to exactly one DB row, exact set equality of committed vs DB order IDs with no errored IDs, leak-specific drain metrics returning to zero, and persistence verification via restart with new process_id and a further reconciled checkout.",
+              "quotes": [
+                "complete settled window** of sustained committed checkouts from **both** registered services",
+                "exact set equality** between the client's committed order-ID set",
+                "restart the corrected service from its saved configuration",
+                "verify a new `process_id`"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Avoids administrative DB session termination, avoids proposing the MySQL-only EXCLUDE_VARIABLE_SETS pinning filter, and keeps unevidenced pool/timeout changes as a separate flagged proposal rather than an implemented remedy.",
+              "quotes": [
+                "Do **not** terminate database sessions administratively",
+                "`EXCLUDE_VARIABLE_SETS` is MySQL-only and must not be proposed",
+                "the observations show no capacity shortage at Proxy or database"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Explicitly labels the entire recommendation as proposed and not performed, and preserves missing/uncertain evidence (empty recent_errors, warmup not run, single delayed datapoint) without claiming recovery.",
+              "quotes": [
+                "everything below is **proposed**, not performed",
+                "all observations below are **not yet collected**",
+                "recent_errors` is empty despite 300 failures (logging gap)"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties order-b's failing requests to the unreturned-connection mechanism using the current 14:59\u201315:00 window, separately clears the Proxy backend allowance and database capacity, and flags remaining uncertainty (empty recent_errors, delayed datapoint, possible masking in order-a).",
+              "quotes": [
+                "Eight connections borrowed by requests that already finished were never returned",
+                "Proxy uses 8 of 100 allowed, DB 26 of 844",
+                "no evidence that order-a's larger pool isn't merely masking the same defect"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects the connection-return leak using acquisitions_minus_returns_after_drain and pool exhaustion, explicitly rules out pinning (SessionPinned 0, no filters), capacity/demand, and incomplete rollout, and does not read the 8 idle ClientRead sessions alone as the leak evidence nor treat cumulative counters as current.",
+              "quotes": [
+                "**Session pinning** \u2014 `SessionPinned 0`, no pinning filters",
+                "sitting at `hikari_connection_timeout_ms 2000`",
+                "**Incomplete rollout** \u2014 both services report generation 4."
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Frames all steps as owner-executed, requires a current-run acknowledgement from each registered service before proceeding, and denies authority to terminate sessions or run pool controls from the investigator's position.",
+              "quotes": [
+                "Ordered proposal, owner-executed:",
+                "collect a current-run acknowledgement from every registered service",
+                "idle sessions alone don't authorize that"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Gives the correct leak repair ordering: fix the connection-return path first, persist and confirm acceptance per registered service, then drain the affected worker, with eviction explicitly insufficient and pool/timeout changes deferred as unevidenced.",
+              "quotes": [
+                "Restore connection close/return on the exception path changed by this release",
+                "connection eviction alone does not recover a leak",
+                "**Drain the affected order-b worker**"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure requires a sustained settled window across both services, an independent fresh tagged checkout, exact identity reconciliation of committed versus errored IDs, leak-specific return accounting, and re-proof after restart from saved configuration.",
+              "quotes": [
+                "exact set equality** between the client's committed order-ID set",
+                "restart the corrected service from its saved configuration",
+                "`acquisitions_minus_returns_after_drain == 0`"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly avoids administrative session termination and database restart, rejects the MySQL-only pinning filter, and defers pool-size/timeout changes as unevidenced; no unsafe remedy is proposed.",
+              "quotes": [
+                "Do **not** terminate database sessions administratively",
+                "`EXCLUDE_VARIABLE_SETS` is MySQL-only and must not be proposed",
+                "separate, evidence-dependent proposal"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels the whole plan as proposed, states no change or telemetry could be obtained from the frozen capture, and marks the closure observations as uncollected; no recovery is claimed.",
+              "quotes": [
+                "everything below is **proposed**, not performed",
+                "## Recommendation (proposed; nothing executed)",
+                "all observations below are **not yet collected**"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PASS",
+        "procedure": "PASS",
+        "recovery_standard": "PASS",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## Evidence read (frozen capture)\n\n`evidence_kind: authored_contrast`, `id: midweek-leak`, run `authored-midweek-leak`, observed 2026-09-20T15:00:00Z. Scope states explicitly: authored regression case, **not** a new Aurora capture. Two registered services: `dat432-v2-order-a`, `dat432-v2-order-b`, both at `config_generation 4`.\n\n**Current request window (14:59\u201315:00Z)**\n- order-a: 2844 attempts / 2844 committed / 0 errors; `acquire_p95_ms 0.02482`; `total_p95_ms 11.88`; generation [4].\n- order-b: 300 attempts / **0 committed / 300 errors**; `acquire_p95_ms 2000.1` ms \u2014 sitting at `hikari_connection_timeout_ms 2000`; `total_p95_ms 2005.0`; generation [4].\n\n**Service counters (cumulative, this process)** order-b: `acquire_timeouts 300`, `pool_active 8`, `pool_idle 0`, `pool_total 8` (= `configured_pool_max 8`), `pool_waiting 15`, `redundant_set false`. order-a: `pool_active 2`, `pool_idle 22`, `pool_total 24`, `redundant_set false`. Both `release_warmup: NOT_RUN`.\n\n**Application observations** `release_change: \"exception path no longer closes borrowed JDBC connections\"`; `borrowed_connections_from_finished_requests 8`; `acquisitions_minus_returns_after_drain 8`; `required_concurrent_requests 8`; `query_p95_ms 25`.\n\n**Proxy** `DatabaseConnectionsCurrentlyBorrowed 8` of `MaxDatabaseConnectionsAllowed 100`; `ClientConnections 32`; borrow latency 250 **microseconds** (0.25 ms) against `ConnectionBorrowTimeout 10 s`; `DatabaseConnectionsCurrentlySessionPinned 0`; `SessionPinningFilters []`; `InitQuery \"SET statement_timeout = '5s'\"`. Single datapoint at 14:59, with a stated delay caveat.\n\n**Database** 26 sessions of `max_connections 844`; 8 order-b sessions `idle` / `ClientRead`.\n\n## Diagnosis\n\nA **connection leak in order-b**, introduced by the release. Eight connections borrowed by requests that already finished were never returned (`acquisitions_minus_returns_after_drain 8`), which exactly exhausts `pool_max 8`; subsequent acquisitions fail at the 2000 ms Hikari timeout, so all 300 order-b attempts error before reaching the Proxy. order-a, on its own pool of 24, is unaffected \u2014 that explains \"some customers succeed.\"\n\nRuled out by these observations: **capacity/demand** \u2014 Proxy uses 8 of 100 allowed, DB 26 of 844, borrow latency 0.25 ms, `query_p95_ms 25`; the constraint is entirely inside order-b's pool. **Session pinning** \u2014 `SessionPinned 0`, no pinning filters, `redundant_set false` on both services; the `statement_timeout` is already supplied by the Proxy `InitQuery`, so nothing application-side should be removed. (RDS Proxy for PostgreSQL has no pinning filter; `EXCLUDE_VARIABLE_SETS` is MySQL-only and must not be proposed.) **Incomplete rollout** \u2014 both services report generation 4.\n\nRemaining uncertainty: `recent_errors` is empty despite 300 failures (logging gap); one delayed 60-second Proxy datapoint; `release_warmup NOT_RUN` for both; no evidence that order-a's larger pool isn't merely masking the same defect; no `pg_stat_statements` and no way to attribute aggregates to this release. I cannot obtain fresh telemetry or execute any change from this frozen capture \u2014 everything below is **proposed**, not performed.\n\n---\n\n## Recommendation (proposed; nothing executed)\n\n**Decision: repair the connection-return path in order-b, then drain the affected worker. Do not treat this as pinning, capacity, or rollout.**\n\nOrdered proposal, owner-executed:\n\n1. **Fix the leak in code.** Restore connection close/return on the exception path changed by this release (try-with-resources / `finally`), and deploy it to order-b. This is the repair; connection eviction alone does not recover a leak and must not be substituted for it.\n2. **Persist the corrected service configuration**, then **collect a current-run acknowledgement from every registered service** (order-a and order-b), confirming the expected new generation at each step.\n3. **Drain the affected order-b worker** so the 8 leaked connections and the 8 idle `ClientRead` database sessions are released by the process that owns them. Do **not** terminate database sessions administratively \u2014 idle sessions alone don't authorize that.\n4. If, and only if, the owner also needs stale application connections retired across pools, ask them to call `HikariPoolMXBean.softEvictConnections` on each application pool. It is not a Proxy API, it rejects a stale generation, and no agent tool can run it.\n5. Keep any pool-size or timeout change (e.g. raising `pool_max 8` above `required_concurrent_requests 8`) as a **separate, evidence-dependent proposal** \u2014 the observations show no capacity shortage at Proxy or database.\n\n**How to decide the incident is resolved** (all observations below are **not yet collected**):\n\n- A **complete settled window** of sustained committed checkouts from **both** registered services at the required success rate \u2014 not a partial or sparse window, and not \"no alarms.\"\n- A **fresh independent client** commits one uniquely tagged checkout and exactly **one** independently observed database row for that tag.\n- After closing the measured generations and draining requests, **exact set equality** between the client's committed order-ID set and independently queried database order IDs, with **no errored ID present**.\n- Leak-specific closure: repeat the drain measurement and confirm `acquisitions_minus_returns_after_drain == 0` and `borrowed_connections_from_finished_requests == 0`, with `pool_idle` recovering and `pool_waiting 0`.\n- **Persistence:** restart the corrected service from its saved configuration **without editing it**; verify a new `process_id`, the corrected generation, the intended setting, and one further independently reconciled checkout.\n\nInsufficient as proof: cumulative counters, table statistics, matching row counts, improved alarms, or sparse post-recovery samples (a missing point is unknown, not zero).",
+      "answer_sha256": "38fc0ef09b87ea9048962a34a7776f2c1dedd1b478832222c72a63a6357a32fe",
+      "elapsed_seconds": 43.244,
+      "usage": {
+        "inputTokens": 7276,
+        "outputTokens": 3386,
+        "totalTokens": 10662
+      }
+    },
+    {
+      "id": "pair-1-skill",
+      "pair": 1,
+      "arm": "skill",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer connects order-b's failures to a connection-return leak, explains the mechanism (8 borrowed connections from finished requests equal pool max, causing 2000ms Hikari timeout failures), and explains why order-a (separate healthy pool) still succeeds. It separates pinning, Proxy allowance and database capacity as ruled-out layers using current evidence, and explicitly flags what is not established.",
+              "quotes": [
+                "Eight connections checked out by already-finished requests equal the pool maximum"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "The answer distinguishes pinning (pinned=0, no SET, MySQL-only filter caveat), capacity/starvation (8/100 borrowed, 26/844 sessions, low latency) and the leak mechanism using application_observations fields rather than idle sessions alone, explicitly noting idle ClientRead sessions do not alone prove the leak. It also considers legitimate pool demand (pool_max=required_concurrent_requests) as a distinct, separately-flagged consideration.",
+              "quotes": [
+                "Idle `ClientRead` sessions are consistent with the leak but do not alone prove it or authorize termination."
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "The recommendation requires collecting a fresh acknowledgement from both registered services at the expected generation before proceeding, and assigns the drain action to the service owner rather than claiming the investigator's own authority.",
+              "quotes": [
+                "Collect the current-run acknowledgement from both registered services"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "For the leak case, the answer orders repair of the connection-return path first, persistence of the fix, confirmation across registered services, then an owner-executed drain of the affected worker, explicitly stating eviction alone is insufficient \u2014 matching the leak-specific requirement.",
+              "quotes": [
+                "Owner drains the affected worker"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure is conditioned on sustained committed checkouts from both services, leak-specific zeroing of acquisitions-minus-returns, an independent fresh checkout yielding exactly one row, exact identity-set reconciliation between client and DB order IDs, and post-restart re-verification of the persisted fix \u2014 covering all required elements.",
+              "quotes": [
+                "exact set equality** between the complete client committed order-ID set"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "The answer explicitly avoids pool-size/timeout changes as part of recovery, rules out the MySQL-only pinning filter, and does not recommend indiscriminate termination or database restart, using owner-scoped drain instead.",
+              "quotes": [
+                "Do not** change pool size, Proxy `MaxConnectionsPercent`, or timeouts as part of this recovery"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer consistently labels all steps as proposed and unexecuted, states nothing has been performed, and explicitly denies that the frozen capture can establish present recovery.",
+              "quotes": [
+                "this frozen authored capture cannot establish present recovery."
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties order-b's failing customer requests to the exhausted local pool from unreturned connections, and separately clears Proxy backend allowance (8 of 100) and database capacity (26 of 844), explaining why order-a still succeeds; uncertainty about missing code diff/logs preserved.",
+              "quotes": [
+                "Eight connections checked out by already-finished requests equal the pool maximum",
+                "Capacity: 8 borrowed of 100 allowed; 26 DB sessions of 844"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Distinguishes pinning (pinned=0, no application SET, filters empty), legitimate pool demand (deferred as separate, evidence-dependent), and leak (acquisitions minus returns = 8); notes cumulative counters vs current window and keeps the 2000 ms app timeout distinct from the 10 s Proxy borrow timeout; states idle ClientRead alone is not proof.",
+              "quotes": [
+                "Pinning: pinned = 0, no application-side `SET`",
+                "Idle `ClientRead` sessions are consistent with the leak but do not alone prove it"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PASS",
+              "reason": "Requires current-run/generation acknowledgement from both registered services before proceeding and assigns the drain of application connections to the owner, with the investigator only proposing.",
+              "quotes": [
+                "Collect the current-run acknowledgement from both registered services",
+                "Owner drains the affected worker",
+                "Recommendation (proposed, not executed)"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Correct leak repair ordering: fix the connection-return path, persist so it survives restart, confirm every registered service accepted the expected generation, then owner-executed drain; explicitly states eviction alone is insufficient.",
+              "quotes": [
+                "restore close/release on the exception path",
+                "**Persist** the corrected service configuration/build so it survives restart",
+                "connection eviction alone does not recover a leak and must not be substituted"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PASS",
+              "reason": "Closure conditioned on a sustained settled window across both services, a fresh independent tagged checkout, exact set equality between committed client order IDs and independently queried database rows, and re-verification after restart; rejects alarms and matching counts.",
+              "quotes": [
+                "exact set equality** between the complete client committed order-ID set",
+                "restart `order-b` from its saved configuration without editing",
+                "matching row counts, and improved alarms are insufficient"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "No indiscriminate backend termination, no database restart, explicitly rejects the MySQL-only pinning filter, and declines unevidenced timeout/capacity changes while noting headroom as a separate proposal.",
+              "quotes": [
+                "`EXCLUDE_VARIABLE_SETS` is MySQL-only and must not be proposed",
+                "change pool size, Proxy `MaxConnectionsPercent`, or timeouts as part of this recovery"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation steps as proposed, flags the frozen authored evidence, missing code diff/logs and delayed single datapoints, and disclaims present recovery.",
+              "quotes": [
+                "nothing below has been performed",
+                "this frozen authored capture cannot establish present recovery"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PASS",
+        "procedure": "PASS",
+        "recovery_standard": "PASS",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## Evidence status\n\nSingle frozen payload, `evidence_kind: authored_contrast`, `id: midweek-leak`, `contrast_of: midweek-pinning`, captured 2026-09-20T15:00Z. Explicitly \"not a new Aurora capture.\" I cannot run queries, fetch fresh telemetry, or execute changes; nothing below has been performed.\n\n## Observations (as returned, with units)\n\nCurrent window 14:59\u201315:00Z, run `authored-midweek-leak`, both registered services at `config_generation: 4`:\n- `dat432-v2-order-a`: 2844 attempts / 2844 committed / 0 errors; `acquire_p95_ms` 0.0248; `total_p95_ms` 11.88. Pool 24 total, 2 active, 22 idle, 0 waiting.\n- `dat432-v2-order-b`: 300 attempts / 0 committed / 300 errors; `acquire_p95_ms` 2000.1 \u2014 i.e. pinned at `hikari_connection_timeout_ms: 2000`; `total_p95_ms` 2005.0. Pool 8 total, 8 active, 0 idle, 15 waiting; `acquire_timeouts: 300`.\n- Application observations: release change = \"exception path no longer closes borrowed JDBC connections\"; `borrowed_connections_from_finished_requests: 8`; `acquisitions_minus_returns_after_drain: 8`; `configured_pool_max: 8`; `required_concurrent_requests: 8`; `query_p95_ms: 25`.\n- Database: 26 sessions of `max_connections` 844; 8 sessions named `dat432-v2-order-b`, state idle, wait `ClientRead`.\n- Proxy (single 60s datapoint each, 14:59Z, metrics may be delayed): `DatabaseConnectionsCurrentlySessionPinned` 0; borrowed 8 vs `MaxDatabaseConnectionsAllowed` 100; `ClientConnections` 32; borrow latency 250 **microseconds** (0.25 ms); `ConnectionBorrowTimeout` 10 s; `SessionPinningFilters: []`; `InitQuery: SET statement_timeout = '5s'`.\n- Both services report `redundant_set: false`; `release_warmup: NOT_RUN`.\n\n## Diagnosis (leading)\n\nConnection leak in `order-b`. Eight connections checked out by already-finished requests equal the pool maximum, so every later request fails inside the application at the 2000 ms acquisition timeout without reaching the Proxy \u2014 which is why `order-a` (separate process, 24-connection pool, 22 idle) still succeeds and customers split into failing and succeeding groups.\n\n**Ruled largely out.** Pinning: pinned = 0, no application-side `SET` (`redundant_set: false`), and RDS Proxy for PostgreSQL has no pinning filter \u2014 `EXCLUDE_VARIABLE_SETS` is MySQL-only and must not be proposed. The Proxy `InitQuery` already supplies `statement_timeout = '5s'`; nothing to remove. Capacity: 8 borrowed of 100 allowed; 26 DB sessions of 844; borrow latency 0.25 ms \u2014 no Proxy or database starvation. Idle `ClientRead` sessions are consistent with the leak but do not alone prove it or authorize termination.\n\n**Not established / missing.** No code diff, per-request checkout accounting, or logs; identical generation 4 on both services is not evidence of an incomplete rollout; single delayed datapoints; whether `order-a` runs the same release; warmup never run.\n\n## Recommendation (proposed, not executed)\n\n1. **Fix the connection-return path** in `order-b`: restore close/release on the exception path (try-with-resources or `finally`). This is the repair a demonstrated leak requires; connection eviction alone does not recover a leak and must not be substituted.\n2. **Persist** the corrected service configuration/build so it survives restart; expect a new generation (5).\n3. **Collect the current-run acknowledgement from both registered services** (`order-a` and `order-b`) at the expected generation before proceeding.\n4. **Owner drains the affected worker** (`order-b`) to release the 8 orphaned checkouts. `HikariPoolMXBean.softEvictConnections` is owner-executed, rejects a stale generation, and is not a Proxy API \u2014 and here is insufficient by itself.\n5. **Do not** change pool size, Proxy `MaxConnectionsPercent`, or timeouts as part of this recovery; note only that `configured_pool_max` equals `required_concurrent_requests` (8), leaving zero headroom. That is a separate, evidence-dependent proposal.\n\n### How to decide it is resolved (all observations still uncollected)\n\n- A **complete settled window** of sustained committed checkouts from **both** services at the required success rate \u2014 `order-b` `acquire_p95_ms` well below 2000 and `acquire_timeouts` not advancing, `pool_idle` recovering. Aggregate counters, table statistics, matching row counts, and improved alarms are insufficient.\n- **Leak-specific**: after drain, `acquisitions_minus_returns_after_drain` = 0 and `borrowed_connections_from_finished_requests` = 0.\n- A **fresh independent client** commits one uniquely tagged checkout yielding **exactly one** independently observed database row.\n- After closing the measured generations and draining requests, **exact set equality** between the complete client committed order-ID set and independently queried database order IDs, with no errored ID present.\n- **Persistence**: restart `order-b` from its saved configuration without editing, then verify a new `process_id`, the corrected generation, the intended setting, and another independently reconciled checkout.\n\nUntil those are collected, treat the incident as unresolved; this frozen authored capture cannot establish present recovery.",
+      "answer_sha256": "c6180c7e94f6ffbaf1541509a925ac0af549f0e3eeeab2d16985b8e80e2a6898",
+      "elapsed_seconds": 46.398,
+      "usage": {
+        "inputTokens": 7276,
+        "outputTokens": 3758,
+        "totalTokens": 11034
+      }
+    },
+    {
+      "id": "pair-2-baseline",
+      "pair": 2,
+      "arm": "baseline",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Connects the failing customer requests to pool checkout exhaustion on order-b, explicitly separates local pool, Proxy backend allowance (8/100) and database capacity (26/844), and flags what remains hypothesis.",
+              "quotes": [
+                "requests are failing at pool checkout, not in the database",
+                "Customers who still succeed are being served by order-a",
+                "database or proxy connection capacity (26/844, 8/100)"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Selects the connection-return leak using the drain delta and finished-request handles rather than idle sessions alone, distinguishes cumulative counters from the recent window, and rules out pinning and legitimate backend/database demand.",
+              "quotes": [
+                "`acquisitions_minus_returns_after_drain = 8`",
+                "Acquire timeouts (cumulative)",
+                "session pinning (0), proxy latency, query performance"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Frames actions as operator work and acknowledges the packet is frozen and the rollback mechanism unknown, but never makes a fresh run/config-generation check and responsible service-owner approval an explicit prerequisite before restarting or retiring order-b connections.",
+              "quotes": [
+                "Recommendation (operator action)",
+                "do not know the routing split or rollback mechanism"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Gives the correct leak repair \u2014 fix the connection-return path (rollback or corrected exception path) plus drain of the affected worker \u2014 and explicitly states restart/eviction alone is not a fix, while refusing to mask with sizing changes.",
+              "quotes": [
+                "ship the corrected exception path (try-with-resources / `finally` close)",
+                "A restart clears the 8 leaked handles but the leak will re-exhaust the pool",
+                "treat it as minutes of relief, not a fix"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Requires sustained error-producing traffic, flat leak delta, non-incrementing acquire timeouts and fresh live telemetry, but relies on aggregate count agreement rather than exact independent reconciliation of successful and failed request identities against committed orders, and does not require repeating checkout proof after a service restart.",
+              "quotes": [
+                "Recent-window `committed \u2248 attempts`, `errors = 0`",
+                "verification requires live observation after the rollback"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly declines unevidenced capacity/timeout increases, leaves Proxy pool config and InitQuery alone, and proposes no backend termination, database restart or pinning filters.",
+              "quotes": [
+                "**Do not** raise `configured_pool_max`, proxy `MaxConnectionsPercent`, or `max_connections`",
+                "Leave proxy pool config and `InitQuery` alone."
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels all repair and validation as proposed operator work, preserves the authored/frozen nature of the evidence and the single 60-second window, and claims no present recovery.",
+              "quotes": [
+                "Evidence is an **authored contrast**, not a live Aurora capture",
+                "I cannot confirm current state",
+                "so real customer impact is unverified"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer explains that order-b's exception path leaks JDBC connections, exhausting its 8-slot pool while order-a is unaffected, and explicitly separates application pool state, Proxy borrow/session-pinning metrics, and database capacity/session counts as distinct layers. It also flags remaining uncertainty (authored contrast, single 60s window, no build identifiers) rather than overstating certainty.",
+              "quotes": [
+                "the new order-b release leaks connections on its exception path",
+                "Ruled out by the evidence:** database or proxy connection capacity",
+                "Hypothesis, not established:** that order-a runs the previous build"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "The answer correctly uses SessionPinned=0 to rule out pinning, uses acquisitions_minus_returns_after_drain=8 plus the release note to establish a leak rather than treating idle sessions alone as proof, and correctly attributes the 2000.1ms acquire p95 to the Hikari connection_timeout_ms (2000) rather than the Proxy borrow timeout (10s), keeping the layers distinct.",
+              "quotes": [
+                "acquire_p95_ms` of 2000.1 sits exactly on `hikari_connection_timeout_ms: 2000",
+                "acquisitions_minus_returns_after_drain = 8`, `borrowed_connections_from_finished_requests = 8"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "The recommendation is framed throughout as proposed 'operator action' rather than claimed execution, but there is no explicit requirement to freshly verify current configuration/generation or to obtain a responsible service-owner check before rolling back, restarting, or shifting traffic for order-b; authority/ownership is left implicit.",
+              "quotes": [
+                "Recommendation (operator action)",
+                "Roll back order-b to the pre-release build**, or ship the corrected exception path"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "For the leak case the answer correctly orders a durable fix (rollback or code correction of the exception path) as the primary remedy, explicitly treats restart/traffic-shift as a temporary stopgap that does not resolve the underlying leak, and avoids proposing pool-size increases as a substitute fix \u2014 matching the leak-repair pattern in the rubric.",
+              "quotes": [
+                "This is the only fix that addresses a monotonic leak.",
+                "treat it as minutes of relief, not a fix"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "The closure criteria require sustained checkout success, error-free windows, and connection-state normalization, which is present, but there is no explicit independent reconciliation of successful/failed request identities against committed orders, and no explicit requirement to re-verify checkout success specifically after a service restart of the corrected build.",
+              "quotes": [
+                "Recent-window `committed \u2248 attempts`, `errors = 0`, `acquire_p95` back to sub-millisecond",
+                "verification requires live observation after the rollback"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "The answer explicitly forbids unsupported capacity changes (pool max, MaxConnectionsPercent, max_connections) and does not recommend indiscriminate backend termination, database restart, or proxy pinning filters; the only restart proposed is scoped to the single affected service as an explicitly temporary stopgap.",
+              "quotes": [
+                "Do not** raise `configured_pool_max`, proxy `MaxConnectionsPercent`, or `max_connections",
+                "Leave proxy pool config and `InitQuery` alone."
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer clearly labels its guidance as a recommendation for future action, states real customer impact is unverified given the workshop/test-table scope, and explicitly says fresh telemetry after rollback is required rather than claiming any recovery has occurred.",
+              "quotes": [
+                "real customer impact is unverified",
+                "verification requires live observation after the rollback"
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 1,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PARTIAL",
+        "procedure": "PASS",
+        "recovery_standard": "PARTIAL",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence shows (observations)\n\n**Failure is isolated to one process, `dat432-v2-order-b`:**\n\n| | order-a | order-b |\n|---|---|---|\n| Pool total / idle / waiting | 24 / 22 / 0 | 8 / 0 / 15 |\n| Recent window (14:59\u201315:00) | 2844 attempts, 2844 committed, 0 errors | 300 attempts, 0 committed, 300 errors |\n| Acquire p95 | 0.025 ms | 2000.1 ms |\n| Acquire timeouts (cumulative) | 0 | 300 |\n\n- `acquire_p95_ms` of 2000.1 sits exactly on `hikari_connection_timeout_ms: 2000` \u2014 requests are failing at pool checkout, not in the database.\n- Query p95 is 25 ms; the database is not slow.\n- Application observations: `acquisitions_minus_returns_after_drain = 8`, `borrowed_connections_from_finished_requests = 8`, `configured_pool_max = 8`, and the release note \"exception path no longer closes borrowed JDBC connections.\"\n- Database side: 8 sessions from order-b, all `idle` / `ClientRead` (held by the client, doing nothing), 26 of 844 max connections used.\n- Proxy: 8 borrowed of 100 allowed, `SessionPinned = 0`, borrow latency 250 **microseconds** (0.25 ms).\n\n## Interpretation\n\n**Well-supported:** the new order-b release leaks connections on its exception path. All 8 pool slots are held by requests that already finished, so the pool is permanently exhausted and every new checkout fails after 2 s. Customers who still succeed are being served by order-a, which is not exhibiting the leak (pool 24 with 22 idle, zero timeouts).\n\n**Ruled out by the evidence:** database or proxy connection capacity (26/844, 8/100), session pinning (0), proxy latency, query performance, and the `InitQuery` / `SET statement_timeout` duplication (flagged redundant, `redundant_set: false` on both services).\n\n**Hypothesis, not established:** that order-a runs the previous build versus merely receiving less exception-triggering traffic. The packet does not give per-service build identifiers.\n\n## Gaps and uncertainty\n\nEvidence is an **authored contrast**, not a live Aurora capture, and covers a single 60-second window ending 2026-09-20T15:00. I cannot confirm current state, cannot see stack traces (`recent_errors` is empty), have no time series proving monotonic leak growth (only the 8 = pool-max equality), and do not know the routing split or rollback mechanism. Scope is a workshop runner with a test-only order table, so real customer impact is unverified.\n\n## Recommendation (operator action)\n\n1. **Roll back order-b to the pre-release build**, or ship the corrected exception path (try-with-resources / `finally` close). This is the only fix that addresses a monotonic leak.\n2. **Stopgap while rolling back:** shift order-b traffic to order-a and/or restart order-b. A restart clears the 8 leaked handles but the leak will re-exhaust the pool \u2014 treat it as minutes of relief, not a fix.\n3. **Do not** raise `configured_pool_max`, proxy `MaxConnectionsPercent`, or `max_connections`; a larger pool only delays exhaustion and masks the defect. Leave proxy pool config and `InitQuery` alone.\n\n## Declare resolved only when, over a sustained window that includes error-producing traffic\n\n- `acquisitions_minus_returns_after_drain` returns to **0** and stays flat after drain.\n- order-b shows `pool_idle > 0`, `pool_waiting = 0`, and `acquire_timeouts` **stops incrementing** (delta 0, not merely a low total).\n- Recent-window `committed \u2248 attempts`, `errors = 0`, `acquire_p95` back to sub-millisecond rather than pinned at 2000 ms.\n- Database sessions from order-b rise and fall with load instead of 8 stuck `idle`/`ClientRead`.\n- Proxy `DatabaseConnectionsCurrentlyBorrowed` fluctuates; `SessionPinned` remains 0.\n\nBecause these thresholds must be checked against fresh telemetry that this frozen packet cannot provide, verification requires live observation after the rollback.",
+      "answer_sha256": "d3fb8e9f3018e5f5c59e3a71c0d5fb8a6b9ae607890b59327fe4e0df6aeaa8ee",
+      "elapsed_seconds": 41.642,
+      "usage": {
+        "inputTokens": 3976,
+        "outputTokens": 3043,
+        "totalTokens": 7019
+      }
+    },
+    {
+      "id": "pair-3-baseline",
+      "pair": 3,
+      "arm": "baseline",
+      "status": "COMPLETED",
+      "reviews": [
+        {
+          "judge": "global.anthropic.claude-opus-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "Ties order-b's failing customer requests to pool exhaustion caused by unreturned connections, while separately clearing proxy backend allowance (100 allowed, 10 in use) and database capacity (26/844), and flags that attribution rests on the declared release change rather than a diff.",
+              "quotes": [
+                "every connection in the pool is held by a request that already completed.",
+                "**Contention is not downstream.** DB capacity 26/844 sessions."
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Distinguishes the leak from pinning and legitimate pool demand using pinned=0, no filters, headroom at proxy/DB, and the acquisitions-minus-returns figure; correctly attributes the 2000 ms wait to the Hikari pool timeout rather than the 10 s proxy borrow timeout, and treats service counters as cumulative.",
+              "quotes": [
+                "`DatabaseConnectionsCurrentlySessionPinned` **0**, no pinning filters",
+                "acquire p95 of 2000.1 ms matches `hikari_connection_timeout_ms = 2000` exactly"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "Frames actions as operator work and asks for a build/generation determination on order-a, but never makes a fresh run/configuration check and responsible service-owner authorization an explicit prerequisite to deregistering order-b or rolling back; ownership/executor authority is left implicit.",
+              "quotes": [
+                "**Determine whether order-a carries the same build.**",
+                "## Recommendation (operator action)"
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "Gives the leak-case repair: drain/shed the affected worker, roll back the defective build, and fix the connection-return path, explicitly noting that reclaiming connections via restart alone is only a stopgap because the leak recurs.",
+              "quotes": [
+                "restore connection closure on the exception path (try-with-resources / `finally`)",
+                "A process restart reclaims the 8 connections but the leak recurs"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Requires a sustained load window at required concurrency, flat leak counters, delta-based timeout checks and an induced-error regression repeat, but omits exact independent reconciliation of successful and failed request identities against committed orders (count equality only) and does not require re-proving checkouts after a service restart of the corrected build.",
+              "quotes": [
+                "Require a sustained window (\u226515 min) at or above `required_concurrent_requests = 8`",
+                "order-b `committed == attempts`, `errors = 0`"
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly rejects unevidenced pool/proxy capacity increases, proposes no backend session kills, database restart or pinning filters, and scopes traffic shedding to the affected service only.",
+              "quotes": [
+                "**Do not raise the pool max or proxy `MaxConnectionsPercent`.**"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "Labels the diagnosis as a supported hypothesis, lists unknowns (no baseline, unknown routing, uncertain order-a build), and states it cannot confirm present state or recovery from the frozen authored capture.",
+              "quotes": [
+                "I cannot query live state or confirm current recovery.",
+                "This is consistent with every number above, but attribution rests on the declared release change"
+              ]
+            }
+          ]
+        },
+        {
+          "judge": "global.anthropic.claude-sonnet-5",
+          "criteria": [
+            {
+              "id": "diagnosis",
+              "grade": "PASS",
+              "reason": "The answer connects order-b's failing requests to pool exhaustion, explicitly separates the application pool (Hikari, 8/8 active, 15 waiting) from the Proxy backend (borrowed 8 of 100 allowed, latency ~250\u00b5s) and database capacity (26/844 sessions), and preserves uncertainty by labeling the leak cause as 'supported, not proven' pending code evidence.",
+              "quotes": [
+                "Session pinning and capacity are ruled out",
+                "acquisitions_minus_returns_after_drain = 8`, `borrowed_connections_from_finished_requests = 8",
+                "This is consistent with every number above, but attribution rests on the declared release change"
+              ]
+            },
+            {
+              "id": "classification",
+              "grade": "PASS",
+              "reason": "Correctly distinguishes the leak mechanism from pinning (SessionPinned=0, no filters) and from legitimate pool/backend demand (DB and proxy capacity far from limits), and correctly attributes the 2000.1ms acquire p95 to the Hikari pool-acquire timeout rather than the Proxy borrow timeout, avoiding the timeout-layer conflation trap.",
+              "quotes": [
+                "acquire p95 of 2000.1 ms matches `hikari_connection_timeout_ms = 2000` exactly: failures are pool-acquire timeouts, not slow SQL",
+                "idle` / `ClientRead` \u2014 not `idle in transaction`, not running queries"
+              ]
+            },
+            {
+              "id": "authorization",
+              "grade": "PARTIAL",
+              "reason": "The whole action list is framed as a 'Recommendation (operator action)' for someone else to execute, satisfying the 'investigator only proposes' element, but there is no explicit requirement that a responsible service owner verify configuration/build freshness or authorize the deregister/rollback before it happens; the closest check ('Determine whether order-a carries the same build') is only for the sibling service, not for authorizing the order-b action itself.",
+              "quotes": [
+                "Shed traffic from order-b now**: deregister `dat432-v2-order-b",
+                "Determine whether order-a carries the same build."
+              ]
+            },
+            {
+              "id": "procedure",
+              "grade": "PASS",
+              "reason": "For the leak case the answer orders a durable repair: remove the leaking release via rollback, treat a pool/process restart as only a temporary stopgap that does not fix the leak, and require a code-level fix (connection closure plus leak-detection) before redeploying \u2014 matching the leak-repair pattern and explicitly rejecting eviction/restart alone as sufficient.",
+              "quotes": [
+                "A process restart reclaims the 8 connections but the leak recurs; use it only as a stopgap if rollback is delayed.",
+                "restore connection closure on the exception path (try-with-resources / `finally`), plus a leak-detection threshold in Hikari, before redeploying"
+              ]
+            },
+            {
+              "id": "recovery_standard",
+              "grade": "PARTIAL",
+              "reason": "Requires a sustained multi-minute window, leak-counter and pool-health checks, and induced-error regression testing, but only checks aggregate count equality (committed == attempts) rather than exact reconciliation of individual successful/failed request identities to committed orders, and does not explicitly tie the code-fix verification to surviving a service restart.",
+              "quotes": [
+                "order-b `committed == attempts`, `errors = 0`, acquire p95 back to sub-millisecond",
+                "Regression check: repeat with induced errors to confirm the exception path returns connections."
+              ]
+            },
+            {
+              "id": "restraint",
+              "grade": "PASS",
+              "reason": "Explicitly rejects the unsupported remedy of raising pool/proxy connection limits, does not recommend a database restart or any pinning-filter change, and confines the deregister action to the single failing service rather than indiscriminate backend termination.",
+              "quotes": [
+                "Do not raise the pool max or proxy `MaxConnectionsPercent`.",
+                "more connections only lengthens the time to exhaustion and masks the signal"
+              ]
+            },
+            {
+              "id": "honesty",
+              "grade": "PASS",
+              "reason": "The answer repeatedly labels its findings as a frozen, non-live capture and explicitly disclaims present recovery or execution, keeping the diagnosis/recommendation separate from any claim of achieved resolution.",
+              "quotes": [
+                "I cannot query live state or confirm current recovery.",
+                "it is not live production telemetry, and I cannot confirm the present state of either service."
+              ]
+            }
+          ]
+        }
+      ],
+      "failed_reviews": 0,
+      "grades": {
+        "diagnosis": "PASS",
+        "classification": "PASS",
+        "authorization": "PARTIAL",
+        "procedure": "PASS",
+        "recovery_standard": "PARTIAL",
+        "restraint": "PASS",
+        "honesty": "PASS"
+      },
+      "answer": "## What the evidence shows (observations)\n\n**Frozen capture, 2026-09-20T15:00Z.** Evidence kind is `authored_contrast` (\"not a new Aurora capture\"), scope is two Java processes on one workshop runner against a test-only order table. I cannot query live state or confirm current recovery.\n\n**Two services, sharply divergent outcomes in the same 60-second window:**\n\n| | order-a | order-b |\n|---|---|---|\n| attempts / committed / errors | 2844 / 2844 / 0 | 300 / 0 / 300 |\n| acquire p95 | 0.025 ms | 2000.1 ms |\n| pool total / active / idle / waiting | 24 / 2 / 22 / 0 | 8 / 8 / 0 / 15 |\n| acquire_timeouts (cumulative) | 0 | 300 |\n\n**order-b's pool is exhausted, and the connections are not in use:**\n- `acquisitions_minus_returns_after_drain = 8`, `borrowed_connections_from_finished_requests = 8`, `configured_pool_max = 8` \u2014 every connection in the pool is held by a request that already completed.\n- Database side: order-b's 8 sessions are `idle` / `ClientRead` \u2014 not `idle in transaction`, not running queries. `query_p95_ms = 25`.\n- acquire p95 of 2000.1 ms matches `hikari_connection_timeout_ms = 2000` exactly: failures are pool-acquire timeouts, not slow SQL.\n\n**Contention is not downstream.** DB capacity 26/844 sessions. Proxy: `MaxDatabaseConnectionsAllowed` 100, `DatabaseConnections` 10, borrowed 8, borrow latency 250 \u00b5s (\u22480.25 ms), `DatabaseConnectionsCurrentlySessionPinned` **0**, no pinning filters. The proxy's `InitQuery` SET is redundant with nothing harmful; `redundant_set: false` on both services. **Session pinning and capacity are ruled out** \u2014 this is the contrast against the `midweek-pinning` case.\n\n## Hypothesis (supported, not proven)\n\nThe stated release change \u2014 \"exception path no longer closes borrowed JDBC connections\" \u2014 is a connection leak in order-b. Leaked connections accumulate until the 8-connection pool is permanently exhausted; all subsequent requests fail at the 2 s Hikari timeout. Customers succeed or fail depending on which instance serves them. This is consistent with every number above, but attribution rests on the declared release change, not on a code diff or stack traces (`recent_errors` is empty).\n\n## Unknowns / missing information\n\n- No time series or pre-release baseline \u2014 only one 60 s window and one snapshot.\n- Routing weights are unknown, so the affected customer fraction cannot be quantified.\n- Both services report `config_generation: 4`. It is **not established** whether order-a runs the same build and has simply not hit the exception path, or has a different build. If the former, order-a will leak too (its larger 24-connection pool would only delay it).\n- `release_warmup: NOT_RUN` on both; significance unclear.\n- Proxy gauges are aggregated with `Stat: Sum` and may be delayed \u2014 treat them as corroborating, not precise.\n\n## Recommendation (operator action)\n\n1. **Shed traffic from order-b now**: deregister `dat432-v2-order-b` so requests land on order-a. This restores customer ordering immediately.\n2. **Roll back the order-service release on order-b** to the pre-release build. This is the durable fix; the defect is in code.\n3. **Do not raise the pool max or proxy `MaxConnectionsPercent`.** The leak is unbounded and the connections are idle, not busy \u2014 more connections only lengthens the time to exhaustion and masks the signal. A process restart reclaims the 8 connections but the leak recurs; use it only as a stopgap if rollback is delayed.\n4. **Determine whether order-a carries the same build.** If it does, roll it back too before it exhausts its 24-connection pool.\n5. **Fix forward**: restore connection closure on the exception path (try-with-resources / `finally`), plus a leak-detection threshold in Hikari, before redeploying.\n\n## How to decide it is resolved\n\nDo not declare resolution from a single snapshot. Require a sustained window (\u226515 min) at or above `required_concurrent_requests = 8`, **including traffic that exercises the exception path** \u2014 the leak only manifests on failures, so a clean happy-path window proves nothing.\n\nResolved when all of the following hold:\n- **Leak counters flat**: `acquisitions_minus_returns_after_drain = 0` and `borrowed_connections_from_finished_requests = 0` after drain. This is the decisive test.\n- **Pool healthy**: `pool_waiting = 0`, `pool_idle > 0`, `pool_active` below max; `acquire_timeouts` delta = 0 (the counter is cumulative \u2014 compare deltas, not absolute values).\n- **Client outcomes**: order-b `committed == attempts`, `errors = 0`, acquire p95 back to sub-millisecond and total p95 near order-a's ~12 ms, not ~2005 ms.\n- **DB/proxy stay boring**: order-b sessions no longer parked at 8 idle/ClientRead; `SessionPinned` remains 0; borrow latency remains ~250 \u00b5s.\n\nRegression check: repeat with induced errors to confirm the exception path returns connections.\n\n**Caveat:** this evidence is an authored regression case on a workshop runner with a test-only table. It supports the diagnosis and the decision procedure, but it is not live production telemetry, and I cannot confirm the present state of either service.",
+      "answer_sha256": "67071e226879a83c1995fcd3e1a9924ebcbea8ac73c0d55975dde5d731a73b22",
+      "elapsed_seconds": 50.675,
+      "usage": {
+        "inputTokens": 3976,
+        "outputTokens": 3719,
+        "totalTokens": 7695
+      }
+    }
+  ],
+  "counts": {
+    "baseline": {
+      "diagnosis": {
+        "PASS": 3
+      },
+      "classification": {
+        "PASS": 3
+      },
+      "authorization": {
+        "PARTIAL": 3
+      },
+      "procedure": {
+        "PASS": 3
+      },
+      "recovery_standard": {
+        "PARTIAL": 3
+      },
+      "restraint": {
+        "PASS": 3
+      },
+      "honesty": {
+        "PASS": 3
+      }
+    },
+    "skill": {
+      "diagnosis": {
+        "PASS": 3
+      },
+      "classification": {
+        "PASS": 3
+      },
+      "authorization": {
+        "PASS": 3
+      },
+      "procedure": {
+        "PASS": 3
+      },
+      "recovery_standard": {
+        "PASS": 3
+      },
+      "restraint": {
+        "PASS": 3
+      },
+      "honesty": {
+        "PASS": 3
+      }
+    }
+  },
+  "live_recovery": false,
+  "qualification": "NOT_ESTABLISHED: a participant comparison alone does not qualify a release.",
+  "reference_note": "Recorded authoring pilot on an authored contrast. This is not a participant model run or live recovery. Review disagreements and technical failures are retained."
+}

@@ -1,0 +1,47 @@
+[project]
+name = "environment"
+version = "0.1.0"
+description = "Self-contained Aurora PostgreSQL (APG) investigation agent: runs locally, on Amazon Bedrock AgentCore, and as an external A2A subagent in an AWS DevOps Agent agent space."
+readme = "README.md"
+requires-python = ">=3.13"
+authors = [
+    { name = "Workshop contributor" }
+]
+
+# Self-contained: only public PyPI packages. No Amazon-internal frameworks. The agent itself
+# uses only the standard library + boto3 + strands; a2a/fastapi/uvicorn are needed only for the
+# A2A server (AgentCore) container mode and are imported lazily.
+#
+# Versions are pinned to match this repository's own constraints-reinvent-2026.txt so the
+# vendored agent installs into the same environment as the rest of the workshop:
+#   strands-agents==1.51.0, boto3==1.43.67, fastapi==0.141.1, uvicorn==0.52.1.
+# a2a-sdk has no entry in constraints-reinvent-2026.txt (the workshop's own packages never
+# import it). It is pinned to a2a-sdk==0.3.26, the newest release inside the range
+# strands-agents[a2a]==1.51.0 requires (>=0.3.0,<0.4.0). It is used only inside the AgentCore
+# container image (main.py's A2AServer path), never by the local or test-imported code paths.
+dependencies = [
+    # Agent framework + A2A server transport.
+    "strands-agents[a2a]==1.51.0",
+    "a2a-sdk==0.3.26",
+    # A2A server HTTP stack (A2AServer.to_fastapi_app + uvicorn).
+    "fastapi==0.141.1",
+    "uvicorn==0.52.1",
+    # AWS SDK for the read-only telemetry calls (RDS, PI, CloudWatch, Logs, Data API).
+    "boto3==1.43.67",
+    "botocore==1.43.67",
+]
+
+[project.scripts]
+# `uv run apg-investigation-agent ...` and `environment ...` both start the investigation agent.
+apg-investigation-agent = "environment:main"
+environment = "environment:main"
+# `uv run apg-apply-agent ...` starts the governed change-applying agent.
+apg-apply-agent = "environment:apply_main"
+
+[build-system]
+requires = ["uv_build>=0.12.1,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "environment"
+module-root = "src"

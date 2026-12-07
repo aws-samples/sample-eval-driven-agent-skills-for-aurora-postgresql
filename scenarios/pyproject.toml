@@ -1,0 +1,43 @@
+[project]
+name = "aurora-pg-scenarios"
+version = "0.1.0"
+description = "Deterministic AgentEats incidents for Aurora PostgreSQL operations evals"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT-0"
+dependencies = []
+
+[project.optional-dependencies]
+# Inject against a live database over a direct psycopg connection (libpq env vars).
+run = [
+    "psycopg[binary]>=3.1",
+]
+# Inject over the RDS Data API for standalone preview; no VPC/driver needed.
+data-api = [
+    "boto3>=1.34",
+]
+dev = [
+    "pytest>=8.0",
+    "boto3>=1.34",
+    "cedarpy==4.12.0",
+    # Lint and type check with the repo-root ruff.toml / mypy.ini.
+    "ruff>=0.14",
+    "mypy>=1.18",
+]
+
+[project.scripts]
+aurora-pg-scenarios = "aurora_pg_scenarios.agenteats.cli:main"
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = [
+  "aurora_pg_scenarios",
+  "aurora_pg_scenarios.agenteats",
+  "aurora_pg_scenarios.agenteats.events",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

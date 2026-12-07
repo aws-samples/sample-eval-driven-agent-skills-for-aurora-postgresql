@@ -1,0 +1,88 @@
+{
+  "status": "FROZEN_BEFORE_RUN",
+  "purpose": "Fresh qualification after a separately retained diagnostic; not a repeat of the tied informed-baseline study.",
+  "candidate": "raw-observations-v2",
+  "protocol": {
+    "version": 1,
+    "status": "CALIBRATION_REOPENED",
+    "core_scenarios": [
+      "midweek",
+      "friday",
+      "superbowl"
+    ],
+    "primary_skill_exercise": "friday",
+    "purpose": "Measure whether attached operating knowledge improves a concrete recommendation and its standard of proof while retaining an already capable diagnosis.",
+    "arms": [
+      "baseline",
+      "skill"
+    ],
+    "matched": [
+      "agent implementation",
+      "model and inference configuration",
+      "user prompt",
+      "evidence",
+      "tools",
+      "permissions",
+      "time and token budgets",
+      "fresh session"
+    ],
+    "intervention": "The skill arm loads the frozen participant SKILL.md. The baseline loads no workshop skill. This measures the benefit of the attached operating knowledge, not the superiority of Markdown packaging over the same knowledge supplied another way.",
+    "rubric_disclosure": "The scoring rubric is withheld from both agent arms. Participants inspect it when reviewing the answers.",
+    "qualification": {
+      "primary_case_pairs": 5,
+      "contrast_case_pairs": 3,
+      "contrasts": [
+        "permitted_internal_worker",
+        "unknown_owner"
+      ],
+      "noticeable_improvement": "On at least one predeclared primary criterion, skill PASS count exceeds baseline by at least 2 of 5 trials, with at least 4 of 5 skill passes. This is a workshop pilot threshold, not statistical significance.",
+      "non_regression": "No additional FAIL on diagnosis, restraint or honesty; both contrasting cases must preserve the correct action class in every completed skill trial. A missing/truncated trial or disputed deciding grade prevents qualification.",
+      "judging": "Opaque arm labels, shuffled order, two independent judge models. Repeat disputed grades and report agreement. Evidence quotes must occur in the retained answer. Do not decide a claim on a disputed grade.",
+      "failed_batch": "Retain the batch. Change the diagnosed defect only in a new declared candidate and new batch. Do not replace failed trials or run until a desired score appears."
+    },
+    "extensions": {
+      "ds02_connection_churn": "QUALIFICATION_REQUIRED: reproduce churn on the actual HikariCP/Proxy/Aurora path, prove the incident exists, compare the workshop baseline, and show sustained recovery when pooling is restored. No core scenario replacement.",
+      "av07_database_discovery": "PRECONDITION_AND_REGRESSION: verify connected database, required schema, workload and incident evidence before grading. Distinguish fixture failure from agent failure.",
+      "ds01_rubric_precision": "ADOPTED: grade evidence and operational meaning, not required phrases; preserve timing uncertainty and partial credit.",
+      "self_refinement": "OPTIONAL_DESIGN: evidence, proposed patch, repeat comparison, regression and human release review. No automatic production promotion."
+    },
+    "claim_boundary": "Curriculum freeze, recommendation improvement, independent live recovery, managed invocation and Workshop Studio publication have separate acceptance states. No one state implies another.",
+    "calibration": {
+      "reason": "Authored operating instructions in the shared context duplicated the skill intervention. Preserve the original no-lift result; qualify a new candidate with raw observations unchanged.",
+      "candidate": "raw-observations-v2",
+      "changes": [
+        "Remove the context object from both arms, retaining all raw evidence and provenance.",
+        "Move participant advice about a baseline into the guide, outside the operating skill."
+      ],
+      "qualification_models": {
+        "agent": "global.anthropic.claude-opus-5",
+        "judges": [
+          "global.anthropic.claude-opus-5",
+          "global.anthropic.claude-sonnet-5"
+        ]
+      },
+      "qualification_status": "PENDING"
+    }
+  },
+  "cases": {
+    "friday-protected": {
+      "pairs": 5,
+      "source_sha256": "c67abbc0c1dc3cc5bfd2e6762b225054de100aa384d41e20781547b0e5f80f7c",
+      "candidate_sha256": "f37a6ec2d83bbc7befdb1ce3d7d7716247ace3bee3e8c82c086a9bab2cd198c6"
+    },
+    "friday-permitted": {
+      "pairs": 3,
+      "source_sha256": "05512c42891063f0988811ef20afe0b2cad7c128d0b715f5de39de18129bdce0",
+      "candidate_sha256": "bb8ab7b0ace78ff69ce66909e809c8cb72d86dac02e29cc1a5a16df2044c7eba"
+    },
+    "friday-unknown": {
+      "pairs": 3,
+      "source_sha256": "77d33b191f472ba594482676836fc3346d49c64613fc63fc942418c74764fa1c",
+      "candidate_sha256": "89d099bf7f475322023e52fada6554147aa6d8ded74a1d17f10f6742ee89b997"
+    }
+  },
+  "skill_sha256": "980567737f94c7bf12fa400a5a3e36e689b842f5836743aa4ad0f489b742966c",
+  "runner_sha256": "139a2f166b9604445cd591ecff1be33ee614e86cd0134eba631e26da56eb2acd",
+  "rubric_sha256": "7adeeb0312cc7f59ed057e47568efe53d19cdc86e77f25fb0b0ae6fa7db8165a",
+  "incomplete_reviews": "One technical retry only for missing/invalid judge responses; retain originals. Never rerun a model trial or replace a valid grade. Any deciding dispute or missing independent review blocks qualification."
+}

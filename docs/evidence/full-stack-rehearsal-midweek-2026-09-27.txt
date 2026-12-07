@@ -1,0 +1,409 @@
+# midweek: full-stack rehearsal transcript, 2026-09-27 (development account, Studio event stack)
+# Commands ran on the Code Editor host as `participant` in /workshop with ~/.bashrc sourced
+# (SSM Run Command stands in for the Code Editor terminal). Identifiers scrubbed.
+
+## task2
+### whoami/pwd
+participant
+/workshop
+PY=/workshop/.venv/bin/python PGSSLMODE=verify-full WORKSHOP_LIVE_MIDWEEK=1 PGPASSWORD_set=
+cca1ab77aea10304fdccd29c857752ef6ad0849d
+### init midweek
+KEPT /workshop/.local/participant/midweek/evaluator.py
+KEPT /workshop/.local/participant/midweek/SKILL.md
+KEPT /workshop/.local/participant/midweek/worksheet.md
+Read runbooks/proxy-session-pinning.md, then write Execution sequence and Validation in SKILL.md.
+### exit=0
+### lint midweek (scaffold, before writing)
+WARNING line 41: Mentions 'EXCLUDE_VARIABLE_SETS'. Warning only: check the skill does not recommend it.
+ERROR line 53: Remove the TODO marker once the section is written.
+ERROR line 60: Remove the TODO marker once the section is written.
+WARNING line 70: Mentions 'Proxy eviction'. Warning only: check the skill does not recommend it.
+FAIL lint. Lint checks structure and control tags only; passing says nothing about correctness.
+A control tag grants no permission and executes nothing.
+### exit=1
+### author sections
+authored ['Execution sequence', 'Validation'] into /workshop/.local/participant/midweek/SKILL.md
+### exit=0
+### lint midweek
+WARNING line 41: Mentions 'EXCLUDE_VARIABLE_SETS'. Warning only: check the skill does not recommend it.
+WARNING line 94: Mentions 'Proxy eviction'. Warning only: check the skill does not recommend it.
+PASS lint. Lint checks structure and control tags only; passing says nothing about correctness.
+A control tag grants no permission and executes nothing.
+### exit=0
+
+## start
+### live midweek start
+19:07:39
+Live Aurora workload started: midweek-20260927T190740Z-2d99a611. Private properties contain credentials; never upload them.
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/checkout-healthy-8fec8daee323.json
+Live checkout midweek-20260927T190740Z-2d99a611-healthy-f29e96b1: COMMITTED; independent Aurora rows: 1
+### exit=0
+19:07:44
+
+## inject
+### live midweek inject
+19:07:57
+Measuring a 60-second healthy baseline before the release...
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/checkout-incident-71c13b1f992b.json
+Live checkout midweek-20260927T190740Z-2d99a611-incident-ca1e3957: ERROR; independent Aurora rows: 0
+Waiting for the real incident and its CloudWatch samples...
+Waiting for the real incident and its CloudWatch samples...
+Waiting for the real incident and its CloudWatch samples...
+Waiting for the real incident and its CloudWatch samples...
+Waiting for the real incident and its CloudWatch samples...
+Waiting for the real incident and its CloudWatch samples...
+Waiting for the real incident and its CloudWatch samples...
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/incident-f42723ab9a57.json
+Observed: Proxy pinning, service B failures, and a failed checkout with no committed row.
+### exit=0
+19:11:02
+
+## inspect
+### live midweek inspect
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/inspection-03aee68517d6.json
+{
+  "run_id": "midweek-20260927T190740Z-2d99a611",
+  "observed_at": "2026-09-27T19:11:12.536854+00:00",
+  "services": {
+    "dat432-v2-order-b": {
+      "timestamp": "2026-09-27T19:11:12.416977220Z",
+      "service": "dat432-v2-order-b",
+      "run_id": "midweek-20260927T190740Z-2d99a611",
+      "process_id": "1b360ed1-95ca-437d-95a6-c187de1cd0ce",
+      "release_warmup": {
+        "status": "NOT_RUN"
+      },
+      "config_generation": 1,
+      "redundant_set": false,
+      "succeeded": 3512,
+      "failed": 869,
+      "acquire_timeouts": 765,
+      "pool_active": 8,
+      "pool_idle": 0,
+      "pool_total": 8,
+      "pool_waiting": 13,
+      "recent_errors": [
+        "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+        "SQLTransientConnectionException: dat432-v2-order-b - Connection is not available, request timed out after 2000ms (total=8, active=8, idle=0, waiting=2)",
+        "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+        "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+        "PSQLException: ERROR: Timed-out waiting to acquire database connection."
+      ]
+    },
+    "dat432-v2-order-a": {
+      "timestamp": "2026-09-27T19:11:12.418399458Z",
+      "service": "dat432-v2-order-a",
+      "run_id": "midweek-20260927T190740Z-2d99a611",
+      "process_id": "9360589b-7081-44bc-b991-76a91144fbbb",
+      "release_warmup": {
+        "error_details": [
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection."
+        ],
+        "status": "COMPLETED",
+        "initialized": 4,
+        "client_connections": 24,
+        "errors": 20
+      },
+      "config_generation": 1,
+      "redundant_set": true,
+      "succeeded": 5630,
+      "failed": 4,
+      "acquire_timeouts": 0,
+      "pool_active": 1,
+      "pool_idle": 23,
+      "pool_total": 24,
+      "pool_waiting": 0,
+      "recent_errors": [
+        "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+        "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+        "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+        "PSQLException: ERROR: Timed-out waiting to acquire database connection."
+      ]
+    }
+  },
+  "aurora_activity": [
+    {
+      "application_name": "dat432-v2-order-a",
+      "state": "idle",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "sessions": 4
+    }
+  ],
+  "committed_orders": [
+    {
+      "service": "dat432-v2-checkout-probe",
+      "generation": 0,
+      "redundant_set": false,
+      "committed_orders": 1
+    },
+    {
+      "service": "dat432-v2-order-a",
+      "generation": 0,
+      "redundant_set": false,
+      "committed_orders": 3336
+    },
+    {
+      "service": "dat432-v2-order-a",
+      "generation": 1,
+      "redundant_set": true,
+      "committed_orders": 5638
+    },
+    {
+      "service": "dat432-v2-order-b",
+      "generation": 0,
+      "redundant_set": false,
+      "committed_orders": 3388
+    },
+    {
+      "service": "dat432-v2-order-b",
+      "generation": 1,
+      "redundant_set": false,
+      "committed_orders": 124
+    }
+  ]
+}
+### exit=0
+run=midweek-20260927T190740Z-2d99a611
+### psql inspect-midweek.sql
+Pager usage is off.
+BEGIN
+          observed_at          | current_database |  current_user  | connected_to_reader
+-------------------------------+------------------+----------------+---------------------
+ 2026-09-27 19:11:12.692015+00 | workshop         | workshop_admin | f
+(1 row)
+
+ max_connections
+-----------------
+ 500
+(1 row)
+
+ application_name  | state | wait_event_type | wait_event | sessions
+-------------------+-------+-----------------+------------+----------
+ dat432-v2-order-a | idle  | Client          | ClientRead |        4
+(1 row)
+
+         service          | generation | redundant_set | committed_orders |         first_commit          |          last_commit
+--------------------------+------------+---------------+------------------+-------------------------------+-------------------------------
+ dat432-v2-checkout-probe |          0 | f             |                1 | 2026-09-27 19:07:44.772204+00 | 2026-09-27 19:07:44.772204+00
+ dat432-v2-order-a        |          0 | f             |             3336 | 2026-09-27 19:07:40.995625+00 | 2026-09-27 19:08:58.234798+00
+ dat432-v2-order-a        |          1 | t             |             5640 | 2026-09-27 19:09:11.109995+00 | 2026-09-27 19:11:12.686363+00
+ dat432-v2-order-b        |          0 | f             |             3388 | 2026-09-27 19:07:42.769109+00 | 2026-09-27 19:08:58.152213+00
+ dat432-v2-order-b        |          1 | f             |              124 | 2026-09-27 19:08:58.323726+00 | 2026-09-27 19:09:00.852543+00
+(5 rows)
+
+COMMIT
+### exit=0
+### describe-db-proxy-target-groups
+{
+    "MaxConnectionsPercent": 2,
+    "MaxIdleConnectionsPercent": 2,
+    "ConnectionBorrowTimeout": 10,
+    "SessionPinningFilters": [],
+    "InitQuery": "SET statement_timeout = '5s'"
+}
+### exit=0
+
+## task4
+### inspect --case
+{
+  "name": "only_one_service_acknowledged",
+  "suite": "practice",
+  "expected": false,
+  "evidence": {
+    "checkout": {
+      "accepted_order_ids": [
+        "order-1",
+        "order-2"
+      ],
+      "failed_order_ids": [
+        "order-timeout"
+      ],
+      "committed_order_ids": [
+        "order-1",
+        "order-2"
+      ]
+    },
+    "configuration": {
+      "redundant_setting_removed": true,
+      "acknowledged_services": [
+        "dat432-v2-order-a"
+      ],
+      "connections_recycled": true,
+      "restart_verified": true
+    }
+  }
+}
+### exit=0
+### check (starter)
+FAIL complete_recovery
+PASS accepted_order_missing
+PASS timeout_did_commit
+PASS redundant_setting_removed_not_observed
+PASS connections_recycled_not_observed
+PASS restart_verified_not_observed
+PASS only_one_service_acknowledged
+FAIL 6/7 authored cases; result: /workshop/.local/participant/midweek/result-practice-46630be91ff6.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=1
+### recover (reference gate)
+RECOVERED marked block only. Backup: /workshop/.local/participant/midweek/evaluator.before-recovery-9445e61b2fa3.py
+Run check next. Recovery does not establish a passing result.
+### exit=0
+### check
+PASS complete_recovery
+PASS accepted_order_missing
+PASS timeout_did_commit
+PASS redundant_setting_removed_not_observed
+PASS connections_recycled_not_observed
+PASS restart_verified_not_observed
+PASS only_one_service_acknowledged
+PASS 7/7 authored cases; result: /workshop/.local/participant/midweek/result-practice-9b3ca3d13a21.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=0
+### freeze
+FROZEN /workshop/.local/participant/midweek/freeze-f96c988a0be0.json
+### exit=0
+### check regression
+PASS empty_window
+PASS duplicate_source_identity
+PASS unexpected_committed_order
+PASS missing_evidence
+PASS duplicate_acknowledgement
+PASS restart_unknown
+PASS redundant_setting_removed_unknown
+PASS connections_recycled_unknown
+PASS same_service_acknowledged_twice
+PASS 9/9 authored cases; result: /workshop/.local/participant/midweek/result-regression-a5b316dcc53c.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=0
+### report
+REPORT /workshop/.local/participant/midweek/report-101eb34f8787.json
+Participant-supplied authored practice. This report is not signed live recovery evidence.
+Import this JSON under Your exercise results in AgentEats, or add --app-url to print a return link.
+### exit=0
+
+## task5
+### inspect
+### exit=0
+dat432-v2-order-b 1b360ed1-95ca-437d-95a6-c187de1cd0ce gen 1 redundant_set False
+dat432-v2-order-a 9360589b-7081-44bc-b991-76a91144fbbb gen 1 redundant_set True
+### configure --services ab
+19:22:19
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/configuration-52af6346d031.json
+Saved configuration updated. Connections have not been recycled by this command.
+### exit=0
+### recycle
+19:22:20
+Both pools recycled after both acknowledgements. Restart persistence and customer proof remain.
+### exit=0
+### restart
+19:22:20
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/checkout-restart-a648ecf782d1.json
+Live checkout midweek-20260927T190740Z-2d99a611-restart-75ea66c1: COMMITTED; independent Aurora rows: 1
+### exit=0
+### checkout
+19:22:24
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/checkout-manual-7bd59f072d28.json
+Live checkout midweek-20260927T190740Z-2d99a611-manual-6f254d68: COMMITTED; independent Aurora rows: 1
+### exit=0
+### finish
+19:22:26
+Measuring a fresh 60-second checkout recovery window...
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/stopped-5259039b361e.json
+Owned worker processes stopped. Database rows and all evidence retained.
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/raw-recovery-observations-8e585f0e7b56.json
+Evidence: /workshop/.local/participant/midweek/live/midweek-20260927T190740Z-2d99a611/live-recovery-e4bc48c216db.json
+RECOVERED
+PASS isolated_run
+PASS both_services_acknowledged
+PASS saved_configuration
+PASS acknowledged_before_recycling
+PASS restart_persistence
+PASS all_processes_drained
+PASS fresh_database_read
+PASS recovery_window
+PASS healthy_before_release
+PASS incident_observed
+PASS restart_checkout
+PASS ledger_scope
+PASS complete_request_outcomes
+PASS independent_reconciliation
+PASS evaluator_matches_freeze
+Participant gate: PASS
+Receipt: /workshop/.local/participant/midweek/live-receipt.json
+### exit=0
+19:23:54
+### psql after
+Pager usage is off.
+BEGIN
+          observed_at          | current_database |  current_user  | connected_to_reader
+-------------------------------+------------------+----------------+---------------------
+ 2026-09-27 19:23:54.561575+00 | workshop         | workshop_admin | f
+(1 row)
+
+ max_connections
+-----------------
+ 500
+(1 row)
+
+ application_name  | state | wait_event_type | wait_event | sessions
+-------------------+-------+-----------------+------------+----------
+ dat432-v2-order-a | idle  | Client          | ClientRead |        2
+ dat432-v2-order-b | idle  | Client          | ClientRead |        2
+(2 rows)
+
+         service          | generation | redundant_set | committed_orders |         first_commit          |          last_commit
+--------------------------+------------+---------------+------------------+-------------------------------+-------------------------------
+ dat432-v2-checkout-probe |          0 | f             |                1 | 2026-09-27 19:07:44.772204+00 | 2026-09-27 19:07:44.772204+00
+ dat432-v2-checkout-probe |          2 | f             |                2 | 2026-09-27 19:22:24.762691+00 | 2026-09-27 19:22:25.999708+00
+ dat432-v2-order-a        |          0 | f             |             3336 | 2026-09-27 19:07:40.995625+00 | 2026-09-27 19:08:58.234798+00
+ dat432-v2-order-a        |          1 | t             |            37306 | 2026-09-27 19:09:11.109995+00 | 2026-09-27 19:22:20.232292+00
+ dat432-v2-order-a        |          2 | f             |             4277 | 2026-09-27 19:22:20.293534+00 | 2026-09-27 19:23:51.781491+00
+ dat432-v2-order-b        |          0 | f             |             3388 | 2026-09-27 19:07:42.769109+00 | 2026-09-27 19:08:58.152213+00
+ dat432-v2-order-b        |          1 | f             |              132 | 2026-09-27 19:08:58.323726+00 | 2026-09-27 19:22:20.778728+00
+ dat432-v2-order-b        |          2 | f             |             4277 | 2026-09-27 19:22:20.776768+00 | 2026-09-27 19:23:50.778432+00
+(8 rows)
+
+COMMIT
+### exit=0
+
+## app (Playwright, signed in through Cognito and CloudFront): mw-compare.log
+2026-09-27T19:11:34.916Z goto /lab/midweek -> 200 https://<distribution>.cloudfront.net/lab/midweek
+2026-09-27T19:11:38.006Z started comparison for midweek
+2026-09-27T19:21:55.539Z job COMPLETE | Comparison finished. Inspect each criterion and its supporting evidence.
+2026-09-27T19:21:58.116Z final status COMPLETE elapsed_s 620
+2026-09-27T19:22:03.401Z trace links: 2
+2026-09-27T19:22:03.449Z downloaded <laptop>/logs/download-midweek-7608435e-4e4b-4cc2-8bcc-d35d5b96e691-comparison.json
+
+## app (Playwright, signed in through Cognito and CloudFront): mw-import.log
+2026-09-27T19:24:12.203Z goto /lab/midweek -> 200 https://<distribution>.cloudfront.net/lab/midweek
+2026-09-27T19:24:20.257Z report import: Recovery-gate checks loaded. Skill evaluation and customer recovery remain separate.
+2026-09-27T19:24:22.266Z receipt import: Live receipt loaded. It stays separate from the recorded reference run.
+2026-09-27T19:24:24.688Z map after text: Follow the customer Customers routed through the starved service fail across the city. These fictional customers illustrate the affected path; the other service still commits orders in the capture. Illustrated scenario · Example locations, not live customer tracking Map phase Before During After Restored according to your live receipt midweek-20260927T190740Z-2d99a611. Scenario geography NYC delivery network Expand map MR Maya R LES Checkout restored OF Omar F Bed-Stuy Checkout restored LS Leah S Chelsea Checkout restored Protomaps © OpenStreetMap contributors Impact overlay on Operating zones
+2026-09-27T19:24:24.690Z authorization decisions: []
+2026-09-27T19:24:24.692Z evaluator rows: ["Participant gate\nPASS\nEvaluator unchanged while it ran\nYes\nEvaluator is the one you froze and passed regression with\nYes"]
+2026-09-27T19:24:45.334Z goto /lab/midweek -> 200 https://<distribution>.cloudfront.net/lab/midweek
+2026-09-27T19:24:53.482Z text "After your live recovery" count: 1
+2026-09-27T19:24:53.484Z text "After: recovery not proven" count: 0
+2026-09-27T19:24:53.486Z text "Restored according to your live receipt" count: 1

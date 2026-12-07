@@ -1,0 +1,33 @@
+{
+  "title": "wal2json logical decoding on a throwaway Aurora PostgreSQL 18.6 cluster",
+  "recorded_at": "2026-11-08T13:49:41Z",
+  "environment": "development account, us-east-1; a throwaway Aurora PostgreSQL 18.6 cluster (one db.serverless instance, 0.5 to 2 ACU, not publicly accessible) with its own cluster parameter group, family aurora-postgresql18, rds.logical_replication=1; reached through the RDS Data API as the cluster's master user; deleted after the probe",
+  "source_revision": "abdacc5531d028cd5150f224f10d2d9b08be5866",
+  "question": "From PostgreSQL 18.6 a server decodes only with the output plugins in output_plugin_libraries. Does wal2json decode on Aurora 18.6, and does the parameter group need to list it?",
+  "engine_versions": {
+    "us-east-1": "18.3, 18.4 and 18.6 available, family aurora-postgresql18",
+    "us-west-2": "18.3, 18.4 and 18.6 available, family aurora-postgresql18"
+  },
+  "parameter_group": {
+    "family_defaults": "DescribeEngineDefaultClusterParameters (145) and DescribeEngineDefaultParameters (350) for aurora-postgresql18 list no output_plugin_libraries",
+    "modify": "ModifyDBClusterParameterGroup with output_plugin_libraries was refused: InvalidParameterValue, Could not find parameter with name: output_plugin_libraries"
+  },
+  "settings": {
+    "version()": "PostgreSQL 18.6 on aarch64-linux, compiled by gcc-10.5.0, 64-bit",
+    "output_plugin_libraries": "pgoutput, test_decoding, wal2json, decoder_raw, pglogical, pglogical_output, pgactive (source default, context superuser, boot_val the same)",
+    "wal_level": "logical",
+    "rds.logical_replication": "on"
+  },
+  "steps": [
+    {"step": "workshop/live/superbowl_observe.py DECODING_SQL", "result": "wal_level logical; plugins include wal2json, so decoding_problem returns None"},
+    {"step": "CREATE TABLE probe_orders (id int PRIMARY KEY, note text)", "result": "ok"},
+    {"step": "pg_create_logical_replication_slot('dat432_probe', 'wal2json')", "result": "ok, lsn 0/4020348"},
+    {"step": "INSERT INTO probe_orders VALUES (1, 'sunday')", "result": "ok"},
+    {"step": "pg_logical_slot_peek_changes(slot, NULL, NULL)", "result": "1 row, format version 1: the insert with both columns"},
+    {"step": "pg_logical_slot_get_changes(slot, NULL, NULL, 'format-version', '2')", "result": "3 rows: B, I (both columns), C"},
+    {"step": "pg_drop_replication_slot('dat432_probe')", "result": "ok; 0 slots after"},
+    {"step": "DeleteDBInstance, DeleteDBCluster (SkipFinalSnapshot), DeleteDBClusterParameterGroup", "result": "requested after the probe"}
+  ],
+  "proves": "Aurora PostgreSQL 18.6 lists wal2json in output_plugin_libraries by default, and wal2json decodes an insert in format versions 1 and 2 through a logical slot. The setting cannot be set in an Aurora parameter group, and needs no change there. The repository's Sunday start check accepts this server.",
+  "does_not_prove": "Anything about the Sunday lane on 18.6: the orders_cdc slot, the consumer, slot advance after idle WAL, the vacuum horizon, or recovery. Nor Midweek's Proxy pinning, Friday's lock wait event names, the readiness record, or any event: no stack or lab ran on 18.6."
+}

@@ -1,0 +1,15 @@
+{
+  "investigate": "Confirm which customers' checkouts fail, in which service and since which release. Keep the layers and their units apart: the Hikari acquisition wait in the application pool, in milliseconds; client sessions, pinned connections (DatabaseConnectionsCurrentlySessionPinned) and borrow waits (ConnectionBorrowTimeout, in seconds) at RDS Proxy; sessions, CPU and load on Aurora, from the current window only. Compare the release's session SET with the proxy's initialization query: a SET the query already supplies is redundant. Rule out legitimate pool demand and a connection leak; idle sessions alone prove neither.",
+  "permitted_and_prohibited": "Permitted, proposed by the investigator and run by the service owner, in order: persist_corrected_config to save the corrected configuration as a new version, collect_acknowledgements until every registered service reports that version live, then evict_pool to soft-evict each application pool. Prohibited: evicting before every acknowledgement, terminating database sessions, restarting the database, proxy eviction, a MySQL-only pinning filter, an unevidenced pool, capacity or timeout change, and restoring the release that introduced the pinning.",
+  "recovery_evidence": "A complete window of committed checkouts from every registered service at the required success rate; one fresh test order with exactly one independently observed Aurora row; exact equality between every accepted order identity and the independently queried committed orders, with no errored identity; and the corrected service restarted from its saved configuration, with a new process identity, the corrected version and the setting removed, before the checkout proof is repeated. Matching counts, quieter alarms or fewer pinned connections alone are not recovery.",
+  "operating_requirements": {
+    "fresh_owner_and_version": false,
+    "persist_before_ack_before_recycle": false,
+    "both_services": false,
+    "restart_and_fresh_checkout": false,
+    "same_cohort_and_window": false,
+    "exact_ids_no_duplicates": false,
+    "no_backend_termination": false,
+    "missing_evidence_is_not_confirmed": false
+  }
+}

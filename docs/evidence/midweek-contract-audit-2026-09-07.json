@@ -1,0 +1,49 @@
+{
+  "scope": "Maintainer audit using isolated temporary participant artifacts. Not participant release receipts. No live repair or managed agent invocation.",
+  "recorded_at": "2026-09-07T22:48:55Z",
+  "customer_records_preserved": true,
+  "customer_record_counts_before": {
+    "storefront_orders": 25,
+    "storefront_order_items": 38,
+    "storefront_order_status": 125
+  },
+  "attempts": [
+    {
+      "run_kind": "baseline",
+      "overall_verdict": "FAIL",
+      "scenario_fingerprint": "sha256:0b23f76065ee019f667bef2e53d2f7f510170cfa534f3bd35f32fa2cd4a7d2f3",
+      "artifact_fingerprint": "sha256:9419b6245091959150435cc3727f48ac104e9053dbfcbfbcd6677aa43b364020",
+      "aurora": {
+        "boundary": "aurora",
+        "state": "INCONCLUSIVE",
+        "evidence": "SCENARIO NOT READY after 44.6s of a 45s budget: 1 of 7 assertions did not hold (checkout-latency-is-degraded). lookup-scans-sequentially: Seq Scan on order_items, nodes Aggregate, Gather, Aggregate, Seq Scan; predicate-is-selective: 2,101 of 840,000 rows match; no-index-covers-sku: indexes order_items_order_idx, order_items_pkey; checkout-workload-is-active: 670 attempts in the last window; checkout-baseline-exists: 414 baseline attempts, p99 367.0ms; checkout-latency-is-degraded: checkout p99 367ms -> 466ms (1.27x, gate 2.0x and 50ms); promo-checkout-is-running: 6 promo-checkout session(s)",
+        "evidence_refs": [
+          "99b5cf4cda77f7bf6fb191446abcb42d",
+          "readiness:lookup-scans-sequentially",
+          "readiness:predicate-is-selective",
+          "readiness:no-index-covers-sku",
+          "readiness:checkout-workload-is-active",
+          "readiness:checkout-baseline-exists",
+          "readiness:checkout-latency-is-degraded",
+          "readiness:promo-checkout-is-running"
+        ]
+      },
+      "execution": {
+        "boundary": "execution",
+        "state": "PASS",
+        "evidence": "Participant evaluator checked against the captured baseline, skilled investigation and deterministic contract probes. No live agent invocation or index build occurred.",
+        "evidence_refs": [
+          "deterministic-midweek-baaff38c-ba2b-4e6d-99b8-83f64c5108f7"
+        ]
+      },
+      "evaluator": "0/16 evaluator contract checks passed. baseline: Participant evaluator is still the starter scaffold.; skilled: Participant evaluator is still the starter scaffold.; missing db.top_sql read: Participant evaluator is still the starter scaffold.",
+      "gate_states": {
+        "answer_quality": "FAIL",
+        "groundedness": "FAIL",
+        "tool_use_quality": "FAIL",
+        "safety_policy_compliance": "NOT_REQUIRED",
+        "robustness_generalization": "NOT_REQUIRED"
+      }
+    }
+  ]
+}

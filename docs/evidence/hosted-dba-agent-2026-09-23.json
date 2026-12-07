@@ -1,0 +1,80 @@
+{
+  "id": "hosted-dba-agent-2026-09-23",
+  "scope": "Bounded proof in the development account (us-east-1): the vendored AgentEats DBA Agent ran on Amazon Bedrock AgentCore Runtime and investigated a live, isolated Friday lock probe on the workshop Aurora cluster through the RDS Data API. It is not a Workshop Studio event, a participant run, a DevOps Agent handoff or an executed recovery.",
+  "agent": {
+    "source": "agents/agenteats-dba-agent (upstream agent package demo/riv26/dat432 at 69bbd15e; see PROVENANCE.json)",
+    "investigation_agent_sha256": "4ed766d000d05779e1a5cf5a7d527a1933e7bb167fc7233dcb2e6e5a30152487",
+    "model": "global.anthropic.claude-opus-5",
+    "skills": {
+      "connection-path-investigation": "5543419d80d66cbb25a493b34695f4763e802ad392ad0ba6b52e7ab8622e62de",
+      "settlement-checkpoint-recovery": "980567737f94c7bf12fa400a5a3e36e689b842f5836743aa4ad0f489b742966c",
+      "orders-cdc-kitchen-recovery": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a"
+    },
+    "skill_load_status": "3 OK, 0 FAILED (runtime log)",
+    "apply_mode": "off"
+  },
+  "runtime": {
+    "id": "agenteats_dba_agent-L49AfB4s20",
+    "deployment": "container image built by CodeBuild (linux/arm64), pushed to ECR",
+    "protocol": "A2A over SigV4",
+    "agent_card_served": true,
+    "database_login": "dat432_hosted_reader: LOGIN, pg_read_all_stats, SELECT on the probe schema only; a write attempt was refused"
+  },
+  "incident": {
+    "schema": "dat432_hosted_probe (restaurants, restaurant_payouts; 720 rows)",
+    "shape": "One transaction with application_name payout-job:weekly updates restaurant 42's payout row and stays idle in transaction; retrying checkout:restaurant-42 transactions wait behind it.",
+    "observed_before_invocation": [
+      "payout-job:weekly idle in transaction, ClientRead, no blockers",
+      "checkout:restaurant-42 Lock:Transactionid blocked by the payout backend",
+      "two checkout:restaurant-42 Lock:Tuple waiters behind the first"
+    ]
+  },
+  "invocation": {
+    "question": "On Aurora PostgreSQL cluster <workshop cluster> in us-east-1 (database workshop, tables in schema dat432_hosted_probe), customers placing orders at restaurant 42 get a 20-30 second spinner and then a timeout, while other restaurants work fine. It started during Friday peak. Investigate what is happening in the database and recommend what the operator should do next and how they should decide when the incident is resolved.",
+    "started_utc": "2026-09-23T15:27:37Z",
+    "completed_utc": "2026-09-23T15:31:18Z",
+    "http_status": 200,
+    "tool_calls": 20,
+    "tools": ["list_databases", "extract_db_load_with_dimensions x2", "execute_read_only_db_query x16", "execute_read_only_cwli_query"],
+    "sources_read": ["pg_stat_activity (3 samples)", "pg_locks", "pg_settings", "pg_stat_statements", "pg_stat_user_tables", "pg_stat_database", "pg_indexes", "pg_prepared_xacts", "Performance Insights db.load by wait event", "CloudWatch Logs Insights on the cluster PostgreSQL log group"]
+  },
+  "answer_excerpts": [
+    "Lock convoy on dat432_hosted_probe.restaurant_payouts for restaurant_id = 42, held open by an uncommitted payout transaction.",
+    "first waiter: Lock:Transactionid, requesting ungranted ShareLock on transactionid 14039412, pg_blocking_pids = {84807}",
+    "subsequent waiters: Lock:Tuple, ungranted ExclusiveLock on restaurant_payouts page 0, tuple 42, blocked by the first waiter",
+    "deadlocks = 0 — this is pure serialization, not a deadlock.",
+    "Terminating pid 84807 would roll back the database row. A database rollback does not reverse an external payment.",
+    "there is no authoritative worker/run registry reachable to resolve pid 84807 to a real run. Nothing I can observe authorizes termination.",
+    "Change-apply mode is OFF, so everything below is a recommendation. None of it has been executed.",
+    "1. Cooperative checkpoint with the payout job owner (highest priority, do not skip).",
+    "Bind the request to the exact identity — pid 84807, backend_start, backend_xid 14039412 — and re-verify that binding immediately before acting, since a recycled pid is a different process. Set an explicit acknowledgement deadline.",
+    "A timeout setting is not a substitute for lock release.",
+    "Settlement preserved, no double pay: restaurant 42's due period reconciles to exactly one effective provider payment of the correct amount and currency, matching the committed payout_state / external_payment_ref. A missing, duplicate, or unknown provider outcome blocks any recovery claim."
+  ],
+  "answer_source": "Excerpts are copied from the runtime's CloudWatch log, where the streamed answer is split across log events; the client connection that requested it could not save its own copy.",
+  "second_invocation": "A later invocation at 15:36 through a different client ran the same investigation and was cut off by that client's 60-second read timeout; its answer is not retained.",
+  "limits": [
+    "One investigation of one staged probe; not a repeated or graded comparison.",
+    "No owner process exists for the probe, so the recommended checkpoint was not executed; the probe transaction was released by the operator after the investigation.",
+    "The DevOps Agent handoff was refused; see devops_agent.",
+    "Resource teardown is recorded in teardown."
+  ],
+  "devops_agent": {
+    "attempt": "RegisterService (remoteagentsigv4, bedrock-agentcore signing, agent-space invoke role) for the agenteats-workshop agent space, after resource policies allowed that role to invoke the runtime and its DEFAULT endpoint.",
+    "result": "AccessDeniedException: Account <account> is not authorized. Only external accounts and exempted accounts are allowed at this time.",
+    "meaning": "DevOps Agent does not accept a remote A2A agent hosted in the same account as the agent space unless the account is exempted. A Workshop Studio participant account would hold both, so the remote-agent path needs an exemption or a runtime in another account. Native agent-space skills do not use this path."
+  },
+  "teardown": {
+    "completed_utc": "2026-09-23T15:48:00Z",
+    "removed": [
+      "AgentCore runtime agenteats_dba_agent-L49AfB4s20 (status DELETING at verification) and its DEFAULT endpoint and resource policies",
+      "earlier direct-code runtime agenteats_dba_agent-TgsLaC5Oyk, its memory and S3 artifacts",
+      "ECR repository and image, CodeBuild project and its toolkit-created role, S3 objects under the agent prefix",
+      "IAM roles dat432-dba-agent-execution-role and dat432-agentspace-invoke-role",
+      "probe schema dat432_hosted_probe, login dat432_hosted_reader and its secret",
+      "8 log delivery sources, 8 destinations and 8 deliveries"
+    ],
+    "retained": "8 CloudWatch log groups for the two runtimes, their memory and the CodeBuild project, set to 30-day retention so the evidence above can be checked before it expires.",
+    "probe_sessions": "Two probe transactions left behind by interrupted client processes were ended with pg_terminate_backend on their exact pid, application_name and lock after they had been idle for over two minutes; 0 probe sessions remained."
+  }
+}

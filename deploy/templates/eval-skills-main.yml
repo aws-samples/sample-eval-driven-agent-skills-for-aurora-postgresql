@@ -1,0 +1,445 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  re:Invent 2026 L400 workshop orchestrator for eval-driven Aurora PostgreSQL
+  agent skills. Deploys the network, Aurora PostgreSQL 18.6 on R8g, the
+  AgentCore Gateway and policy engine that front every agent and executor
+  tool, and a preconfigured Code Editor host serving the AgentEats app through
+  CloudFront.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Workshop Studio assets
+        Parameters:
+          - AssetsBucketName
+          - AssetsBucketPrefix
+          - SourceArchiveName
+          - DiagnosticsCodeSha256
+          - ExecutorCodeSha256
+          - EditorLauncherArchiveName
+          - EditorLauncherCodeSha256
+      - Label:
+          default: Database
+        Parameters:
+          - AuroraEngineVersion
+          - AuroraInstanceClass
+          - DatabaseInsightsMode
+          - PerformanceInsightsRetentionDays
+      - Label:
+          default: Agent safety and immersion
+        Parameters:
+          - EnableAgentCorePolicy
+          - PolicyEnforcementMode
+          - MapProvider
+      - Label:
+          default: Code Editor
+        Parameters:
+          - CodeEditorInstanceType
+          - CodeEditorVolumeSize
+      - Label:
+          default: Live comparison
+        Parameters:
+          - ComparisonPairConcurrency
+          - ComparisonJudgeConcurrency
+
+# The Defaults of the seven pin parameters below are placeholders. Studio's set-source-pins.py
+# writes the release values at release time; deploy/own-account/deploy.py passes them explicitly.
+Parameters:
+  AssetsBucketName:
+    Type: String
+    Description: Workshop Studio assets bucket populated from {{.AssetsBucketName}}.
+
+  AssetsBucketPrefix:
+    Type: String
+    Description: >
+      Workshop Studio assets prefix populated from {{.AssetsBucketPrefix}}.
+      The value includes a trailing slash.
+
+  SourceArchiveName:
+    Type: String
+    Default: eval-skills-source.zip
+
+  InfrastructureRevision:
+    Type: String
+    AllowedPattern: "^[0-9a-f]{64}$"
+    Default: "0000000000000000000000000000000000000000000000000000000000000000"
+
+  SourceRevision:
+    Type: String
+    AllowedPattern: "^[0-9a-f]{40}$"
+    Default: "0000000000000000000000000000000000000000"
+
+  SourceArchiveSha256:
+    Type: String
+    AllowedPattern: "^[0-9a-f]{64}$"
+    Default: "0000000000000000000000000000000000000000000000000000000000000000"
+
+  DiagnosticsCodeSha256:
+    Type: String
+    AllowedPattern: "^[A-Za-z0-9+/]{43}=$"
+    Default: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    Description: >
+      Base64 SHA-256 of assets/agentcore-diagnostics.zip, the form Lambda reports
+      as CodeSha256. scripts/set-source-pins.py writes it from the asset; the
+      AgentCore stack refuses to publish any other upload.
+
+  ExecutorCodeSha256:
+    Type: String
+    AllowedPattern: "^[A-Za-z0-9+/]{43}=$"
+    Default: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    Description: >
+      Base64 SHA-256 of assets/agentcore-executor.zip, the form Lambda reports
+      as CodeSha256. scripts/set-source-pins.py writes it from the asset; the
+      AgentCore stack refuses to publish any other upload.
+
+  AuroraEngineVersion:
+    Type: String
+    Default: "18.6"
+
+  AuroraInstanceClass:
+    Type: String
+    Default: db.r8g.large
+    AllowedValues:
+      - db.r8g.large
+      - db.r8g.xlarge
+
+  EditorLauncherArchiveName:
+    Type: String
+    AllowedPattern: "^editor-launcher-[0-9a-f]{16}\\.zip$"
+    Default: "editor-launcher-0000000000000000.zip"
+    Description: >
+      The editor launcher's Lambda package, named for its own SHA-256 so a changed package is a
+      new asset. scripts/set-source-pins.py builds it from scripts/editor_launcher.py.
+
+  EditorLauncherCodeSha256:
+    Type: String
+    AllowedPattern: "^[A-Za-z0-9+/]{43}=$"
+    Default: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    Description: >
+      Base64 SHA-256 of the editor launcher package, the form Lambda reports as CodeSha256.
+      scripts/set-source-pins.py writes it; the Code Editor stack refuses any other upload.
+
+  CodeEditorInstanceType:
+    Type: String
+    Default: c7g.xlarge
+    AllowedValues:
+      - c7g.xlarge
+      - c7g.2xlarge
+    Description: >
+      The Code Editor host's first choice. When no zone has capacity for it, the editor
+      launcher tries the next of m7g, c8g, m8g, c6g and m6g at xlarge in every zone.
+
+  CodeEditorVolumeSize:
+    Type: Number
+    Default: 60
+    MinValue: 30
+    MaxValue: 200
+
+  DatabaseInsightsMode:
+    Type: String
+    Default: advanced
+    AllowedValues:
+      - standard
+      - advanced
+    Description: >
+      Advanced adds Lock analysis, per-query statistics and slow SQL analysis in
+      the Database Insights console, is billed per vCPU-hour and forces 465-day
+      retention. Standard covers every Performance Insights API call the
+      workshop makes.
+
+  PerformanceInsightsRetentionDays:
+    Type: Number
+    Default: 7
+    AllowedValues:
+      - 7
+      - 465
+    Description: >
+      Performance Insights retention. 7 is the free tier. Ignored when
+      DatabaseInsightsMode is advanced.
+
+  EnableAgentCorePolicy:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: >
+      Deploy the AgentCore policy engine and MCP Gateway with the executor and
+      diagnostics targets and their Cedar policies, all declared in
+      eval-skills-agentcore.yml. The AgentEats Agent's tools come only from the
+      Gateway, so the AgentToolsNeedTheGateway rule refuses false before any
+      stack is created.
+
+  PolicyEnforcementMode:
+    Type: String
+    Default: ENFORCE
+    AllowedValues:
+      - ENFORCE
+      - LOG_ONLY
+    Description: >
+      How the Gateway applies the policy engine. LOG_ONLY reproduces the baseline
+      VIOLATION receipt against the real policy path rather than by bypassing the
+      Gateway.
+
+  MapProvider:
+    Type: String
+    Default: location
+    AllowedValues:
+      - location
+      - mock
+    Description: >
+      CITY basemap provider. The map is immersion and never an eval dependency,
+      so mock is fully supported and a Location failure degrades gracefully.
+
+  # The bootstrap rebuilds /workshop/.env on every run, so these two settings reach the
+  # backend only through the template; a line added to .env by hand is lost on a retry.
+  ComparisonPairConcurrency:
+    Type: String
+    Default: "1"
+    AllowedValues:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
+      - "5"
+    Description: >
+      WORKSHOP_COMPARISON_PAIR_CONCURRENCY: how many of one live comparison's pairs
+      may run at once. Keep 1 until a fresh-stack rehearsal proves concurrency,
+      cost and duration.
+
+  EvaluationProvider:
+    Type: String
+    Default: backend
+    AllowedValues: [backend, agentcore]
+    Description: >
+      AgentCore Evaluations is in test. Select agentcore for deployed validation;
+      keep backend for participants until that validation passes. No automatic fallback.
+
+  ComparisonJudgeConcurrency:
+    Type: String
+    Default: "2"
+    AllowedValues:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
+      - "5"
+      - "6"
+      - "7"
+      - "8"
+    Description: >
+      WORKSHOP_COMPARISON_JUDGE_CONCURRENCY: simultaneous judge calls across every
+      comparison on the host. Keep 2 until a fresh-stack rehearsal proves more.
+
+# Refused before any stack is created, rather than three nested stacks deep once
+# the live-agent stack rejects an empty Gateway ARN and URL.
+Rules:
+  AgentToolsNeedTheGateway:
+    Assertions:
+      - Assert: !Equals [!Ref EnableAgentCorePolicy, "true"]
+        AssertDescription: >-
+          The AgentEats Agent's tools come only from the AgentCore Gateway, so the
+          AgentCore stack is required; deploy with EnableAgentCorePolicy=true.
+
+Conditions:
+  WithAgentCorePolicy: !Equals [!Ref EnableAgentCorePolicy, "true"]
+
+Mappings:
+  RegionToS3Host:
+    us-east-1:
+      Host: s3.amazonaws.com
+    us-west-2:
+      Host: s3.us-west-2.amazonaws.com
+
+Resources:
+  NetworkStack:
+    Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TemplateURL: !Sub
+        - https://${AssetsBucketName}.${S3Host}/${AssetsBucketPrefix}eval-skills-vpc.yml
+        - S3Host: !FindInMap [RegionToS3Host, !Ref "AWS::Region", Host]
+      Parameters:
+        WorkshopId: !Sub
+          - e${UuidHead}
+          - UuidHead: !Select
+              - 0
+              - !Split
+                - "-"
+                - !Select [2, !Split ["/", !Ref "AWS::StackId"]]
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  DatabaseStack:
+    Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TemplateURL: !Sub
+        - https://${AssetsBucketName}.${S3Host}/${AssetsBucketPrefix}eval-skills-database.yml
+        - S3Host: !FindInMap [RegionToS3Host, !Ref "AWS::Region", Host]
+      Parameters:
+        WorkshopId: !Sub
+          - e${UuidHead}
+          - UuidHead: !Select
+              - 0
+              - !Split
+                - "-"
+                - !Select [2, !Split ["/", !Ref "AWS::StackId"]]
+        DatabaseSubnetA: !GetAtt NetworkStack.Outputs.DatabaseSubnetA
+        DatabaseSubnetB: !GetAtt NetworkStack.Outputs.DatabaseSubnetB
+        AuroraSecurityGroupId: !GetAtt NetworkStack.Outputs.AuroraSecurityGroupId
+        VpcId: !GetAtt NetworkStack.Outputs.VpcId
+        CodeEditorSecurityGroupId: !GetAtt NetworkStack.Outputs.CodeEditorSecurityGroupId
+        AuroraEngineVersion: !Ref AuroraEngineVersion
+        DatabaseInstanceClass: !Ref AuroraInstanceClass
+        DatabaseInsightsMode: !Ref DatabaseInsightsMode
+        PerformanceInsightsRetentionDays: !Ref PerformanceInsightsRetentionDays
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  AgentCoreStack:
+    Type: AWS::CloudFormation::Stack
+    Condition: WithAgentCorePolicy
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TemplateURL: !Sub
+        - https://${AssetsBucketName}.${S3Host}/${AssetsBucketPrefix}eval-skills-agentcore.yml
+        - S3Host: !FindInMap [RegionToS3Host, !Ref "AWS::Region", Host]
+      Parameters:
+        WorkshopId: !Sub
+          - e${UuidHead}
+          - UuidHead: !Select
+              - 0
+              - !Split
+                - "-"
+                - !Select [2, !Split ["/", !Ref "AWS::StackId"]]
+        PolicyEnforcementMode: !Ref PolicyEnforcementMode
+        ParticipantRoleName: !Sub
+          - eval-skills-e${UuidHead}-participant
+          - UuidHead: !Select
+              - 0
+              - !Split
+                - "-"
+                - !Select [2, !Split ["/", !Ref "AWS::StackId"]]
+        ClusterArn: !GetAtt DatabaseStack.Outputs.ClusterArn
+        ExecutorSecretArn: !GetAtt DatabaseStack.Outputs.ExecutorSecretArn
+        DatabaseName: !GetAtt DatabaseStack.Outputs.DatabaseName
+        AssetsBucketName: !Ref AssetsBucketName
+        AssetsBucketPrefix: !Ref AssetsBucketPrefix
+        ExecutorArchiveName: agentcore-executor.zip
+        ExecutorCodeSha256: !Ref ExecutorCodeSha256
+        # Must render the live-agent RuntimeRole name, eval-skills-${WorkshopId}-agent,
+        # exactly as ParticipantRoleName renders the Code Editor instance role.
+        AgentRoleName: !Sub
+          - eval-skills-e${UuidHead}-agent
+          - UuidHead: !Select
+              - 0
+              - !Split
+                - "-"
+                - !Select [2, !Split ["/", !Ref "AWS::StackId"]]
+        ReaderSecretArn: !GetAtt DatabaseStack.Outputs.LiveAgentReaderSecretArn
+        WriterInstanceId: !GetAtt DatabaseStack.Outputs.WriterInstanceIdentifier
+        ReaderInstanceId: !GetAtt DatabaseStack.Outputs.ReaderInstanceIdentifier
+        ClusterIdentifier: !GetAtt DatabaseStack.Outputs.ClusterIdentifier
+        ProxyName: !GetAtt DatabaseStack.Outputs.MidweekProxyName
+        WriterDbiResourceId: !GetAtt DatabaseStack.Outputs.WriterDbiResourceId
+        ReaderDbiResourceId: !GetAtt DatabaseStack.Outputs.ReaderDbiResourceId
+        DiagnosticsArchiveName: agentcore-diagnostics.zip
+        DiagnosticsCodeSha256: !Ref DiagnosticsCodeSha256
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  CodeEditorStack:
+    Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TemplateURL: !Sub
+        - https://${AssetsBucketName}.${S3Host}/${AssetsBucketPrefix}eval-skills-code-editor.yml
+        - S3Host: !FindInMap [RegionToS3Host, !Ref "AWS::Region", Host]
+      Parameters:
+        WorkshopId: !Sub
+          - e${UuidHead}
+          - UuidHead: !Select
+              - 0
+              - !Split
+                - "-"
+                - !Select [2, !Split ["/", !Ref "AWS::StackId"]]
+        PrivateSubnetId: !GetAtt NetworkStack.Outputs.PrivateSubnetId
+        PrivateSubnetBId: !GetAtt NetworkStack.Outputs.PrivateSubnetBId
+        PrivateSubnetCId: !GetAtt NetworkStack.Outputs.PrivateSubnetCId
+        CodeEditorSecurityGroupId: !GetAtt NetworkStack.Outputs.CodeEditorSecurityGroupId
+        WorkshopAppSecurityGroupId: !GetAtt NetworkStack.Outputs.WorkshopAppSecurityGroupId
+        DatabaseEndpoint: !GetAtt DatabaseStack.Outputs.ClusterEndpoint
+        MidweekProxyEndpoint: !GetAtt DatabaseStack.Outputs.MidweekProxyEndpoint
+        MidweekProxyName: !GetAtt DatabaseStack.Outputs.MidweekProxyName
+        DatabaseSecretArn: !GetAtt DatabaseStack.Outputs.SecretArn
+        DatabaseClusterArn: !GetAtt DatabaseStack.Outputs.ClusterArn
+        ExecutorSecretArn: !GetAtt DatabaseStack.Outputs.ExecutorSecretArn
+        LiveAgentReaderSecretArn: !GetAtt DatabaseStack.Outputs.LiveAgentReaderSecretArn
+        DatabaseName: !GetAtt DatabaseStack.Outputs.DatabaseName
+        ReaderEndpoint: !GetAtt DatabaseStack.Outputs.ReaderEndpoint
+        WriterInstanceIdentifier: !GetAtt DatabaseStack.Outputs.WriterInstanceIdentifier
+        WriterDbiResourceId: !GetAtt DatabaseStack.Outputs.WriterDbiResourceId
+        ReaderInstanceIdentifier: !GetAtt DatabaseStack.Outputs.ReaderInstanceIdentifier
+        ReaderDbiResourceId: !GetAtt DatabaseStack.Outputs.ReaderDbiResourceId
+        PolicyEngineId:
+          !If [WithAgentCorePolicy, !GetAtt AgentCoreStack.Outputs.PolicyEngineId, ""]
+        GatewayArn:
+          !If [WithAgentCorePolicy, !GetAtt AgentCoreStack.Outputs.GatewayArn, ""]
+        GatewayUrl:
+          !If [WithAgentCorePolicy, !GetAtt AgentCoreStack.Outputs.GatewayUrl, ""]
+        ExecutorTargetName:
+          !If [WithAgentCorePolicy, !GetAtt AgentCoreStack.Outputs.ExecutorTargetName, ""]
+        DiagnosticsTargetName:
+          !If [WithAgentCorePolicy, !GetAtt AgentCoreStack.Outputs.DiagnosticsTargetName, ""]
+        MapProvider: !Ref MapProvider
+        AssetsBucketName: !Ref AssetsBucketName
+        AssetsBucketPrefix: !Ref AssetsBucketPrefix
+        SourceArchiveName: !Ref SourceArchiveName
+        EditorLauncherArchiveName: !Ref EditorLauncherArchiveName
+        EditorLauncherCodeSha256: !Ref EditorLauncherCodeSha256
+        InfrastructureRevision: !Ref InfrastructureRevision
+        SourceRevision: !Ref SourceRevision
+        SourceArchiveSha256: !Ref SourceArchiveSha256
+        InstanceType: !Ref CodeEditorInstanceType
+        VolumeSize: !Ref CodeEditorVolumeSize
+        ComparisonPairConcurrency: !Ref ComparisonPairConcurrency
+        EvaluationProvider: !Ref EvaluationProvider
+        ComparisonJudgeConcurrency: !Ref ComparisonJudgeConcurrency
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+      # The editor launcher may take 16 minutes to find capacity, then the bootstrap
+      # wait condition alone may take 45, and only after it signals do the two
+      # CloudFront distributions deploy. The app client needs the distribution's
+      # name, the live-agent stack (up to 45 minutes, most of it the image build)
+      # needs the client, and the sign-in association (10 minutes) needs the live
+      # agent. The nested-stack clock covers all of that in sequence:
+      # 16 + 45 + about 15 + 45 + 10.
+      TimeoutInMinutes: 135
+
+Outputs:
+  CodeEditorURL:
+    Description: Code Editor participant workspace.
+    Value: !GetAtt CodeEditorStack.Outputs.CodeEditorURL
+
+  AgentEatsURL:
+    Description: AgentEats storefront and Incident Lab. The participant entry point.
+    Value: !GetAtt CodeEditorStack.Outputs.AgentEatsURL
+
+  AgentEatsUsername:
+    Description: Type this value, not its name, in Username on the AgentEats sign-in page.
+    Value: !GetAtt CodeEditorStack.Outputs.AgentEatsUsername
+
+  AgentEatsPassword:
+    Description: Paste this value from its copy icon into Password on the AgentEats sign-in page.
+    Value: !GetAtt CodeEditorStack.Outputs.AgentEatsPassword

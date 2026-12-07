@@ -1,0 +1,2640 @@
+AWSTemplateFormatVersion: "2010-09-09"
+# HostReplacementGeneration: 1
+# Increment this marker and re-pin before a parameter-only host replacement.
+
+Description: >
+  Code Editor and prestarted AgentEats app for the eval-driven Aurora
+  PostgreSQL agent skills workshop. One EC2 host runs Code Editor, the FastAPI
+  backend, the AgentEats Agent, and the TanStack Start AgentEats app behind two CloudFront
+  distributions. The editor launcher starts the host in the first of three zones,
+  and on the first of several Graviton types, with capacity.
+
+Parameters:
+  WorkshopId:
+    Type: String
+    AllowedPattern: ^[a-z0-9][a-z0-9-]{2,31}$
+
+  PrivateSubnetId:
+    Type: AWS::EC2::Subnet::Id
+
+  PrivateSubnetBId:
+    Type: AWS::EC2::Subnet::Id
+
+  PrivateSubnetCId:
+    Type: AWS::EC2::Subnet::Id
+
+  CodeEditorSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+
+  WorkshopAppSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+
+  DatabaseEndpoint:
+    Type: String
+
+  MidweekProxyEndpoint:
+    Type: String
+
+  MidweekProxyName:
+    Type: String
+
+  DatabaseSecretArn:
+    Type: String
+
+  DatabaseClusterArn:
+    Type: String
+
+  DatabaseName:
+    Type: String
+    Default: workshop
+
+  ReaderEndpoint:
+    Type: String
+    Default: ""
+    Description: >
+      Cluster reader endpoint (PGHOST_READER), used by the Super Bowl
+      stale-read evidence path. It follows the replica through a failover;
+      bootstrap checks that verify-full accepts it and that it reaches a replica.
+
+  WriterInstanceIdentifier:
+    Type: String
+    Default: ""
+
+  WriterDbiResourceId:
+    Type: String
+    Default: ""
+    Description: >
+      Immutable writer instance identifier. This is the Identifier the
+      Performance Insights API takes, so the DatabaseInsightsAdapter reads it
+      straight from the environment and only falls back to DescribeDBInstances
+      when it is empty.
+
+  ReaderInstanceIdentifier:
+    Type: String
+    Default: ""
+
+  ReaderDbiResourceId:
+    Type: String
+    Default: ""
+
+  PolicyEngineId:
+    Type: String
+    Default: ""
+    Description: >
+      AgentCore policy engine identifier. Empty when the AgentCore policy stack
+      is not deployed, in which case the workshop runs the mock policy adapter
+      and The Pass labels the Policy receipt as unevaluated rather than passing.
+
+  GatewayArn:
+    Type: String
+    Default: ""
+    Description: >
+      AgentCore Gateway ARN. When set, the participant runtime calls the
+      deployed Gateway; there is no local policy path. Empty when the
+      AgentCore stack is not deployed, in which case the Policy receipt
+      reports unevaluated rather than passing.
+
+  GatewayUrl:
+    Type: String
+    Default: ""
+    Description: MCP endpoint the controlled executor sends mutation requests to.
+
+  ExecutorSecretArn:
+    Type: String
+    Description: Managed secret for the executor login, provisioned by this host's bootstrap.
+
+  LiveAgentReaderSecretArn:
+    Type: String
+    AllowedPattern: arn:(aws|aws-cn|aws-us-gov):secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+
+    Description: >
+      Managed secret for the AgentEats Agent's statistics-only login, provisioned by
+      this host's bootstrap and read by the diagnostics Lambda. It lives in the
+      database stack because the AgentCore stack deploys before this one.
+
+  ExecutorTargetName:
+    Type: String
+    Default: ""
+    Description: >
+      Gateway target that fronts the executor Lambda. Empty when the AgentCore
+      policy stack is not deployed, the same as GatewayArn/GatewayUrl/PolicyEngineId.
+
+  DiagnosticsTargetName:
+    Type: String
+    Default: ""
+    Description: >
+      Gateway target that serves the AgentEats Agent's read-only tools. Empty when the
+      AgentCore policy stack is not deployed, like ExecutorTargetName.
+
+  MapProvider:
+    Type: String
+    Default: location
+    AllowedValues:
+      - location
+      - mock
+    Description: >
+      Which MapProvider the CITY surface uses. The map is immersion, never an
+      eval dependency, so the mock provider is a supported configuration and a
+      Location outage degrades to a stylized grid instead of blocking a lab.
+
+  AssetsBucketName:
+    Type: String
+
+  AssetsBucketPrefix:
+    Type: String
+
+  SourceArchiveName:
+    Type: String
+    Default: eval-skills-source.zip
+
+  EditorLauncherArchiveName:
+    Type: String
+    AllowedPattern: "^editor-launcher-[0-9a-f]{16}\\.zip$"
+
+  EditorLauncherCodeSha256:
+    Type: String
+    AllowedPattern: "^[A-Za-z0-9+/]{43}=$"
+    Description: >
+      Base64 SHA-256 of the reviewed editor launcher package (the form Lambda reports as
+      CodeSha256). EditorLauncherCodeCheck refuses any other upload.
+
+  InfrastructureRevision:
+    Type: String
+    AllowedPattern: "^[0-9a-f]{64}$"
+
+  SourceRevision:
+    Type: String
+    AllowedPattern: "^[0-9a-f]{40}$"
+
+  SourceArchiveSha256:
+    Type: String
+    AllowedPattern: "^[0-9a-f]{64}$"
+
+  InstanceType:
+    Type: String
+    Default: c7g.xlarge
+    AllowedValues:
+      - c7g.xlarge
+      - c7g.2xlarge
+    Description: >
+      The host's first choice. When no zone has capacity for it, the editor launcher
+      tries the next of m7g, c8g, m8g, c6g and m6g at xlarge in every zone.
+
+  VolumeSize:
+    Type: Number
+    Default: 60
+    MinValue: 30
+    MaxValue: 200
+
+  ComparisonPairConcurrency:
+    Type: String
+    Default: "1"
+    AllowedValues:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
+      - "5"
+    Description: >
+      Written to .env as WORKSHOP_COMPARISON_PAIR_CONCURRENCY. The backend refuses
+      to start on any value outside 1 to 5.
+
+  EvaluationProvider:
+    Type: String
+    Default: backend
+    AllowedValues: [backend, agentcore]
+    Description: >
+      AgentCore Evaluations is in test. Select agentcore for deployed validation;
+      keep backend for participants until that validation passes. No automatic fallback.
+
+  ComparisonJudgeConcurrency:
+    Type: String
+    Default: "2"
+    AllowedValues:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
+      - "5"
+      - "6"
+      - "7"
+      - "8"
+    Description: >
+      Written to .env as WORKSHOP_COMPARISON_JUDGE_CONCURRENCY. The backend refuses
+      to start on any value outside 1 to 8.
+
+Mappings:
+  # The host's image, pinned by ID per Region: Amazon Linux 2023 release 2023.12.20261120, the
+  # default kernel (6.18), arm64. An AL2023 image is locked to its release's package repository,
+  # so this ID also fixes every dnf install below (AL2023_RELEASE in the bootstrap). There is
+  # no x86_64 entry: the Code Editor archive and every InstanceTypes entry are arm64 Graviton.
+  # Refresh deliberately, one change, as docs/build-reference.md (Refreshing the host image)
+  # says; test_host_image_pins.py holds the Regions, the names and the release together.
+  # The images are deprecated by EC2 on 2027-02-18; a deprecated image still launches by ID.
+  HostImage:
+    us-east-1:
+      Arm64: ami-04af8b6fff5606f81
+      Arm64Name: al2023-ami-2023.12.20261120.0-kernel-6.18-arm64
+    us-west-2:
+      Arm64: ami-0a63bc26aeb544e31
+      Arm64Name: al2023-ami-2023.12.20261120.0-kernel-6.18-arm64
+
+Conditions:
+  UsesManagedEvaluations: !Equals [!Ref EvaluationProvider, agentcore]
+  UsesLocationMap: !Equals [!Ref MapProvider, location]
+  # GatewayArn is "" when the AgentCore policy stack is not deployed (see the
+  # parameter description above); an empty string is not a valid IAM Resource
+  # ARN, so the grant below must be conditional or this stack fails to deploy
+  # whenever EnableAgentCorePolicy is false.
+  HasGatewayArn: !Not [!Equals [!Ref GatewayArn, ""]]
+  # A web ACL for CloudFront can be created only in us-east-1. In another deployable Region,
+  # the fallback when us-east-1 is disrupted, AgentEats keeps Cognito sign-in and the origin
+  # header but has no AWS WAF; the facilitator guide says so.
+  CreatesCloudFrontWebAcl: !Equals [!Ref "AWS::Region", us-east-1]
+
+Resources:
+  CodeEditorCredentials:
+    Type: AWS::SecretsManager::Secret
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_149
+            comment: >-
+              CodeEditorCredentials uses the AWS managed key aws/secretsmanager and is read by
+              SecretReader (to hand the token to CloudFormation for the origin-verify header and the
+              Code Editor URL), by the host's InstanceRole, and by the bootstrap; a CMK needs key
+              policy access for each reader and for CloudFormation's dynamic-reference resolution,
+              and a missed grant would lock participants out of a 72-hour disposable account.
+      guard:
+        SuppressedRules:
+          # CodeEditorCredentials: its value is the Code Editor tkn in every participant's URL and
+          # the CloudFront origin-verify header; it lives for one 72-hour event, the stack has no
+          # rotation Lambda, and rotating it mid-event would break participants.
+          - SECRETSMANAGER_ROTATION_ENABLED_CHECK
+          # CodeEditorCredentials uses the AWS managed key aws/secretsmanager and is read by
+          # SecretReader (to hand the token to CloudFormation for the origin-verify header and the
+          # Code Editor URL), by the host's InstanceRole, and by the bootstrap; a CMK needs key
+          # policy access for each reader and for CloudFormation's dynamic-reference resolution, and
+          # a missed grant would lock participants out of a 72-hour disposable account.
+          - SECRETSMANAGER_USING_CMK
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub eval-skills/${WorkshopId}/code-editor
+      Description: Code Editor connection token and loopback backend API key
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"participant"}'
+        GenerateStringKey: password
+        PasswordLength: 24
+        ExcludePunctuation: true
+
+  AgentEatsCredentials:
+    Type: AWS::SecretsManager::Secret
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_149
+            comment: >-
+              AgentEatsCredentials uses the AWS managed key aws/secretsmanager and is read by
+              SecretReader (it names the Cognito user and fills the stack outputs), by the host's
+              InstanceRole and by the sign-in setup command (participants paste this password to
+              sign in); a CMK needs key policy access for each reader and for CloudFormation's
+              dynamic-reference resolution, and a missed grant would lock participants out of a
+              72-hour disposable account.
+      guard:
+        SuppressedRules:
+          # AgentEatsCredentials: it is the sign-in password participants have pasted; it lives for
+          # one 72-hour event, the stack has no rotation Lambda, and rotating it mid-event would
+          # break participants.
+          - SECRETSMANAGER_ROTATION_ENABLED_CHECK
+          # AgentEatsCredentials uses the AWS managed key aws/secretsmanager and is read by
+          # SecretReader (it names the Cognito user and fills the stack outputs), by the host's
+          # InstanceRole and by the sign-in setup command (participants paste this password to sign
+          # in); a CMK needs key policy access for each reader and for CloudFormation's
+          # dynamic-reference resolution, and a missed grant would lock participants out of a
+          # 72-hour disposable account.
+          - SECRETSMANAGER_USING_CMK
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub eval-skills/${WorkshopId}/agenteats
+      Description: AgentEats Cognito participant credentials. Never placed in a URL.
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"participant"}'
+        GenerateStringKey: password
+        PasswordLength: 24
+        ExcludePunctuation: true
+        # Participants paste it, but some read it off a second screen: no 0/O, 1/I/l look-alikes.
+        ExcludeCharacters: "0O1Il"
+        # The pool's policy needs a lower case letter, an upper case letter and a number.
+        RequireEachIncludedType: true
+
+  SecretReaderRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # SecretReaderRole carries its inline policy ReadCodeEditorCredentials, which belongs to
+          # this role alone and is created and deleted with it; a managed policy would be a second
+          # resource granting the same permissions, and moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ReadCodeEditorCredentials
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref CodeEditorCredentials
+                  - !Ref AgentEatsCredentials
+                  - !Ref DatabaseSecretArn
+
+  # Owned by the stack, so teardown removes it with the function.
+  SecretReaderLogs:
+    Type: AWS::Logs::LogGroup
+    Metadata:
+      guard:
+        SuppressedRules:
+          # SecretReaderLogs keeps 14 days of the SecretReader function's logs (its handler answers
+          # CloudFormation without printing the response body, which holds the secret) and is
+          # deleted with the stack; the CMK would be a new key per event account.
+          - CLOUDWATCH_LOG_GROUP_ENCRYPTED
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RetentionInDays: 14
+
+  SecretReader:
+    Type: AWS::Lambda::Function
+    Metadata:
+      guard:
+        SuppressedRules:
+          # SecretReader is the backing function of a CloudFormation custom resource, called once
+          # per stack create, update and delete; a reserved concurrency value can fail stack
+          # creation in an event account with a low concurrency quota (the reason recorded beside
+          # ExecutorFunction in the AgentCore template).
+          - LAMBDA_CONCURRENCY_CHECK
+          # SecretReader is the backing function of a CloudFormation custom resource, called once
+          # per stack create, update and delete; its outcome returns to CloudFormation as a SUCCESS
+          # or FAILED response and shows in the stack events, so a dead-letter queue would only add
+          # a queue and role permissions for a one-shot provisioning call.
+          - LAMBDA_DLQ_CHECK
+          # SecretReader is the backing function of a CloudFormation custom resource, called once
+          # per stack create, update and delete; it calls the Secrets Manager API and PUTs to the
+          # CloudFormation response URL. The workshop has no VPC endpoints, so a VPC placement would
+          # need NAT egress for these calls, and Lambda network interfaces can delay subnet and
+          # security group deletion at teardown.
+          - LAMBDA_INSIDE_VPC
+    Properties:
+      Architectures:
+        - arm64
+      Handler: index.lambda_handler
+      Runtime: python3.13
+      Role: !GetAtt SecretReaderRole.Arn
+      Timeout: 60
+      LoggingConfig:
+        LogGroup: !Ref SecretReaderLogs
+      Code:
+        ZipFile: |
+          import json
+          import urllib.request
+
+          import boto3
+
+
+          def answer(event, context, status, data, reason):
+              # Not cfnresponse: it prints the whole response body, and Data holds the secret.
+              body = {
+                  "Status": status,
+                  "Reason": reason[:300],
+                  "PhysicalResourceId": event.get("PhysicalResourceId") or context.log_stream_name,
+                  "StackId": event["StackId"],
+                  "RequestId": event["RequestId"],
+                  "LogicalResourceId": event["LogicalResourceId"],
+                  "NoEcho": True,
+                  "Data": data,
+              }
+              request = urllib.request.Request(
+                  event["ResponseURL"],
+                  method="PUT",
+                  data=json.dumps(body).encode(),
+                  headers={"Content-Type": ""},
+              )
+              with urllib.request.urlopen(request, timeout=30):
+                  pass
+
+
+          def lambda_handler(event, context):
+              try:
+                  if event["RequestType"] == "Delete":
+                      answer(event, context, "SUCCESS", {}, "Nothing to delete")
+                      return
+                  secret = boto3.client("secretsmanager").get_secret_value(
+                      SecretId=event["ResourceProperties"]["SecretArn"]
+                  )
+                  answer(event, context, "SUCCESS", json.loads(secret["SecretString"]), "Read")
+              except Exception as error:
+                  reason = "Reading the secret failed (" + type(error).__name__ + "): " + str(error)
+                  answer(event, context, "FAILED", {}, reason)
+
+  SecretPlaintext:
+    Type: Custom::SecretReader
+    Properties:
+      ServiceToken: !GetAtt SecretReader.Arn
+      SecretArn: !Ref CodeEditorCredentials
+
+  AgentEatsSecretPlaintext:
+    Type: Custom::SecretReader
+    Properties:
+      ServiceToken: !GetAtt SecretReader.Arn
+      SecretArn: !Ref AgentEatsCredentials
+
+  DatabaseSecretPlaintext:
+    Type: Custom::SecretReader
+    Properties:
+      ServiceToken: !GetAtt SecretReader.Arn
+      SecretArn: !Ref DatabaseSecretArn
+
+  # Amazon Location key for the CITY basemap and cached route geometry.
+  #
+  # CloudFormation deliberately does not expose the key *value* — only its name
+  # and ARN — so the bootstrap resolves the value with `aws location describe-key`
+  # and writes it into the AgentEats app environment. Restrictions are narrow: two
+  # map actions plus point-to-point routing against the default providers, and
+  # nothing else. Places, isolines, matrix routing, and waypoint optimization are
+  # all excluded because the workshop never calls them. GetTile + GetStaticMap
+  # is the complete GeoMaps V2 key surface: style descriptor, glyphs, and
+  # sprites are served unauthenticated (no geo-maps IAM action exists for them),
+  # so MapLibre style loading needs nothing beyond these.
+  #
+  # AllowReferers is intentionally not set: the only referer would be the
+  # CloudFront distribution created in this same stack, and referencing it here
+  # is circular. The key is scoped by action and provider instead, and it lives
+  # for the lifetime of a disposable participant account.
+  MapApiKey:
+    Type: AWS::Location::APIKey
+    Condition: UsesLocationMap
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      KeyName: !Sub eval-skills-${WorkshopId}-map
+      Description: AgentEats CITY basemap, tiles and route geometry only.
+      NoExpiry: true
+      ForceDelete: true
+      Restrictions:
+        AllowActions:
+          - geo-maps:GetTile
+          - geo-maps:GetStaticMap
+          - geo-routes:CalculateRoutes
+        AllowResources:
+          - !Sub arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default
+          - !Sub arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+
+  FridaySourceControllerRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # FridaySourceControllerRole carries its inline policy WriteFridaySourceStopReceipts,
+          # which belongs to this role alone and is created and deleted with it; a managed policy
+          # would be a second resource granting the same permissions, and moving it is a property
+          # change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      RoleName: !Sub eval-skills-${WorkshopId}-source-controller
+      Description: >
+        Facilitator-controlled identity that attests the leaking Friday release
+        was stopped. The participant role and executor cannot assume or write as
+        this controller.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WriteFridaySourceStopReceipts
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: CreateSourceStopReceipt
+                Effect: Allow
+                Action: ssm:PutParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/eval-skills/${WorkshopId}/source-stop-receipts/*
+              - Sid: KeepSourceStopReceiptsImmutable
+                Effect: Deny
+                Action: ssm:PutParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/eval-skills/${WorkshopId}/source-stop-receipts/*
+                Condition:
+                  StringEquals:
+                    ssm:Overwrite: "true"
+      Tags:
+        - Key: Project
+          Value: eval-driven-aurora-skills
+        - Key: WorkshopId
+          Value: !Ref WorkshopId
+
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # InstanceRole carries its inline policy EvalSkillsWorkshopRuntime, which belongs to this
+          # role alone and is created and deleted with it; a managed policy would be a second
+          # resource granting the same permissions, and moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      RoleName: !Sub eval-skills-${WorkshopId}-participant
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: EvalSkillsWorkshopRuntime
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadThisBootstrapMetadata
+                Effect: Allow
+                Action: cloudformation:DescribeStackResource
+                Resource: !Ref AWS::StackId
+              - Sid: ReadWorkshopSource
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::${AssetsBucketName}/${AssetsBucketPrefix}*
+              - Sid: ReadAuroraSecret
+                Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref CodeEditorCredentials
+                  - !Ref AgentEatsCredentials
+                  - !Ref DatabaseSecretArn
+                  - !Ref LiveAgentReaderSecretArn
+              - Sid: InspectLiveAgentReaderSecret
+                Effect: Allow
+                Action: secretsmanager:DescribeSecret
+                Resource: !Ref LiveAgentReaderSecretArn
+              # provision-executor-login.py (source repo) describe_secret's this
+              # secret every run, then reads its existing credentials and
+              # provisions the database role to match them. The secret itself
+              # is never written back to.
+              - Sid: DescribeExecutorSecret
+                Effect: Allow
+                Action: secretsmanager:DescribeSecret
+                Resource: !Ref ExecutorSecretArn
+              - Sid: ProvisionLiveAgentReader
+                Effect: Allow
+                Action:
+                  - rds-data:ExecuteStatement
+                  - rds-data:BeginTransaction
+                  - rds-data:CommitTransaction
+                  - rds-data:RollbackTransaction
+                Resource: !Ref DatabaseClusterArn
+              - Sid: InspectLiveAgentRuntime
+                Effect: Allow
+                Action: bedrock-agentcore:GetAgentRuntime
+                Resource: !Sub
+                  - arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:runtime/AgentEats_Agent_${RuntimeSuffix}-*
+                  - RuntimeSuffix: !Join ["_", !Split ["-", !Ref WorkshopId]]
+
+              - Sid: ConfigureAgentEatsIdentity
+                Effect: Allow
+                Action:
+                  - cognito-idp:AdminSetUserPassword
+                  - cognito-idp:DescribeUserPoolClient
+                Resource: !GetAtt WorkshopUserPool.Arn
+              - Sid: ReadFridayAuthorityReceipts
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/eval-skills/${WorkshopId}/approval-receipts/*
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/eval-skills/${WorkshopId}/source-stop-receipts/*
+              - Sid: InspectFridayReceiptWriter
+                Effect: Allow
+                Action: ssm:DescribeParameters
+                Resource: "*"
+              - Sid: DescribeAurora
+                Effect: Allow
+                Action:
+                  - rds:DescribeDBClusters
+                  - rds:DescribeDBInstances
+                  - rds:DescribeDBProxies
+                  - rds:DescribeDBProxyTargetGroups
+                  - rds:DescribeDBProxyTargets
+                Resource: "*"
+              # The DatabaseInsightsAdapter. Performance Insights is a
+              # metrics-only read surface; these five operations are exactly the
+              # ones the adapter calls for DB load, load by wait event, top
+              # tokenized SQL, and full statement detail. Scoped to this
+              # account's RDS PI metric resources.
+              - Sid: ReadDatabaseInsights
+                Effect: Allow
+                Action:
+                  - pi:DescribeDimensionKeys
+                  - pi:GetDimensionKeyDetails
+                  - pi:GetResourceMetrics
+                  - pi:ListAvailableResourceDimensions
+                  - pi:ListAvailableResourceMetrics
+                Resource:
+                  - !Sub arn:${AWS::Partition}:pi:${AWS::Region}:${AWS::AccountId}:metrics/rds/${WriterDbiResourceId}
+                  - !Sub arn:${AWS::Partition}:pi:${AWS::Region}:${AWS::AccountId}:metrics/rds/${ReaderDbiResourceId}
+              # The CloudWatchAdapter: CPUUtilization, DatabaseConnections, and
+              # AuroraReplicaLag for the Super Bowl scenario, plus the workshop's
+              # own business metrics. Neither operation has a resource type, so
+              # both are necessarily granted on "*"; they are read-only and
+              # cannot expose anything outside this participant account.
+              - Sid: ReadCloudWatchMetrics
+                Effect: Allow
+                Action:
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:ListMetrics
+                Resource: "*"
+              # The workshop's `watch` command reads the AgentEats Agent's tool-call
+              # spans during a comparison. Read-only and scoped to the aws/spans
+              # log group: no Runtime logs and no X-Ray. CloudWatch Logs encrypts
+              # the group, so the decrypt grant holds only through Logs and only
+              # for it. logs:StopQuery cancels a query that timed out; it has no
+              # resource type, so it is granted on "*" and pinned to this region.
+              - Sid: QueryAgentSpans
+                Effect: Allow
+                Action:
+                  - logs:StartQuery
+                  - logs:GetQueryResults
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:aws/spans:*
+              # The box's readiness record (scripts/event_readiness.py): write only
+              # to its own log group, one stream per instance, and read only this
+              # cluster's PostgreSQL log, where a RAISE WARNING probe must arrive.
+              - Sid: WriteEventReadiness
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${ReadinessLogGroup}:*
+              - Sid: ReadDatabaseLogForReadiness
+                Effect: Allow
+                Action: logs:FilterLogEvents
+                Resource: !Sub
+                  - arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/rds/cluster/${ClusterId}/postgresql:*
+                  - ClusterId: !Select [6, !Split [":", !Ref DatabaseClusterArn]]
+              - Sid: StopAgentSpanQueries
+                Effect: Allow
+                Action: logs:StopQuery
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              - Sid: DecryptAgentSpansThroughCloudWatchLogs
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub logs.${AWS::Region}.amazonaws.com
+                  StringLike:
+                    kms:EncryptionContext:aws:logs:arn: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:aws/spans
+              - Sid: InspectWorkshopModels
+                Effect: Allow
+                Action:
+                  - bedrock:GetFoundationModel
+                  - bedrock:ListFoundationModels
+                Resource: "*"
+              - !If
+                - UsesManagedEvaluations
+                - Sid: EvaluateLabAdvice
+                  Effect: Allow
+                  Action: [bedrock-agentcore:Evaluate, bedrock-agentcore:GetEvaluator]
+                  Resource:
+                    - !GetAtt EvaluationsStack.Outputs.OpusEvaluatorArn
+                    - !GetAtt EvaluationsStack.Outputs.SonnetEvaluatorArn
+                - !Ref AWS::NoValue
+              - !If
+                - UsesManagedEvaluations
+                - Sid: InvokeManagedReviewers
+                  Effect: Allow
+                  Action: [lambda:InvokeFunction, lambda:GetFunction]
+                  Resource:
+                    - !GetAtt EvaluationsStack.Outputs.OpusFunctionArn
+                    - !GetAtt EvaluationsStack.Outputs.SonnetFunctionArn
+                - !Ref AWS::NoValue
+              - !If
+                - UsesManagedEvaluations
+                - Sid: ReadManagedReviews
+                  Effect: Allow
+                  Action: s3:GetObject
+                  Resource: !Sub '${EvaluationsStack.Outputs.ResultsBucketArn}/reviews/*'
+                - !Ref AWS::NoValue
+              - !If
+                - UsesManagedEvaluations
+                - Sid: DecryptManagedReviews
+                  Effect: Allow
+                  Action: kms:Decrypt
+                  Resource: !GetAtt EvaluationsStack.Outputs.ResultsKeyArn
+                  Condition:
+                    StringEquals:
+                      kms:ViaService: !Sub s3.${AWS::Region}.${AWS::URLSuffix}
+                - !Ref AWS::NoValue
+              - Sid: InvokeWorkshopModels
+                Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                Resource:
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-opus-5
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-5
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-opus-5
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-sonnet-5
+              # Bedrock creates third-party model subscriptions on first use.
+              # Limit Marketplace access to calls forwarded by Bedrock; the
+              # invocation statement above permits only the two workshop models.
+              # https://aws.amazon.com/blogs/security/simplified-amazon-bedrock-model-access/
+              - Sid: EnableModelsThroughBedrockOnly
+                Effect: Allow
+                Action:
+                  - aws-marketplace:ViewSubscriptions
+                  - aws-marketplace:Subscribe
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:CalledViaLast: bedrock.amazonaws.com
+              - !If
+                - HasGatewayArn
+                - Sid: InvokeTheWorkshopGateway
+                  Effect: Allow
+                  Action: bedrock-agentcore:InvokeGateway
+                  Resource: !Ref GatewayArn
+                - !Ref "AWS::NoValue"
+              - Sid: ReadTheExecutorSecretForProvisioning
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref ExecutorSecretArn
+              # Resolve the Location key value at bootstrap. CloudFormation does
+              # not return it, so this is the only way to get it into the
+              # AgentEats app environment.
+              - !If
+                - UsesLocationMap
+                - Sid: ResolveMapApiKey
+                  Effect: Allow
+                  Action: geo:DescribeKey
+                  Resource: !GetAtt MapApiKey.KeyArn
+                - !Ref "AWS::NoValue"
+              # Server-side route geometry for the courier animation. Cached into
+              # the scenario seed so replay is stable and a Location outage cannot
+              # change what a run does.
+              - !If
+                - UsesLocationMap
+                - Sid: CacheRouteGeometry
+                  Effect: Allow
+                  Action: geo-routes:CalculateRoutes
+                  Resource: !Sub arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default
+                - !Ref "AWS::NoValue"
+
+  # Each box's readiness record (scripts/event_readiness.py), one stream per
+  # instance. Facilitators read it with the event's Ops credentials; participants
+  # never see it.
+  ReadinessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Metadata:
+      guard:
+        SuppressedRules:
+          # ReadinessLogGroup keeps 30 days of host readiness receipts and is deleted with the stack
+          # (DeletionPolicy Delete); the CMK would be a new key per event account.
+          - CLOUDWATCH_LOG_GROUP_ENCRYPTED
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /aws/eval-skills/readiness
+      RetentionInDays: 30
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref InstanceRole
+
+  BootstrapWaitHandle:
+    Type: AWS::CloudFormation::WaitConditionHandle
+
+  BootstrapWaitCondition:
+    Type: AWS::CloudFormation::WaitCondition
+    DependsOn: EditorInstance
+    Properties:
+      Handle: !Ref BootstrapWaitHandle
+      Timeout: "2700"
+      Count: 1
+
+  CodeEditorLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Metadata:
+      AWS::CloudFormation::Init:
+        config:
+          files:
+            # Records a failed setup as the box's readiness record (scripts/event_readiness.py),
+            # detached and capped so it can never hold the failure signal. The reason is the
+            # one signal_stack sent, or a fixed phrase, never a raw log line.
+            /usr/local/sbin/eval-skills-readiness-failed:
+              mode: "000700"
+              owner: root
+              group: root
+              content: |
+                #!/bin/bash
+                reason="setup failed; see /var/log/eval-skills-bootstrap.log"
+                if [ -s /run/eval-skills-bootstrap-reason ]; then
+                  reason="$(head -c 500 /run/eval-skills-bootstrap-reason)"
+                else
+                  for phrase in "Endpoint failed readiness" \
+                      "Protected app route did not fail closed" \
+                      "Executor login provisioning failed" \
+                      "Reader endpoint did not answer" \
+                      "Backend dependencies failed readiness" \
+                      "Participant psql could NOT reach Aurora"; do
+                    if grep -q "$phrase" /var/log/eval-skills-bootstrap.log 2>/dev/null; then
+                      reason="$phrase"
+                    fi
+                  done
+                fi
+                script=/workshop/scripts/event_readiness.py
+                [ -f "$script" ] || exit 0
+                python=/usr/bin/python3
+                [ -x /workshop/.venv/bin/python ] && python=/workshop/.venv/bin/python
+                systemd-run --no-block --collect --property=RuntimeMaxSec=200 \
+                  "$python" "$script" --record --cap 180 --failed "$reason" >/dev/null 2>&1 || true
+            /usr/local/sbin/eval-skills-bootstrap:
+              mode: "000700"
+              owner: root
+              group: root
+              content: !Sub |
+                #!/bin/bash
+                set -Eeuo pipefail
+                # Appended, so a run that a reboot interrupted stays readable beside the next one.
+                exec > >(tee -a /var/log/eval-skills-bootstrap.log | logger -t eval-skills-bootstrap -s 2>/dev/console) 2>&1
+                install -d -o root -g root -m 755 /var/lib/eval-skills
+                echo "Host setup run on boot $(cat /proc/sys/kernel/random/boot_id), $(date -u +%FT%TZ)" \
+                  | tee -a /var/lib/eval-skills/setup-runs
+
+                # A shutdown or reboot is not a failed setup: the eval-skills-setup unit runs this
+                # script again on the next boot, until it writes the ready marker.
+                host_is_stopping() {
+                  [ "$(systemctl is-system-running 2>/dev/null || true)" = stopping ]
+                }
+
+                signal_stack() {
+                  local status="$1"
+                  local reason="$2"
+                  local payload
+                  if [ "$status" = FAILURE ] && host_is_stopping; then
+                    echo "Host setup was interrupted by a shutdown or reboot; it runs again on the next boot."
+                    exit 0
+                  fi
+                  # Report only fixed stage/error markers, never arbitrary log
+                  # lines, command arguments, DSNs, tokens or generated secrets.
+                  payload="$(python3 - "$status" "$reason" <<'PY'
+                import json, pathlib, re, sys
+                status, reason = sys.argv[1:]
+                if status == 'FAILURE':
+                    path = pathlib.Path('/var/log/eval-skills-bootstrap.log')
+                    lines = path.read_text(errors='replace').splitlines()[-100:] if path.exists() else []
+                    stages = [m.group(1) for line in lines if (m := re.match(r'^>> (\d+/\d+)', line))]
+                    errors = sorted(set(re.findall(r'\b(?:AccessDeniedException|ThrottlingException|ModuleNotFoundError|ValidationException|ServiceUnavailableException|ModelNotReadyException|ConnectionError|TimeoutError|PythonSandboxUnavailable)\b', '\n'.join(lines))))
+                    if stages:
+                        reason += '; preflight stage ' + stages[-1]
+                    if errors:
+                        reason += '; observed ' + ', '.join(errors)
+                if status == 'FAILURE':
+                    # The readiness record names the same reason CloudFormation gets.
+                    try:
+                        pathlib.Path('/run/eval-skills-bootstrap-reason').write_text(reason[:500])
+                    except OSError:
+                        pass
+                print(json.dumps({'Status': status, 'Reason': reason[:900], 'UniqueId': 'bootstrap', 'Data': status}))
+                PY
+                  )"
+                  # The marker tells the user-data trap that this script already
+                  # delivered the signal: a second PUT with the same UniqueId can
+                  # overwrite the informative reason before CloudFormation reads it.
+                  if curl -fsS -X PUT -H 'Content-Type:' \
+                    --data-binary "$payload" \
+                    '${BootstrapWaitHandle}'; then
+                    : > "$SIGNAL_MARKER"
+                  fi
+                }
+                SIGNAL_MARKER=/run/eval-skills-bootstrap-signalled
+                rm -f "$SIGNAL_MARKER"
+                trap 'signal_stack FAILURE "Bootstrap failed near line $LINENO"' ERR
+
+                # The one place the pinned models are named. The .env below is
+                # written from these, and the warm-up uses them first.
+                WORKSHOP_AGENT_MODEL_ID=global.anthropic.claude-opus-5
+                JUDGE_MODEL_ID=global.anthropic.claude-sonnet-5
+
+                WORKSHOP_USER=participant
+                WORKSHOP_HOME=/workshop
+                TOKEN='${SecretPlaintext.password}'
+                SOURCE_ZIP=/tmp/${SourceArchiveName}
+
+                # A fresh account starts a model's Marketplace activation on its first
+                # call. Start it now, in the background, so it runs during the installs
+                # and preflight's wait is short. Best effort: it never fails or delays
+                # the bootstrap, and logs only a fixed outcome, never the error text.
+                warm_model() {
+                  local role="$1" model="$2"
+                  if timeout 90 aws bedrock-runtime converse --model-id "$model" \
+                    --messages '[{"role":"user","content":[{"text":"ping"}]}]' \
+                    --inference-config '{"maxTokens":1}' \
+                    --region "${AWS::Region}" > /dev/null 2>&1; then
+                    echo "model warm-up: $role model $model ready"
+                  else
+                    echo "model warm-up: $role model $model not ready yet; preflight waits for it"
+                  fi
+                }
+                (
+                  trap - ERR
+                  warm_model agent "$WORKSHOP_AGENT_MODEL_ID" &
+                  warm_model judge "$JUDGE_MODEL_ID" &
+                  wait
+                ) &
+
+                # BEGIN host image and JDK pins
+                # The image is locked to its release's repository (the Mappings table above), so
+                # dnf resolves every package from AL2023_RELEASE. Nothing may unlock it: no
+                # --releasever and no /etc/dnf/vars/releasever. The Corretto build is the one that
+                # release holds (docs/build-reference.md, Refreshing the host image), and CI runs
+                # the same build. test_host_image_pins.py holds every copy of these four values.
+                AL2023_RELEASE=2023.12.20261120
+                CORRETTO_VERSION=21.0.13.1.2
+                CORRETTO_RELEASE=1.amzn2023.1
+                CORRETTO_RUNTIME=21.0.13.1+2-LTS
+                # Fails the stack with a reason that names the pin, before any later step.
+                pin_failed() {
+                  echo "$1" >&2
+                  signal_stack FAILURE "$1"
+                  exit 1
+                }
+                release_seen="$(rpm -q --qf '%{VERSION}' system-release)"
+                if [ "$release_seen" != "$AL2023_RELEASE" ]; then
+                  pin_failed "Host image is Amazon Linux $release_seen, not the pinned $AL2023_RELEASE"
+                fi
+                # What dnf will use, read from dnf itself: an override file may take other forms.
+                # Only a value that is read and differs fails; an unreadable value falls back to
+                # the override file check.
+                release_effective="$(timeout 30 /usr/bin/python3 -c 'import dnf; b = dnf.Base(); b.conf.substitutions.update_from_etc("/"); print(b.conf.substitutions["releasever"])' 2>/dev/null | tail -n1 || true)"
+                if [ -n "$release_effective" ]; then
+                  if [ "$release_effective" != "$AL2023_RELEASE" ]; then
+                    pin_failed "dnf resolves packages from release $release_effective, not the pinned $AL2023_RELEASE"
+                  fi
+                elif [ -e /etc/dnf/vars/releasever ] \
+                  && [ "$(cat /etc/dnf/vars/releasever)" != "$AL2023_RELEASE" ]; then
+                  pin_failed "The dnf releasever override is not the pinned $AL2023_RELEASE"
+                fi
+                # END host image and JDK pins
+
+                dnf install -y git jq zip unzip tar gzip nginx shadow-utils openssl ca-certificates \
+                  nodejs22 nodejs22-npm python3.13 python3.13-pip python3.13-setuptools \
+                  postgresql18 java-21-amazon-corretto-devel-$CORRETTO_VERSION-$CORRETTO_RELEASE bubblewrap
+                # BEGIN JDK read-back
+                jdk_seen="$(rpm -q --qf '%{VERSION}-%{RELEASE}' java-21-amazon-corretto-devel)"
+                if [ "$jdk_seen" != "$CORRETTO_VERSION-$CORRETTO_RELEASE" ]; then
+                  pin_failed "JDK package is $jdk_seen, not the pinned $CORRETTO_VERSION-$CORRETTO_RELEASE"
+                fi
+                jdk_home="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+                if ! grep -Fxq "JAVA_RUNTIME_VERSION=\"$CORRETTO_RUNTIME\"" "$jdk_home/release"; then
+                  pin_failed "The JDK on PATH is not Corretto $CORRETTO_RUNTIME"
+                fi
+                # END JDK read-back
+                alternatives --set node /usr/bin/node-22
+                node -e '
+                  const [major] = process.versions.node.split(".").map(Number);
+                  if (major < 22) process.exit(1);
+                '
+                # AL2023's own postgresql18 matches the Aurora PostgreSQL 18 server; the
+                # RHEL/PGDG builds need libldap.so.2, which AL2023 lacks.
+                psql --version | grep -Eq '^psql \(PostgreSQL\) 18\.'
+
+                # Aurora's server certificates chain to the RDS root CAs. With
+                # PGSSLMODE=verify-full in .env, every libpq client that takes its
+                # TLS mode from the environment (psql, the backend, the A2A
+                # specialist, provisioning, preflight and the week lanes, which pass
+                # it to the checkout workers) verifies the certificate and the host
+                # name against this bundle. The Midweek observer sets its own mode
+                # (require), so it verifies the CA but not the host name. Required, so a
+                # download that is not a PEM bundle of parseable certificates fails
+                # the bootstrap.
+                # The Midweek JDBC workers reach RDS Proxy, whose ACM certificate
+                # they verify against the JDK trust store instead.
+                # BEGIN RDS CA bundle
+                RDS_CA_BUNDLE=/etc/pki/rds/global-bundle.pem
+                RDS_CA_DOWNLOAD="$(mktemp)"
+                curl -fsSL --retry 3 --retry-delay 2 \
+                  https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
+                  -o "$RDS_CA_DOWNLOAD"
+                RDS_CA_COUNT="$(grep -c -- '-----BEGIN CERTIFICATE-----' "$RDS_CA_DOWNLOAD" || true)"
+                if [ "$RDS_CA_COUNT" -lt 1 ] \
+                  || ! openssl crl2pkcs7 -nocrl -certfile "$RDS_CA_DOWNLOAD" -out /dev/null 2>/dev/null; then
+                  echo "RDS CA bundle is not a PEM bundle of certificates; refusing to continue." >&2
+                  exit 1
+                fi
+                install -d -m 755 "$(dirname "$RDS_CA_BUNDLE")"
+                install -m 644 "$RDS_CA_DOWNLOAD" "$RDS_CA_BUNDLE"
+                rm -f "$RDS_CA_DOWNLOAD"
+                echo "RDS CA bundle installed: $RDS_CA_COUNT certificates at $RDS_CA_BUNDLE"
+                # END RDS CA bundle
+
+                if ! id "$WORKSHOP_USER" >/dev/null 2>&1; then
+                  useradd -m -s /bin/bash "$WORKSHOP_USER"
+                fi
+                usermod -aG systemd-journal "$WORKSHOP_USER" || true
+
+                mkdir -p "$WORKSHOP_HOME"
+                chown "$WORKSHOP_USER:$WORKSHOP_USER" "$WORKSHOP_HOME"
+
+                export CodeEditorUser="$WORKSHOP_USER"
+                # Verified against AWS's ARM64 manifest and downloaded bytes. Avoid
+                # executing a mutable installer or selecting a different editor at boot.
+                CODE_EDITOR_VERSION=v1.101.2
+                CODE_EDITOR_ARCHIVE=code-editor-server-v1.101.2-1788405257.558852773-linux-arm64.tar.gz
+                CODE_EDITOR_SHA256=89470118b8c4cbef6c4b7b3d4c0b5d8c9ccda7e6a69c1a9469cbbf4b37c69d82
+                CODE_EDITOR_FOLDER="/home/$WORKSHOP_USER/.local/lib/code-editor-$CODE_EDITOR_VERSION-linux-arm64"
+                curl -fsSL --retry 3 --retry-delay 2 \
+                  "https://code-editor.amazonaws.com/content/code-editor-server/dist/$CODE_EDITOR_VERSION/$CODE_EDITOR_ARCHIVE" \
+                  -o /tmp/code-editor-server.tar.gz
+                printf '%s  %s\n' "$CODE_EDITOR_SHA256" /tmp/code-editor-server.tar.gz | sha256sum --check -
+                # Name every parent: install -d gives the owner only to the folders it is
+                # given, so an implicit ~/.local or ~/.local/lib would stay root's.
+                install -d -o "$WORKSHOP_USER" -g "$WORKSHOP_USER" \
+                  "/home/$WORKSHOP_USER/.local" "/home/$WORKSHOP_USER/.local/lib" \
+                  "$CODE_EDITOR_FOLDER" "/home/$WORKSHOP_USER/.local/bin"
+                tar -xzf /tmp/code-editor-server.tar.gz -C "$CODE_EDITOR_FOLDER"
+                chown -R "$WORKSHOP_USER:$WORKSHOP_USER" "$CODE_EDITOR_FOLDER"
+                ln -sf "$CODE_EDITOR_FOLDER/dist/bin/code-editor-server" "/home/$WORKSHOP_USER/.local/bin/code-editor-server"
+                rm -f /tmp/code-editor-server.tar.gz
+                CODE_EDITOR_CMD="/home/$WORKSHOP_USER/.local/bin/code-editor-server"
+                test -x "$CODE_EDITOR_CMD"
+
+                aws s3 cp \
+                  "s3://${AssetsBucketName}/${AssetsBucketPrefix}${SourceArchiveName}" \
+                  "$SOURCE_ZIP" \
+                  --region "${AWS::Region}"
+                printf '%s  %s\n' '${SourceArchiveSha256}' "$SOURCE_ZIP" | sha256sum --check -
+                # BEGIN source extraction guard
+                # Re-running bootstrap must preserve participant edits. Changing
+                # releases on an occupied host requires an explicit backed-up
+                # replacement, rather than an interactive unzip or silent overwrite.
+                if [ -f "$WORKSHOP_HOME/.source-revision" ]; then
+                  if [ "$(cat "$WORKSHOP_HOME/.source-revision")" != '${SourceRevision}' ]; then
+                    echo "Source revision differs; back up participant work and replace this host." >&2
+                    exit 1
+                  fi
+                  echo "Source already installed at this revision; participant files preserved."
+                else
+                  if [ -n "$(find "$WORKSHOP_HOME" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+                    echo "Unversioned or partial workspace; back it up before retrying on an empty host." >&2
+                    exit 1
+                  fi
+                  unzip -q "$SOURCE_ZIP" -d "$WORKSHOP_HOME"
+                  printf '%s\n' '${SourceRevision}' > "$WORKSHOP_HOME/.source-revision"
+                fi
+                # END source extraction guard
+                # BEGIN source archive keeper
+                # Keep the verified archive where the participant can read it but not
+                # change or delete it: root owns the folder and the file, so `init`
+                # can put back a deleted shipped file (scripts/shipped_files.py).
+                SOURCE_ARCHIVE_DIR=/opt/eval-skills
+                SOURCE_ARCHIVE="$SOURCE_ARCHIVE_DIR/${SourceArchiveName}"
+                install -d -m 755 -o root -g root "$SOURCE_ARCHIVE_DIR"
+                install -m 444 -o root -g root "$SOURCE_ZIP" "$SOURCE_ARCHIVE"
+                printf '%s  %s\n' '${SourceArchiveSha256}' "$SOURCE_ARCHIVE" | sha256sum --check -
+                # END source archive keeper
+                rm -f "$SOURCE_ZIP"
+                chown -R "$WORKSHOP_USER:$WORKSHOP_USER" "$WORKSHOP_HOME"
+                chmod +x "$WORKSHOP_HOME"/scripts/*.sh
+
+                aws s3 cp \
+                  "s3://${AssetsBucketName}/${AssetsBucketPrefix}midweek-jdbc.zip" \
+                  /tmp/midweek-jdbc.zip --region "${AWS::Region}"
+                # The source-pinned dependency manifest verifies every JAR before
+                # extraction. Compiling and testing the drain uses no database.
+                # The installer runs as root. Create its parent for the participant
+                # first, so later lab initialization can create sibling workspaces.
+                install -d -o "$WORKSHOP_USER" -g "$WORKSHOP_USER" "$WORKSHOP_HOME/.local"
+                python3.13 "$WORKSHOP_HOME/scripts/prepare-midweek-runtime.py" install \
+                  --archive /tmp/midweek-jdbc.zip \
+                  --destination "$WORKSHOP_HOME/.local/midweek-runtime"
+                chown -R "$WORKSHOP_USER:$WORKSHOP_USER" "$WORKSHOP_HOME/.local/midweek-runtime"
+                rm -f /tmp/midweek-jdbc.zip
+
+                # Every value substituted from a parameter or attribute below is
+                # single-quoted, so a later `source .env` and systemd's
+                # EnvironmentFile= both take it as a literal, never shell syntax to
+                # re-evaluate. Plain literals are left unquoted;
+                # scripts/validate-content.py pins several of them verbatim. Safe
+                # only because ' is excluded from DatabaseSecret in
+                # eval-skills-database.yml (its GenerateSecretString
+                # ExcludeCharacters) -- the two must change together.
+                ENV_TMP="$(mktemp "$WORKSHOP_HOME/.env.XXXXXX")"
+                cat > "$ENV_TMP" <<'ENVFILE'
+                AURORA_SQL_BACKEND=psycopg
+                AURORA_CLUSTER_ARN='${DatabaseClusterArn}'
+                AURORA_SECRET_ARN='${DatabaseSecretArn}'
+                AURORA_DATABASE='${DatabaseName}'
+                AGENTEATS_READER_SECRET_ARN='${LiveAgentReaderSecretArn}'
+                WORKSHOP_LIVE_MIDWEEK=1
+                WORKSHOP_LIVE_FRIDAY=1
+                WORKSHOP_LIVE_SUPERBOWL=1
+                MIDWEEK_PROXY_ENDPOINT='${MidweekProxyEndpoint}'
+                MIDWEEK_PROXY_NAME='${MidweekProxyName}'
+                MIDWEEK_DB_SECRET_ARN='${DatabaseSecretArn}'
+                PGHOST='${DatabaseEndpoint}'
+                PGPORT=5432
+                PGDATABASE='${DatabaseName}'
+                PGUSER='${DatabaseSecretPlaintext.username}'
+                PGPASSWORD='${DatabaseSecretPlaintext.password}'
+                PGSSLMODE=verify-full
+                PGSSLROOTCERT=/etc/pki/rds/global-bundle.pem
+                AWS_REGION='${AWS::Region}'
+                AWS_DEFAULT_REGION='${AWS::Region}'
+                WORKSHOP_ALLOW_MUTATIONS=1
+                AURORA_MCP_ALLOW_MUTATIONS=1
+                WORKSHOP_THINKING_BUDGET_TOKENS=2048
+                WORKSHOP_COMPARISON_PAIR_CONCURRENCY='${ComparisonPairConcurrency}'
+                WORKSHOP_COMPARISON_JUDGE_CONCURRENCY='${ComparisonJudgeConcurrency}'
+                WORKSHOP_API_KEY='${SecretPlaintext.password}'
+                WORKSHOP_API_URL=http://127.0.0.1:8000
+                WORKSHOP_HOST=127.0.0.1
+                WORKSHOP_PORT=8000
+                WORKSHOP_BACKEND_URL=http://127.0.0.1:8000
+                WORKSHOP_ISOLATED_PARTICIPANT_DEPLOYMENT=1
+                # The optional chat with each lab's customer (docs/incident-lab.md,
+                # Customer chat). It blocks no step; unset it to hide the chat.
+                WORKSHOP_CUSTOMER_CHAT=1
+                # Stay closed until the Cognito association completes, including
+                # the interval while CloudFront distributions are being created.
+                WORKSHOP_AUTH_REQUIRED=1
+                WORKSHOP_SOURCE_REVISION='${SourceRevision}'
+                PGHOST_READER='${ReaderEndpoint}'
+                AURORA_WRITER_INSTANCE_ID='${WriterInstanceIdentifier}'
+                AURORA_WRITER_DBI_RESOURCE_ID='${WriterDbiResourceId}'
+                AURORA_READER_INSTANCE_ID='${ReaderInstanceIdentifier}'
+                AURORA_READER_DBI_RESOURCE_ID='${ReaderDbiResourceId}'
+                AGENTEATS_POLICY_ENGINE_ID='${PolicyEngineId}'
+                AGENTEATS_GATEWAY_ARN='${GatewayArn}'
+                AGENTEATS_GATEWAY_URL='${GatewayUrl}'
+                AGENTEATS_EXECUTOR_SECRET_ARN='${ExecutorSecretArn}'
+                AGENTEATS_EXECUTOR_TARGET='${ExecutorTargetName}'
+                AGENTEATS_DIAGNOSTICS_TARGET='${DiagnosticsTargetName}'
+                AGENTEATS_MAP_PROVIDER='${MapProvider}'
+                # Compatibility identifier consumed by the source runtime. The
+                # participant-facing specialist name is the AgentEats Agent.
+                AGENTEATS_AGENT_RUNTIME_URL=http://127.0.0.1:9000
+                # Only the loopback backend consults the specialist on this host.
+                AGENTEATS_AGENT_A2A_HOST=127.0.0.1
+                APPROVAL_PARAMETER_PREFIX='/eval-skills/${WorkshopId}/approval-receipts'
+                SOURCE_STOP_PARAMETER_PREFIX='/eval-skills/${WorkshopId}/source-stop-receipts'
+                SOURCE_CONTROLLER_ROLE_ARN='${FridaySourceControllerRole.Arn}'
+                ENVFILE
+                printf 'WORKSHOP_AGENT_MODEL_ID=%s\nJUDGE_MODEL_ID=%s\n' \
+                  "$WORKSHOP_AGENT_MODEL_ID" "$JUDGE_MODEL_ID" >> "$ENV_TMP"
+                printf "WORKSHOP_SOURCE_ARCHIVE='%s'\nWORKSHOP_SOURCE_ARCHIVE_SHA256='%s'\nWORKSHOP_SOURCE_ARCHIVE_REVISION='%s'\n" \
+                  "$SOURCE_ARCHIVE" '${SourceArchiveSha256}' '${SourceRevision}' >> "$ENV_TMP"
+                # A bootstrap retry must retain an already configured sign-in
+                # session and editor redirect. Replace the environment atomically.
+                if [ -f "$WORKSHOP_HOME/.env" ]; then
+                  awk '/^(COGNITO_CLIENT_ID|COGNITO_CLIENT_SECRET|COGNITO_ISSUER|AGENTEATS_AUTH_SECRET|AGENTEATS_PUBLIC_URL|AGENTEATS_SIGN_IN_USERNAME|WORKSHOP_CODE_EDITOR_URL|WORKSHOP_AGENTCORE_RUNTIME_ARN|WORKSHOP_EVALUATION_PROVIDER|WORKSHOP_EVALUATOR_OPUS_ID|WORKSHOP_EVALUATOR_SONNET_ID|WORKSHOP_EVALUATION_RESULTS_BUCKET)=/' \
+                    "$WORKSHOP_HOME/.env" >> "$ENV_TMP"
+                fi
+                chown "$WORKSHOP_USER:$WORKSHOP_USER" "$ENV_TMP"
+                chmod 600 "$ENV_TMP"
+                mv "$ENV_TMP" "$WORKSHOP_HOME/.env"
+
+                # .pgpass lets a bare `psql` authenticate without PGPASSWORD ever
+                # sitting in an interactive shell (.bashrc unsets it below).
+                # pgpass_escape is the reference implementation: .pgpass fields are
+                # colon-delimited, so backslash-escape \ before : -- backslash
+                # first, so the escape char is not itself re-escaped.
+                pgpass_escape() {
+                  local value=$1
+                  value=${!value//\\/\\\\}
+                  value=${!value//:/\\:}
+                  printf '%s' "$value"
+                }
+                PGPASS_HOST="$(pgpass_escape '${DatabaseEndpoint}')"
+                PGPASS_PORT="$(pgpass_escape 5432)"
+                PGPASS_DB="$(pgpass_escape '${DatabaseName}')"
+                PGPASS_USER="$(pgpass_escape '${DatabaseSecretPlaintext.username}')"
+                PGPASS_PASSWORD="$(pgpass_escape '${DatabaseSecretPlaintext.password}')"
+                echo "$PGPASS_HOST:$PGPASS_PORT:$PGPASS_DB:$PGPASS_USER:$PGPASS_PASSWORD" \
+                  > "/home/$WORKSHOP_USER/.pgpass"
+                # The reader endpoint is a separate host name for libpq.
+                if [ -n '${ReaderEndpoint}' ]; then
+                  PGPASS_READER="$(pgpass_escape '${ReaderEndpoint}')"
+                  echo "$PGPASS_READER:$PGPASS_PORT:$PGPASS_DB:$PGPASS_USER:$PGPASS_PASSWORD" \
+                    >> "/home/$WORKSHOP_USER/.pgpass"
+                fi
+                chown "$WORKSHOP_USER:$WORKSHOP_USER" "/home/$WORKSHOP_USER/.pgpass"
+                chmod 600 "/home/$WORKSHOP_USER/.pgpass"
+
+                # The Location key value is not a CloudFormation return value, so
+                # resolve it from the key resource created in this stack. A failure
+                # here must not fail the bootstrap: the map is immersion, never an
+                # eval dependency, so an unresolvable key degrades the CITY surface to
+                # the offline provider and every lab still runs.
+                MAP_API_KEY=""
+                MAP_PROVIDER='${MapProvider}'
+                MAP_KEY_NAME='eval-skills-${WorkshopId}-map'
+                if [ "$MAP_PROVIDER" = "location" ]; then
+                  MAP_API_KEY="$(
+                    aws location describe-key \
+                      --key-name "$MAP_KEY_NAME" \
+                      --region "${AWS::Region}" \
+                      --query Key \
+                      --output text 2>/dev/null || true
+                  )"
+                  if [ -z "$MAP_API_KEY" ] || [ "$MAP_API_KEY" = "None" ]; then
+                    echo "WARN: Location key unresolved; CITY will use the offline provider." >&2
+                    MAP_API_KEY=""
+                    MAP_PROVIDER="mock"
+                  fi
+                fi
+
+                # If the key could not be resolved, keep the server-side view of the
+                # world consistent with what the app will render.
+                if [ "$MAP_PROVIDER" = "mock" ]; then
+                  sed -i 's/^AGENTEATS_MAP_PROVIDER=.*/AGENTEATS_MAP_PROVIDER=mock/' \
+                    "$WORKSHOP_HOME/.env"
+                fi
+
+                # PY is the interpreter every participant-facing verification command
+                # is written against, including the ones Focus Mode's RUN CHECK reveals
+                # (participantTasks.ts) and the ones Workshop Studio content quotes. A
+                # bare `python -m pytest` collects nothing, and the venv is not on PATH,
+                # so without this export those commands fail with `-m: command not
+                # found`. Keep it in step with scripts/install.sh's VENV default.
+                #
+                # Marker-delimited so a re-run replaces this block instead of
+                # duplicating it. PGPASSWORD is unset right after sourcing .env so
+                # every new shell keeps PGHOST/PGUSER/PGDATABASE/PGSSLMODE but never
+                # the password; a bare psql authenticates via ~/.pgpass instead. The
+                # troubleshooting guide's own explicit `source .env` still gets it.
+                BASHRC_FILE="/home/$WORKSHOP_USER/.bashrc"
+                touch "$BASHRC_FILE"
+                BASHRC_BEGIN='# BEGIN eval-skills-workshop (managed)'
+                BASHRC_END='# END eval-skills-workshop (managed)'
+                if grep -qF "$BASHRC_BEGIN" "$BASHRC_FILE"; then
+                  sed -i "/^$BASHRC_BEGIN\$/,/^$BASHRC_END\$/d" "$BASHRC_FILE"
+                fi
+                cat >> "$BASHRC_FILE" <<'BASHRC'
+                # BEGIN eval-skills-workshop (managed)
+                export AWS_REGION=${AWS::Region}
+                export AWS_DEFAULT_REGION=${AWS::Region}
+                export PY=/workshop/.venv/bin/python
+                [ -f /workshop/.env ] && set -a && source /workshop/.env && set +a
+                unset PGPASSWORD
+                cd /workshop
+                export PS1='\[\033[01;32m\]\u:\[\033[01;34m\]\w\[\033[00m\]\$ '
+                # END eval-skills-workshop (managed)
+                BASHRC
+
+                # Match Mosaic's legible dark editor and ready terminal. Keep workspace
+                # trust enabled; the folder-open task starts after the participant trusts it.
+                sudo -u "$WORKSHOP_USER" python3 \
+                  "$WORKSHOP_HOME/scripts/configure-code-editor.py" \
+                  --editor-root "$CODE_EDITOR_FOLDER" \
+                  --participant-home "/home/$WORKSHOP_USER" \
+                  --workspace "$WORKSHOP_HOME"
+
+                cat > /etc/sudoers.d/eval-skills-workshop <<'SUDOERS'
+                participant ALL=(root) NOPASSWD: /usr/bin/systemctl restart eval-skills-backend
+                participant ALL=(root) NOPASSWD: /usr/bin/systemctl status eval-skills-backend
+                SUDOERS
+                chmod 440 /etc/sudoers.d/eval-skills-workshop
+
+                sudo -u "$WORKSHOP_USER" env \
+                  HOME="/home/$WORKSHOP_USER" \
+                  VENV="$WORKSHOP_HOME/.venv" \
+                  PYTHON=python3.13 \
+                  "$WORKSHOP_HOME/scripts/install.sh"
+
+                # Creates or verifies the statistics-only login using a SCRAM
+                # verifier. The agent never receives the operator secret.
+                sudo -u "$WORKSHOP_USER" env \
+                  HOME="/home/$WORKSHOP_USER" \
+                  bash -c "cd '$WORKSHOP_HOME' && set -a && source .env && set +a && .venv/bin/python scripts/provision-live-agent-reader.py"
+
+                # BEGIN step retry
+                # A required step runs up to <attempts> times, sleeping <pause> s, then twice that, and so on
+                # between attempts, and returns the last exit status. Bounded so that the executor login and
+                # the reader endpoint together stay well inside the 2,700 s wait condition.
+                retry_step() {
+                  local attempts="$1" pause="$2" attempt rc=0
+                  shift 2
+                  for attempt in $(seq 1 "$attempts"); do
+                    rc=0
+                    "$@" || rc=$?
+                    if [ "$rc" -eq 0 ]; then
+                      return 0
+                    fi
+                    echo "step '$1' failed (exit $rc), attempt $attempt of $attempts" >&2
+                    if [ "$attempt" -lt "$attempts" ]; then
+                      sleep $(( attempt * pause ))
+                    fi
+                  done
+                  return "$rc"
+                }
+                # Fails the stack with a reason that names the step; the ready marker is never written.
+                fail_step() {
+                  echo "$1" >&2
+                  signal_stack FAILURE "$1"
+                  exit 1
+                }
+                # END step retry
+
+                # Creates or verifies the registry-and-census login for the
+                # executor Lambda, the same shape as the reader login above, and
+                # grants the reader login the worker registry. Friday and Sunday
+                # need it, so it retries (3 attempts, 15 s then 30 s apart, 120 s
+                # each) and then fails the stack, like every other step. The outcome is
+                # recorded in .local/readiness/executor-login.json for preflight to
+                # report, failed or not. Only the optional coding coach below is guarded.
+                # BEGIN executor login guard
+                provision_executor_login() {
+                  timeout 120 sudo -u "$WORKSHOP_USER" env \
+                    HOME="/home/$WORKSHOP_USER" \
+                    bash -c "cd '$WORKSHOP_HOME' && set -a && source .env && set +a && .venv/bin/python scripts/provision-executor-login.py"
+                }
+                EXECUTOR_LOGIN_EXIT=0
+                retry_step 3 15 provision_executor_login || EXECUTOR_LOGIN_EXIT=$?
+                if [ "$EXECUTOR_LOGIN_EXIT" -eq 0 ]; then
+                  EXECUTOR_LOGIN_STATUS=ready
+                else
+                  EXECUTOR_LOGIN_STATUS=failed
+                fi
+                install -d -o "$WORKSHOP_USER" -g "$WORKSHOP_USER" "$WORKSHOP_HOME/.local/readiness"
+                printf '{"component":"executor-login","status":"%s","exit_code":%s,"recorded_at":"%s","log":"/var/log/eval-skills-bootstrap.log"}\n' \
+                  "$EXECUTOR_LOGIN_STATUS" "$EXECUTOR_LOGIN_EXIT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                  > "$WORKSHOP_HOME/.local/readiness/executor-login.json"
+                chown "$WORKSHOP_USER:$WORKSHOP_USER" "$WORKSHOP_HOME/.local/readiness/executor-login.json"
+                if [ "$EXECUTOR_LOGIN_EXIT" -ne 0 ]; then
+                  fail_step "Executor login provisioning failed after 3 attempts (exit $EXECUTOR_LOGIN_EXIT)"
+                fi
+                # END executor login guard
+
+                # The optional coding coach: Claude Code on Bedrock through this host's
+                # instance role, with the workshop's guardrails (source workshop/coach/).
+                # Like the executor login, a failure must not take the event down: the
+                # script records its outcome in .local/readiness/coding-coach.json.
+                # BEGIN coding coach guard
+                AWS_REGION='${AWS::Region}' bash "$WORKSHOP_HOME/scripts/install-coding-coach.sh" \
+                  || echo "WARN: coding coach unavailable; the labs do not need it." >&2
+                # END coding coach guard
+
+                # A new event database has no AgentEats schema, while an updated
+                # event may retain participant orders from an older source revision.
+                # Provision only the empty database. Otherwise apply the idempotent
+                # schema upgrade so participant state is preserved.
+                sudo -u "$WORKSHOP_USER" env \
+                  HOME="/home/$WORKSHOP_USER" \
+                  PATH="$WORKSHOP_HOME/.venv/bin:/usr/local/bin:/usr/bin:/bin" \
+                  bash -c "cd '$WORKSHOP_HOME' && set -a && source .env && set +a && python - <<'PY'
+                import subprocess
+                import sys
+                import os
+
+                import psycopg
+
+                with psycopg.connect(autocommit=True, connect_timeout=10) as connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute('CREATE EXTENSION IF NOT EXISTS pg_stat_statements')
+                        cursor.execute(\"SELECT to_regclass('agenteats.orders')\")
+                        orders_relation = cursor.fetchone()[0]
+                        if orders_relation is None:
+                            command = ['provision', '--profile', 'workshop']
+                        else:
+                            cursor.execute('SELECT count(*) FROM agenteats.orders')
+                            order_count = int(cursor.fetchone()[0])
+                            command = (
+                                ['upgrade-schema']
+                                if order_count > 0
+                                else ['provision', '--profile', 'workshop']
+                            )
+
+                if command[0] == 'provision':
+                    command.extend(['--expected-target', os.environ['PGHOST'] + ':' + os.environ.get('PGPORT', '5432') + '/' + os.environ['PGDATABASE']])
+                print(f\"AgentEats database path: {command[0]}\", flush=True)
+                subprocess.run(
+                    [
+                        sys.executable,
+                        '-m',
+                        'aurora_pg_scenarios.agenteats',
+                        *command,
+                    ],
+                    check=True,
+                )
+                PY"
+
+                # The participant surface is the TanStack Start app. NITRO_PRESET
+                # selects the self-hosted Node server build that the systemd unit
+                # below runs; the repo's default preset targets Vercel.
+                sudo -u "$WORKSHOP_USER" env HOME="/home/$WORKSHOP_USER" \
+                  npm ci --prefix "$WORKSHOP_HOME/agenteats-app"
+                sudo -u "$WORKSHOP_USER" env HOME="/home/$WORKSHOP_USER" \
+                  NITRO_PRESET=node-server \
+                  npm run build --prefix "$WORKSHOP_HOME/agenteats-app"
+
+                cat > /etc/systemd/system/code-editor.service <<EOF
+                [Unit]
+                Description=AWS Workshop Studio Code Editor
+                After=network-online.target
+
+                [Service]
+                Type=simple
+                User=$WORKSHOP_USER
+                Group=$WORKSHOP_USER
+                WorkingDirectory=$WORKSHOP_HOME
+                Environment=HOME=/home/$WORKSHOP_USER
+                Environment=PATH=/home/$WORKSHOP_USER/.local/bin:/usr/local/bin:/usr/bin:/bin
+                ExecStart=$CODE_EDITOR_CMD --accept-server-license-terms --host 127.0.0.1 --port 8080 --default-workspace $WORKSHOP_HOME --default-folder $WORKSHOP_HOME --connection-token $TOKEN
+                Restart=always
+                RestartSec=5
+
+                [Install]
+                WantedBy=multi-user.target
+                EOF
+
+                cat > /etc/systemd/system/eval-skills-backend.service <<'EOF'
+                [Unit]
+                Description=Eval-driven Aurora workshop FastAPI backend
+                After=network-online.target
+
+                [Service]
+                Type=simple
+                User=participant
+                Group=participant
+                WorkingDirectory=/workshop
+                EnvironmentFile=/workshop/.env
+                ExecStart=/workshop/.venv/bin/aurora-pg-workshop-backend
+                Restart=always
+                RestartSec=5
+
+                [Install]
+                WantedBy=multi-user.target
+                EOF
+
+                cat > /etc/systemd/system/eval-skills-agent.service <<'EOF'
+                [Unit]
+                Description=Eval-driven Aurora AgentEats Agent A2A specialist
+                After=network-online.target
+
+                [Service]
+                Type=simple
+                User=participant
+                Group=participant
+                WorkingDirectory=/workshop
+                EnvironmentFile=/workshop/.env
+                ExecStart=/workshop/.venv/bin/python -m aurora_pg_scenarios.agenteats.a2a_server
+                Restart=always
+                RestartSec=5
+
+                [Install]
+                WantedBy=multi-user.target
+                EOF
+
+                # VITE_AUTH_ENABLED=false keeps the app-builder's Better Auth path
+                # dormant; participant sign-in is the app's own Cognito gate, wired by
+                # WorkshopAuthConfiguration once the Cognito resources exist.
+                cat > /etc/systemd/system/eval-skills-agenteats.service <<'EOF'
+                [Unit]
+                Description=Eval-driven Aurora workshop AgentEats app
+                After=network-online.target eval-skills-backend.service
+
+                [Service]
+                Type=simple
+                User=participant
+                Group=participant
+                WorkingDirectory=/workshop/agenteats-app
+                EnvironmentFile=/workshop/.env
+                Environment=NODE_ENV=production
+                Environment=HOST=127.0.0.1
+                Environment=PORT=3000
+                Environment=VITE_AUTH_ENABLED=false
+                ExecStart=/usr/bin/node /workshop/agenteats-app/.output/server/index.mjs
+                Restart=always
+                RestartSec=5
+
+                [Install]
+                WantedBy=multi-user.target
+                EOF
+
+                # nginx errors can include a Code Editor token-bearing URL.
+                # Keep diagnostics, but deny participant/other-user filesystem
+                # access; the root master opens the log before workers drop uid.
+                install -d -o root -g root -m 700 /var/log/nginx
+                touch /var/log/nginx/error.log
+                chown root:root /var/log/nginx/error.log
+                chmod 600 /var/log/nginx/error.log
+
+                cat > /etc/nginx/conf.d/eval-skills.conf <<'NGINX'
+                map $http_upgrade $connection_upgrade {
+                    default upgrade;
+                    '' close;
+                }
+
+                server {
+                    listen 80 default_server;
+                    server_name _;
+                    # Only this workshop's distribution may use the private origin.
+                    if ($http_x_eval_skills_origin_verify != "${SecretPlaintext.password}") { return 403; }
+                    location / {
+                        proxy_pass http://127.0.0.1:8080/;
+                        proxy_http_version 1.1;
+                        proxy_set_header Host $host;
+                        proxy_set_header Upgrade $http_upgrade;
+                        proxy_set_header Connection $connection_upgrade;
+                        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                        proxy_set_header X-Forwarded-Proto https;
+                        # Code Editor builds its WebSocket URL from X-Forwarded-Port when one
+                        # arrives (an Application Load Balancer sent 80, and wss://...:80 fails
+                        # TLS). Viewers reach CloudFront on 443.
+                        proxy_set_header X-Forwarded-Port 443;
+                        proxy_buffering off;
+                        proxy_read_timeout 300;
+                    }
+                }
+
+                server {
+                    listen 8081 default_server;
+                    server_name _;
+                    # Only this workshop's distribution may use the private origin.
+                    if ($http_x_eval_skills_origin_verify != "${SecretPlaintext.password}") { return 403; }
+                    location / {
+                        proxy_pass http://127.0.0.1:3000/;
+                        proxy_http_version 1.1;
+                        proxy_set_header Host $host;
+                        proxy_set_header Upgrade $http_upgrade;
+                        proxy_set_header Connection $connection_upgrade;
+                        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                        proxy_set_header X-Forwarded-Proto https;
+                        # Viewers reach CloudFront on 443, not the listener's 8081.
+                        proxy_set_header X-Forwarded-Port 443;
+                        proxy_buffering off;
+                        proxy_read_timeout 300;
+                    }
+                }
+                NGINX
+                # Replace the packaged default with the two private origin listeners.
+                cat > /etc/nginx/nginx.conf <<'NGINX'
+                user nginx;
+                worker_processes auto;
+                error_log /var/log/nginx/error.log warn;
+                pid /run/nginx.pid;
+                include /usr/share/nginx/modules/*.conf;
+                events { worker_connections 1024; }
+                http {
+                    include /etc/nginx/mime.types;
+                    default_type application/octet-stream;
+                    sendfile on;
+                    keepalive_timeout 65;
+                    # URLs may contain the Code Editor token. Do not log requests.
+                    access_log off;
+                    include /etc/nginx/conf.d/eval-skills.conf;
+                }
+                NGINX
+
+                systemctl daemon-reload
+                systemctl enable code-editor eval-skills-backend eval-skills-agent eval-skills-agenteats nginx
+                systemctl restart code-editor eval-skills-backend eval-skills-agent eval-skills-agenteats nginx
+
+                sudo -u "$WORKSHOP_USER" env \
+                  HOME="/home/$WORKSHOP_USER" \
+                  PATH="$WORKSHOP_HOME/.venv/bin:/usr/local/bin:/usr/bin:/bin" \
+                  bash -c "cd '$WORKSHOP_HOME' && set -a && source .env && set +a && .venv/bin/python scripts/check-python-sandbox.py && .venv/bin/python scripts/workshop.py init midweek && .venv/bin/python scripts/workshop.py init friday && .venv/bin/python scripts/workshop.py init superbowl && ./scripts/preflight.sh"
+
+                for endpoint in \
+                  http://127.0.0.1:3000/favicon.svg \
+                  http://127.0.0.1:9000/ping \
+                  "http://127.0.0.1:8080/?folder=/workshop&tkn=$TOKEN"; do
+                  ready=false
+                  for attempt in $(seq 1 90); do
+                    if curl -fsS --connect-timeout 2 --max-time 10 "$endpoint" >/dev/null 2>&1; then
+                      ready=true
+                      break
+                    fi
+                    sleep 2
+                  done
+                  if [ "$ready" != true ]; then
+                    echo "Endpoint failed readiness (query omitted): $(printf '%s' "$endpoint" | cut -d '?' -f 1)"
+                    systemctl show --property=Id,ActiveState,SubState,Result,ExecMainStatus code-editor eval-skills-backend eval-skills-agent eval-skills-agenteats nginx || true
+                    exit 1
+                  fi
+                done
+
+                # Static assets may load before Cognito wiring; protected app
+                # routes must already refuse anonymous access. Initial setup is
+                # 503, while a same-revision retry with configured Cognito is 401.
+                protected_status="$(curl -sS --connect-timeout 2 --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/)"
+                case "$protected_status" in
+                  401|503) ;;
+                  *) echo "Protected app route did not fail closed during bootstrap" >&2; exit 1 ;;
+                esac
+
+                dependencies_ready=false
+                for attempt in $(seq 1 90); do
+                  ping_json="$(curl -fsS --connect-timeout 2 --max-time 10 http://127.0.0.1:8000/ping 2>/dev/null || true)"
+                  if jq -e \
+                    '.database_ready == true
+                     and .agent_ready == true
+                     and .checks.judge_model.status == "ok"' \
+                    >/dev/null 2>&1 <<<"$ping_json"; then
+                    dependencies_ready=true
+                    break
+                  fi
+                  sleep 2
+                done
+                if [ "$dependencies_ready" != true ]; then
+                  echo "Backend dependencies failed readiness"
+                  curl -s http://127.0.0.1:8000/ping || true
+                  systemctl show --property=Id,ActiveState,SubState,Result,ExecMainStatus eval-skills-backend eval-skills-agent eval-skills-agenteats || true
+                  exit 1
+                fi
+
+                # Proves Aurora access as the participant meets it: a stripped
+                # shell with only HOME/PATH/PG* set, no PGPASSWORD, so a pass means
+                # .pgpass works (adapted from sample-pellier-agentic-search-apg's
+                # scripts/bootstrap-labs.sh, governed branch), with the same
+                # certificate and hostname verification as .env. Fatal: every lab
+                # assumes a working bare `psql`.
+                if ! sudo -u "$WORKSHOP_USER" env -i \
+                    HOME="/home/$WORKSHOP_USER" \
+                    PATH=/usr/bin:/bin \
+                    PGHOST='${DatabaseEndpoint}' \
+                    PGPORT=5432 \
+                    PGUSER='${DatabaseSecretPlaintext.username}' \
+                    PGDATABASE='${DatabaseName}' \
+                    PGSSLMODE=verify-full \
+                    PGSSLROOTCERT=/etc/pki/rds/global-bundle.pem \
+                    PGCONNECT_TIMEOUT=15 \
+                    psql -X -Atc 'SELECT 1' >/dev/null 2>&1; then
+                  echo "Participant psql could NOT reach Aurora via ~$WORKSHOP_USER/.pgpass"
+                  exit 1
+                fi
+                # The reader endpoint serves the Super Bowl reader tools. It must accept
+                # verify-full and reach a replica: with no replica available the endpoint
+                # names the writer, and stale reads could not appear. A replica can lag the
+                # writer by a minute after the cluster is created, so it retries (6 attempts,
+                # 15 s to 75 s apart, 15 s connect timeout) and then fails the stack.
+                # BEGIN reader endpoint check
+                reader_is_replica() {
+                  local answer errors
+                  errors="$(mktemp)"
+                  answer="$(sudo -u "$WORKSHOP_USER" env -i \
+                    HOME="/home/$WORKSHOP_USER" \
+                    PATH=/usr/bin:/bin \
+                    PGHOST='${ReaderEndpoint}' \
+                    PGPORT=5432 \
+                    PGUSER='${DatabaseSecretPlaintext.username}' \
+                    PGDATABASE='${DatabaseName}' \
+                    PGSSLMODE=verify-full \
+                    PGSSLROOTCERT=/etc/pki/rds/global-bundle.pem \
+                    PGCONNECT_TIMEOUT=15 \
+                    psql -X -Atc 'SELECT pg_is_in_recovery()' 2>"$errors" || true)"
+                  if [ "$answer" != t ]; then
+                    # psql's error carries no password; only its first line reaches the log.
+                    echo "reader endpoint check: answered '$answer'; psql said: $(head -n 1 "$errors")" >&2
+                  fi
+                  rm -f "$errors"
+                  [ "$answer" = t ]
+                }
+                if [ -n '${ReaderEndpoint}' ]; then
+                  retry_step 6 15 reader_is_replica \
+                    || fail_step "Reader endpoint did not answer as a replica over verify-full after 6 attempts"
+                fi
+                # END reader endpoint check
+
+                # Exercise both private listeners with the distribution-only header.
+                for endpoint in 'http://127.0.0.1:8081/favicon.svg' "http://127.0.0.1:80/?folder=/workshop&tkn=$TOKEN"; do
+                  curl --fail --silent --show-error --max-time 30 \
+                    -H "X-Eval-Skills-Origin-Verify: $TOKEN" \
+                    -H 'Host: bootstrap.cloudfront.net' "$endpoint" >/dev/null
+                done
+                # The sign-in association waits for this marker, so a host the Auto Scaling
+                # group launches to replace a failed one is configured once it is ready.
+                install -d -o root -g root -m 755 /var/lib/eval-skills
+                touch /var/lib/eval-skills/bootstrap-ready
+                # Only the first SUCCESS reaches CloudFormation, so this names a reboot during setup.
+                setup_boots=$(( $(awk '{print $6}' /var/lib/eval-skills/setup-runs | sort -u | wc -l) ))
+                ready="Code Editor, AgentEats and private origin listeners are ready"
+                if [ "$setup_boots" -gt 1 ]; then
+                  ready="$ready; setup resumed across $setup_boots boots after a reboot interrupted it"
+                fi
+                signal_stack SUCCESS "$ready"
+                trap - ERR
+    Properties:
+      LaunchTemplateData:
+        ImageId: !FindInMap [HostImage, !Ref 'AWS::Region', Arm64]
+        IamInstanceProfile:
+          Arn: !GetAtt InstanceProfile.Arn
+        MetadataOptions:
+          HttpTokens: required
+          HttpEndpoint: enabled
+          HttpPutResponseHopLimit: 1
+        NetworkInterfaces:
+          - DeviceIndex: 0
+            AssociatePublicIpAddress: false
+            DeleteOnTermination: true
+            Description: !Sub 'eval-skills-${InfrastructureRevision}-${SourceArchiveSha256}'
+            Groups:
+              - !Ref CodeEditorSecurityGroupId
+              - !Ref WorkshopAppSecurityGroupId
+        # Explicit, so nothing turns off EC2's in-place recovery of a failed host.
+        MaintenanceOptions:
+          AutoRecovery: default
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs:
+              DeleteOnTermination: true
+              Encrypted: true
+              VolumeSize: !Ref VolumeSize
+              VolumeType: gp3
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              # The sign-in association finds the host by this name.
+              - Key: Name
+                Value: !Sub eval-skills-${WorkshopId}-editor
+              - Key: Project
+                Value: eval-driven-aurora-skills
+              - Key: Workshop
+                Value: reinvent-2026
+          - ResourceType: volume
+            Tags:
+              - Key: Project
+                Value: eval-driven-aurora-skills
+              - Key: Workshop
+                Value: reinvent-2026
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euo pipefail
+            # EC2 accepts at most 16 KiB of raw user data. CloudFormation metadata
+            # carries the full bootstrap without that cap.
+            #
+            # Setup runs as a systemd unit, not inside cloud-init, so a reboot during setup
+            # resumes it instead of failing the stack. An account's patch association can
+            # install updates on a new instance within a minute of launch and reboot it. The
+            # unit runs on every boot until the bootstrap writes its ready marker, and the
+            # bootstrap is safe to run again: it keeps participant edits and the sign-in.
+            unit_not_started() {
+              curl -fsS -X PUT -H 'Content-Type:' \
+                --data-binary '{"Status":"FAILURE","Reason":"The host setup unit did not start","UniqueId":"bootstrap","Data":"FAILURE"}' \
+                '${BootstrapWaitHandle}' || true
+            }
+            trap unit_not_started ERR
+            cat > /usr/local/sbin/eval-skills-setup <<'SETUP'
+            #!/bin/bash
+            set -euo pipefail
+            # A shutdown or reboot is not a failed setup: the unit runs setup again on the next boot.
+            host_is_stopping() {
+              [ "$(systemctl is-system-running 2>/dev/null || true)" = stopping ]
+            }
+            fail_bootstrap() {
+              if host_is_stopping; then
+                echo "Host setup was interrupted by a shutdown or reboot; it runs again on the next boot."
+                return 0
+              fi
+              # A failed setup is the box's readiness record too, detached and capped.
+              /usr/local/sbin/eval-skills-readiness-failed || true
+              # The bootstrap's own trap sends the informative FAILURE and leaves this
+              # marker; a second PUT with the same UniqueId would overwrite it.
+              if [ -e /run/eval-skills-bootstrap-signalled ]; then
+                return 0
+              fi
+              curl -fsS -X PUT -H 'Content-Type:' \
+                --data-binary '{"Status":"FAILURE","Reason":"CloudFormation bootstrap setup failed","UniqueId":"bootstrap","Data":"FAILURE"}' \
+                '${BootstrapWaitHandle}' || true
+            }
+            trap fail_bootstrap ERR
+            dnf install -y aws-cfn-bootstrap
+            # The editor launcher, not CloudFormation, starts this host, so cfn-init signs with
+            # the host role (ReadThisBootstrapMetadata) instead of the stack's own instances' grant.
+            /opt/aws/bin/cfn-init --stack '${AWS::StackName}' \
+              --resource CodeEditorLaunchTemplate --region '${AWS::Region}' --role '${InstanceRole}'
+            /usr/local/sbin/eval-skills-bootstrap
+            trap - ERR
+            SETUP
+            chmod 700 /usr/local/sbin/eval-skills-setup
+            cat > /etc/systemd/system/eval-skills-setup.service <<'UNIT'
+            [Unit]
+            Description=Eval skills host setup, on each boot until it has finished once
+            Wants=network-online.target
+            After=network-online.target
+            ConditionPathExists=!/var/lib/eval-skills/bootstrap-ready
+
+            [Service]
+            Type=simple
+            Environment=HOME=/root
+            ExecStart=/usr/local/sbin/eval-skills-setup
+            StandardOutput=journal+console
+            StandardError=journal+console
+            TimeoutStopSec=15
+
+            [Install]
+            WantedBy=multi-user.target
+            UNIT
+            systemctl daemon-reload
+            systemctl enable eval-skills-setup.service
+            systemctl start --no-block eval-skills-setup.service
+            trap - ERR
+
+  # Launches the host when CloudFormation creates it, on the first zone and instance type with
+  # capacity: scripts/editor_launcher.py, the canonical copy every workshop shares. The result
+  # is a plain instance, so EC2's automatic recovery stays on and nothing ever replaces the host
+  # by itself; a stack update replaces it only when its launch inputs below change.
+  EditorLauncherRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # EditorLauncherRole carries its inline policy LaunchTheEditorHost, which belongs to this
+          # role alone and is created and deleted with it; a managed policy would be a second
+          # resource granting the same permissions, and moving it is a property change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: LaunchTheEditorHost
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: LaunchFromTheTemplateIntoThePrivateSubnets
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:launch-template/${CodeEditorLaunchTemplate}
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${PrivateSubnetId}
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${PrivateSubnetBId}
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${PrivateSubnetCId}
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${CodeEditorSecurityGroupId}
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${WorkshopAppSecurityGroupId}
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:volume/*
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}::image/*
+              - Sid: TagOnlyAtLaunch
+                Effect: Allow
+                Action: ec2:CreateTags
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:volume/*
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*
+                Condition:
+                  StringEquals:
+                    ec2:CreateAction: RunInstances
+              - Sid: PassOnlyTheHostRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt InstanceRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ec2.amazonaws.com
+              - Sid: ReadInstancesAndSubnets
+                Effect: Allow
+                Action:
+                  - ec2:DescribeInstances
+                  - ec2:DescribeSubnets
+                Resource: "*"
+              - Sid: TerminateOnlyThisHost
+                Effect: Allow
+                Action: ec2:TerminateInstances
+                Resource: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Name: !Sub eval-skills-${WorkshopId}-editor
+
+  EditorLauncherFunction:
+    Type: AWS::Lambda::Function
+    Metadata:
+      guard:
+        SuppressedRules:
+          # EditorLauncherFunction is the backing function of the Code Editor host custom resource;
+          # a reserved concurrency value can fail stack creation in an event account with a low
+          # concurrency quota (the reason recorded beside ExecutorFunction in the AgentCore
+          # template).
+          - LAMBDA_CONCURRENCY_CHECK
+          # EditorLauncherFunction is invoked asynchronously by CloudFormation, and
+          # EditorLauncherInvokeConfig sets MaximumRetryAttempts 0 and MaximumEventAgeInSeconds 60
+          # on purpose (a retry could launch a second host); a failure answers FAILED once in the
+          # stack events, so a dead-letter queue would only add a queue and permissions.
+          - LAMBDA_DLQ_CHECK
+          # EditorLauncherFunction is the backing function of the Code Editor host custom resource;
+          # it calls the EC2 API and answers CloudFormation. The workshop has no VPC endpoints, so a
+          # VPC placement would need NAT egress for these calls, and Lambda network interfaces can
+          # delay subnet and security group deletion at teardown.
+          - LAMBDA_INSIDE_VPC
+    Properties:
+      Description: Launches the Code Editor host on the first zone and instance type with capacity
+      Architectures:
+        - arm64
+      Runtime: python3.13
+      Handler: editor_launcher.handler
+      Role: !GetAtt EditorLauncherRole.Arn
+      # Lambda's limit: about eleven minutes to retry every option, then up to four to see the
+      # instance run and answer CloudFormation.
+      Timeout: 900
+      MemorySize: 256
+      Code:
+        S3Bucket: !Ref AssetsBucketName
+        S3Key: !Sub ${AssetsBucketPrefix}${EditorLauncherArchiveName}
+
+  # Refuses any upload other than the reviewed package; scripts/set-source-pins.py pins it.
+  EditorLauncherCodeCheck:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref EditorLauncherFunction
+      CodeSha256: !Ref EditorLauncherCodeSha256
+      Description: Reviewed editor launcher package
+
+  # CloudFormation invokes the launcher asynchronously. A retried invocation could launch a
+  # second host, so a launcher failure answers FAILED once instead of running again, and an
+  # invocation Lambda could not start within a minute (throttled) is discarded rather than
+  # delivered after CloudFormation has stopped waiting.
+  EditorLauncherInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref EditorLauncherFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+      MaximumEventAgeInSeconds: 60
+
+  EditorInstance:
+    Type: Custom::EditorInstance
+    DependsOn:
+      - EditorLauncherCodeCheck
+      - EditorLauncherInvokeConfig
+    Properties:
+      ServiceToken: !GetAtt EditorLauncherFunction.Arn
+      ServiceTimeout: 960
+      LaunchTemplateId: !Ref CodeEditorLaunchTemplate
+      LaunchTemplateVersion: !GetAtt CodeEditorLaunchTemplate.LatestVersionNumber
+      # Every type has 4 vCPUs, Graviton (arm64) and EBS only, each a separate capacity pool.
+      # Each is tried in every subnet before the next.
+      InstanceTypes:
+        - !Ref InstanceType
+        - m7g.xlarge
+        - c8g.xlarge
+        - m8g.xlarge
+        - c6g.xlarge
+        - m6g.xlarge
+      Subnets:
+        - !Ref PrivateSubnetId
+        - !Ref PrivateSubnetBId
+        - !Ref PrivateSubnetCId
+
+  CodeEditorVpcOrigin:
+    Type: AWS::CloudFront::VpcOrigin
+    Properties:
+      VpcOriginEndpointConfig:
+        Name: !Sub '${WorkshopId}-code-editor'
+        Arn: !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${EditorInstance.InstanceId}'
+        HTTPPort: 80
+        OriginProtocolPolicy: http-only
+      Tags:
+        - Key: Workshop
+          Value: !Ref WorkshopId
+
+  WorkshopAppVpcOrigin:
+    Type: AWS::CloudFront::VpcOrigin
+    Properties:
+      VpcOriginEndpointConfig:
+        Name: !Sub '${WorkshopId}-agenteats'
+        Arn: !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${EditorInstance.InstanceId}'
+        HTTPPort: 8081
+        OriginProtocolPolicy: http-only
+      Tags:
+        - Key: Workshop
+          Value: !Ref WorkshopId
+
+
+  WorkshopAppWebACL:
+    Type: AWS::WAFv2::WebACL
+    Condition: CreatesCloudFrontWebAcl
+    Properties:
+      Name: !Sub '${WorkshopId}-agenteats-api'
+      Description: Block known bad inputs and rate limit the WorkshopApp API
+      Scope: CLOUDFRONT
+      DefaultAction:
+        Allow: {}
+      VisibilityConfig:
+        CloudWatchMetricsEnabled: true
+        MetricName: WorkshopAppWebACL
+        SampledRequestsEnabled: true
+      Rules:
+        - Name: AWSKnownBadInputs
+          Priority: 0
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesKnownBadInputsRuleSet
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWSKnownBadInputs
+            SampledRequestsEnabled: true
+        - Name: WorkshopAppApiRateLimit
+          Priority: 1
+          Action:
+            Block: {}
+          Statement:
+            RateBasedStatement:
+              AggregateKeyType: IP
+              # One Incident Lab tab polls about 80 API requests a minute (measured in an
+              # event on 11 October 2026: 390 per 5 minutes during Start incident and 380
+              # during a comparison), so 300 blocked a participant using the app as designed.
+              Limit: 3000
+              ScopeDownStatement:
+                ByteMatchStatement:
+                  FieldToMatch:
+                    UriPath: {}
+                  PositionalConstraint: STARTS_WITH
+                  SearchString: /api/
+                  TextTransformations:
+                    - Priority: 0
+                      Type: NONE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: WorkshopAppApiRateLimit
+            SampledRequestsEnabled: true
+
+  CodeEditorDistribution:
+    Type: AWS::CloudFront::Distribution
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_174
+            comment: >-
+              CodeEditorDistribution serves the default *.cloudfront.net hostname; with no custom
+              domain there is no ACM certificate, and CloudFront fixes the minimum TLS version of
+              its default certificate.
+          - id: CKV_AWS_86
+            comment: >-
+              CodeEditorDistribution is a disposable 72-hour distribution with no log bucket in the
+              stack; its URL carries the Code Editor tkn in the query string, which a log would
+              store; access logging needs an S3 bucket with ACLs or a CloudWatch delivery plus
+              permissions.
+      guard:
+        SuppressedRules:
+          # CodeEditorDistribution is a disposable 72-hour distribution with no log bucket in the
+          # stack; its URL carries the Code Editor tkn in the query string, which a log would store;
+          # access logging needs an S3 bucket with ACLs or a CloudWatch delivery plus permissions.
+          - CLOUDFRONT_ACCESSLOGS_ENABLED
+          # CodeEditorDistribution serves the default *.cloudfront.net hostname with
+          # CloudFrontDefaultCertificate; the workshop has no custom domain, so no ACM certificate
+          # exists to attach.
+          - CLOUDFRONT_CUSTOM_SSL_CERTIFICATE
+    DependsOn: BootstrapWaitCondition
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub '${WorkshopId} Code Editor'
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+        DefaultCacheBehavior:
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          CachedMethods: [GET, HEAD]
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+          TargetOriginId: code-editor-origin
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: false
+        Origins:
+          - Id: code-editor-origin
+            DomainName: !GetAtt EditorInstance.PrivateDnsName
+            OriginCustomHeaders:
+              - HeaderName: X-Eval-Skills-Origin-Verify
+                HeaderValue: !GetAtt SecretPlaintext.password
+            VpcOriginConfig:
+              VpcOriginId: !GetAtt CodeEditorVpcOrigin.Id
+              OriginReadTimeout: 60
+              OriginKeepaliveTimeout: 60
+      Tags:
+        - Key: Workshop
+          Value: !Ref WorkshopId
+
+  WorkshopAppDistribution:
+    Type: AWS::CloudFront::Distribution
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_174
+            comment: >-
+              WorkshopAppDistribution serves the default *.cloudfront.net hostname; with no custom
+              domain there is no ACM certificate, and CloudFront fixes the minimum TLS version of
+              its default certificate.
+          - id: CKV_AWS_86
+            comment: >-
+              WorkshopAppDistribution is a disposable 72-hour distribution with no log bucket in the
+              stack; access logging needs an S3 bucket with ACLs or a CloudWatch delivery plus
+              permissions.
+      guard:
+        SuppressedRules:
+          # WorkshopAppDistribution is a disposable 72-hour distribution with no log bucket in the
+          # stack; access logging needs an S3 bucket with ACLs or a CloudWatch delivery plus
+          # permissions.
+          - CLOUDFRONT_ACCESSLOGS_ENABLED
+          # WorkshopAppDistribution serves the default *.cloudfront.net hostname with
+          # CloudFrontDefaultCertificate; the workshop has no custom domain, so no ACM certificate
+          # exists to attach.
+          - CLOUDFRONT_CUSTOM_SSL_CERTIFICATE
+    DependsOn: BootstrapWaitCondition
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub '${WorkshopId} application'
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+        WebACLId: !If [CreatesCloudFrontWebAcl, !GetAtt WorkshopAppWebACL.Arn, !Ref "AWS::NoValue"]
+        DefaultCacheBehavior:
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          CachedMethods: [GET, HEAD]
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+          TargetOriginId: agenteats-origin
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: false
+        Origins:
+          - Id: agenteats-origin
+            DomainName: !GetAtt EditorInstance.PrivateDnsName
+            OriginCustomHeaders:
+              - HeaderName: X-Eval-Skills-Origin-Verify
+                HeaderValue: !GetAtt SecretPlaintext.password
+            VpcOriginConfig:
+              VpcOriginId: !GetAtt WorkshopAppVpcOrigin.Id
+              OriginReadTimeout: 120
+              OriginKeepaliveTimeout: 60
+      Tags:
+        - Key: Workshop
+          Value: !Ref WorkshopId
+
+  WorkshopUserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 16
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          RequireUppercase: true
+          TemporaryPasswordValidityDays: 1
+      UsernameConfiguration:
+        CaseSensitive: false
+      UserPoolName: !Sub eval-skills-${WorkshopId}-participants
+
+  WorkshopUser:
+    Type: AWS::Cognito::UserPoolUser
+    Properties:
+      MessageAction: SUPPRESS
+      UserPoolId: !Ref WorkshopUserPool
+      Username: !GetAtt AgentEatsSecretPlaintext.username
+
+  WorkshopUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub ${WorkshopId}-${AWS::AccountId}
+      ManagedLoginVersion: 2
+      UserPoolId: !Ref WorkshopUserPool
+
+  WorkshopUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      AccessTokenValidity: 1
+      AllowedOAuthFlows:
+        - code
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthScopes:
+        - openid
+        - profile
+      CallbackURLs:
+        - !Sub https://${WorkshopAppDistribution.DomainName}/api/auth/callback/cognito
+      ClientName: !Sub eval-skills-${WorkshopId}-agenteats
+      EnableTokenRevocation: true
+      GenerateSecret: true
+      IdTokenValidity: 1
+      LogoutURLs:
+        - !Sub https://${WorkshopAppDistribution.DomainName}/
+      PreventUserExistenceErrors: ENABLED
+      RefreshTokenValidity: 1
+      SupportedIdentityProviders:
+        - COGNITO
+      TokenValidityUnits:
+        AccessToken: hours
+        IdToken: hours
+        RefreshToken: days
+      UserPoolId: !Ref WorkshopUserPool
+
+  # Managed login v2 renders the hosted sign-in page only when a branding style
+  # exists for the app client. Without one, Cognito answers /login with HTTP 403
+  # (verified against a throwaway pool). The style is AgentEats' dark theme: only the
+  # values that differ from Cognito's defaults, which Cognito fills in (on 8 Nov 2026 the
+  # merged document on an event pool equalled the full themed one). Colours come from
+  # agenteats-app/src/styles.css's dark tokens; the logo is deploy/cognito-branding/
+  # form-logo.svg (a logo's width:height must be 1:1 to 4:1) and the favicon the app's own
+  # (test_sign_in_branding.py holds all three).
+  WorkshopManagedLoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    DependsOn: WorkshopUserPoolDomain
+    Properties:
+      UserPoolId: !Ref WorkshopUserPool
+      ClientId: !Ref WorkshopUserPoolClient
+      UseCognitoProvidedValues: false
+      Settings:
+        components:
+          secondaryButton:
+            darkMode:
+              hover:
+                backgroundColor: 2c2c2eff
+                borderColor: ff7a2eff
+                textColor: ff7a2eff
+              defaults:
+                backgroundColor: 1c1c1eff
+                borderColor: ff6200ff
+                textColor: ff7a2eff
+              active:
+                backgroundColor: 2c2c2eff
+                borderColor: ff7a2eff
+                textColor: ff7a2eff
+          form:
+            borderRadius: 16.0
+            logo:
+              enabled: true
+            darkMode:
+              backgroundColor: 1c1c1eff
+              borderColor: 38383aff
+          alert:
+            darkMode:
+              error:
+                backgroundColor: 3a1210ff
+                borderColor: ff6961ff
+          favicon:
+            enabledTypes:
+            - SVG
+          pageBackground:
+            image:
+              enabled: false
+            darkMode:
+              color: 000000ff
+          pageText:
+            darkMode:
+              bodyColor: d2d2d7ff
+              headingColor: f5f5f7ff
+              descriptionColor: a1a1a6ff
+          primaryButton:
+            darkMode:
+              hover:
+                backgroundColor: ff7a2eff
+                textColor: 1d1d1fff
+              defaults:
+                backgroundColor: ff6200ff
+                textColor: 1d1d1fff
+              active:
+                backgroundColor: ff6200ff
+                textColor: 1d1d1fff
+              disabled:
+                backgroundColor: 2c2c2eff
+                borderColor: 48484aff
+        componentClasses:
+          dropDown:
+            darkMode:
+              hover:
+                itemBackgroundColor: 2c2c2eff
+                itemBorderColor: 48484aff
+                itemTextColor: f5f5f7ff
+              defaults:
+                itemBackgroundColor: 1c1c1eff
+              match:
+                itemBackgroundColor: 2c2c2eff
+                itemTextColor: ff7a2eff
+          input:
+            borderRadius: 10.0
+            darkMode:
+              defaults:
+                backgroundColor: 000000ff
+                borderColor: 48484aff
+              placeholderColor: a1a1a6ff
+          inputDescription:
+            darkMode:
+              textColor: a1a1a6ff
+          buttons:
+            borderRadius: 12.0
+          optionControls:
+            darkMode:
+              defaults:
+                backgroundColor: 1c1c1eff
+                borderColor: 48484aff
+              selected:
+                backgroundColor: ff6200ff
+                foregroundColor: 1d1d1fff
+          statusIndicator:
+            darkMode:
+              success:
+                backgroundColor: 0f2e18ff
+                borderColor: 30d158ff
+                indicatorColor: 30d158ff
+              warning:
+                backgroundColor: 2a2619ff
+                borderColor: f3c300ff
+                indicatorColor: f3c300ff
+              error:
+                backgroundColor: 3a1210ff
+                borderColor: ff6961ff
+                indicatorColor: ff6961ff
+          divider:
+            darkMode:
+              borderColor: 38383aff
+          focusState:
+            darkMode:
+              borderColor: ff7a2eff
+          inputLabel:
+            darkMode:
+              textColor: f5f5f7ff
+          link:
+            darkMode:
+              hover:
+                textColor: ff6200ff
+              defaults:
+                textColor: ff7a2eff
+        categories:
+          form:
+            displayGraphics: false
+          global:
+            colorSchemeMode: DARK
+      Assets:
+        - Category: FORM_LOGO
+          ColorMode: DARK
+          Extension: SVG
+          Bytes: PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMjQgNTYiIHdpZHRoPSIyMjQiIGhlaWdodD0iNTYiPgogIDxyZWN0IHg9IjAiIHk9IjQiIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEwLjUiIGZpbGw9IiMxYzFjMWUiLz4KICA8cGF0aCBmaWxsPSIjRkY2MjAwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDQpIHNjYWxlKDEuNSkiIGQ9Ik0xNiA1LjRMMjYuNiAyN2gtNC41bC0xLjktNC4ySDExLjhMOS45IDI3SDUuNEwxNiA1LjR6bS0zLjIgMTMuOGg2LjRMMTYgMTEuNmwtMy4yIDcuNnoiLz4KICA8dGV4dCB4PSI2MCIgeT0iMzgiIGZpbGw9IiNmNWY1ZjciIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLCBCbGlua01hY1N5c3RlbUZvbnQsICdTRiBQcm8gRGlzcGxheScsICdIZWx2ZXRpY2EgTmV1ZScsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI4IiBmb250LXdlaWdodD0iNjAwIiBsZXR0ZXItc3BhY2luZz0iLTAuNCI+QWdlbnRFYXRzPC90ZXh0Pgo8L3N2Zz4K
+        - Category: FAVICON_SVG
+          ColorMode: DARK
+          Extension: SVG
+          Bytes: PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzAwMDAwMCIvPgogIDxwYXRoIGZpbGw9IiNGRjYyMDAiIGQ9Ik0xNiA1LjRMMjYuNiAyN2gtNC41bC0xLjktNC4ySDExLjhMOS45IDI3SDUuNEwxNiA1LjR6bS0zLjIgMTMuOGg2LjRMMTYgMTEuNmwtMy4yIDcuNnoiLz4KPC9zdmc+Cg==
+
+  EvaluationsStack:
+    Type: AWS::CloudFormation::Stack
+    Condition: UsesManagedEvaluations
+    Properties:
+      TemplateURL: !Sub https://${AssetsBucketName}.s3.${AWS::Region}.${AWS::URLSuffix}/${AssetsBucketPrefix}eval-skills-evaluations.yml
+      Parameters:
+        WorkshopId: !Ref WorkshopId
+        AssetsBucketName: !Ref AssetsBucketName
+        AssetsBucketPrefix: !Ref AssetsBucketPrefix
+        SourceRevision: !Ref SourceRevision
+      TimeoutInMinutes: 15
+
+  LiveAgentStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub https://${AssetsBucketName}.s3.${AWS::Region}.${AWS::URLSuffix}/${AssetsBucketPrefix}eval-skills-live-agent.yml
+      Parameters:
+        WorkshopId: !Ref WorkshopId
+        ClusterArn: !Ref DatabaseClusterArn
+        WriterInstanceId: !Ref WriterInstanceIdentifier
+        ReaderSecretArn: !Ref LiveAgentReaderSecretArn
+        DatabaseName: !Ref DatabaseName
+        RuntimeName: !Join ["_", [AgentEats_Agent, !Join ["_", !Split ["-", !Ref WorkshopId]]]]
+        UserPool: !Ref WorkshopUserPool
+        AppClient: !Ref WorkshopUserPoolClient
+        AssetsBucketName: !Ref AssetsBucketName
+        AssetsBucketPrefix: !Ref AssetsBucketPrefix
+        SourceArchiveName: !Ref SourceArchiveName
+        SourceArchiveSha256: !Ref SourceArchiveSha256
+        SourceRevision: !Ref SourceRevision
+        # Empty when the AgentCore stack is not deployed, which the live-agent
+        # stack refuses: the agent has no tools without the Gateway.
+        GatewayArn: !Ref GatewayArn
+        GatewayUrl: !Ref GatewayUrl
+      # The image build may take 40 minutes (BuiltImage's ServiceTimeout), then the Runtime.
+      TimeoutInMinutes: 45
+
+  # State Manager dispatches an association with this role instead of the
+  # Systems Manager service-linked role. In an account that has never had an
+  # association, that service-linked role is created by the association itself,
+  # and on 15 October 2026 the association then stayed in Creating until the
+  # stack failed. This role exists long before the association is created.
+  WorkshopAuthDispatchRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # WorkshopAuthDispatchRole carries its inline policy SendTheAuthConfigurationCommand,
+          # which belongs to this role alone and is created and deleted with it; a managed policy
+          # would be a second resource granting the same permissions, and moving it is a property
+          # change.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      RoleName: !Sub eval-skills-${WorkshopId}-auth-dispatch
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ssm.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SendTheAuthConfigurationCommand
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}::document/AWS-RunShellScript
+              # Only this stack's host, found by its Name tag.
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*
+                Condition:
+                  StringEquals:
+                    ssm:resourceTag/Name: !Sub eval-skills-${WorkshopId}-editor
+
+  WorkshopAuthConfiguration:
+    Type: AWS::SSM::Association
+    DependsOn:
+      - BootstrapWaitCondition
+      - WorkshopUser
+      - WorkshopUserPoolDomain
+    Properties:
+      AssociationName: !Sub eval-skills-${WorkshopId}-configure-auth
+      AssociationDispatchAssumeRole: !GetAtt WorkshopAuthDispatchRole.Arn
+      Name: AWS-RunShellScript
+      Parameters:
+        commands:
+          - !Sub
+            - |
+                # No `set -x`: SSM captures this command's output, and tracing
+                # would put the Cognito password in Run Command history.
+                set -euo pipefail
+                # The box's readiness record (scripts/event_readiness.py), detached and
+                # capped so it never holds this association.
+                record_readiness() {
+                  systemd-run --no-block --collect --property=RuntimeMaxSec=200 \
+                    /workshop/.venv/bin/python /workshop/scripts/event_readiness.py \
+                    --record --cap 180 "$@" >/dev/null 2>&1 || true
+                }
+                # The association can reach the host while its bootstrap still runs: wait for it.
+                for attempt in $(seq 1 240); do
+                  [ -f /var/lib/eval-skills/bootstrap-ready ] && break
+                  sleep 10
+                done
+                if [ ! -f /var/lib/eval-skills/bootstrap-ready ]; then
+                  echo "The host's bootstrap did not finish within 40 minutes"
+                  exit 1
+                fi
+                secret_json="$(aws secretsmanager get-secret-value \
+                  --secret-id '${AgentEatsCredentials}' \
+                  --query SecretString --output text \
+                  --region '${AWS::Region}')"
+                code_editor_secret_json="$(aws secretsmanager get-secret-value \
+                  --secret-id '${CodeEditorCredentials}' \
+                  --query SecretString --output text \
+                  --region '${AWS::Region}')"
+                username="$(jq -r .username <<<"$secret_json")"
+                password="$(jq -r .password <<<"$secret_json")"
+                code_editor_token="$(jq -r .password <<<"$code_editor_secret_json")"
+                auth_secret="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+                client_json="$(aws cognito-idp describe-user-pool-client \
+                  --user-pool-id '${WorkshopUserPool}' \
+                  --client-id '${WorkshopUserPoolClient}' \
+                  --region '${AWS::Region}')"
+                client_secret="$(jq -r .UserPoolClient.ClientSecret <<<"$client_json")"
+                sed -i \
+                  -e '/^COGNITO_CLIENT_ID=/d' \
+                  -e '/^COGNITO_CLIENT_SECRET=/d' \
+                  -e '/^COGNITO_ISSUER=/d' \
+                  -e '/^WORKSHOP_AUTH_REQUIRED=/d' \
+                  -e '/^AGENTEATS_AUTH_SECRET=/d' \
+                  -e '/^AGENTEATS_PUBLIC_URL=/d' \
+                  -e '/^AGENTEATS_SIGN_IN_USERNAME=/d' \
+                  -e '/^WORKSHOP_CODE_EDITOR_URL=/d' \
+                  -e '/^WORKSHOP_AGENTCORE_RUNTIME_ARN=/d' \
+                  -e '/^WORKSHOP_EVALUATION_PROVIDER=/d' \
+                  -e '/^WORKSHOP_EVALUATOR_OPUS_ID=/d' \
+                  -e '/^WORKSHOP_EVALUATOR_SONNET_ID=/d' \
+                  -e '/^WORKSHOP_EVALUATION_RESULTS_BUCKET=/d' \
+                  /workshop/.env
+                cat >> /workshop/.env <<EOF
+                COGNITO_CLIENT_ID=${WorkshopUserPoolClient}
+                COGNITO_CLIENT_SECRET=$client_secret
+                COGNITO_ISSUER=https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${WorkshopUserPool}
+                WORKSHOP_AUTH_REQUIRED=1
+                WORKSHOP_AGENTCORE_RUNTIME_ARN=${LiveAgentStack.Outputs.RuntimeArn}
+                WORKSHOP_EVALUATION_PROVIDER=${EvaluationProvider}
+                WORKSHOP_EVALUATOR_OPUS_ID=${ManagedOpusEvaluatorId}
+                WORKSHOP_EVALUATOR_SONNET_ID=${ManagedSonnetEvaluatorId}
+                WORKSHOP_EVALUATION_RESULTS_BUCKET=${ManagedResultsBucket}
+                AGENTEATS_AUTH_SECRET=$auth_secret
+                AGENTEATS_PUBLIC_URL=https://${WorkshopAppDistribution.DomainName}
+                AGENTEATS_SIGN_IN_USERNAME=$username
+                WORKSHOP_CODE_EDITOR_URL='https://${CodeEditorDistribution.DomainName}/?folder=/workshop&tkn=$code_editor_token'
+                EOF
+                chown participant:participant /workshop/.env
+                chmod 600 /workshop/.env
+                aws cognito-idp admin-set-user-password \
+                  --user-pool-id '${WorkshopUserPool}' \
+                  --username "$username" \
+                  --password "$password" \
+                  --permanent \
+                  --region '${AWS::Region}'
+                # The editor token is server-only. /code-editor authenticates the
+                # participant before redirecting; no token enters public JS assets.
+                systemctl restart eval-skills-backend eval-skills-agenteats
+                # Ready means /login answers with a redirect into this pool's
+                # hosted sign-in page, which proves the app read the Cognito
+                # settings and completed OpenID discovery.
+                for attempt in $(seq 1 60); do
+                  location="$(curl -s -o /dev/null -w '%{redirect_url}' http://127.0.0.1:3000/login || true)"
+                  case "$location" in
+                    https://*/oauth2/authorize?*)
+                      if curl -fsS -H "X-API-Key: $code_editor_token" \
+                        http://127.0.0.1:8000/agenteats/agent/availability | jq -e '.enabled == true' >/dev/null; then
+                        record_readiness
+                        exit 0
+                      fi
+                      ;;
+                  esac
+                  sleep 2
+                done
+                echo "AgentEats sign-in did not become ready"
+                systemctl show --property=Id,ActiveState,SubState,Result,ExecMainStatus eval-skills-agenteats || true
+                record_readiness --failed "AgentEats sign-in did not become ready"
+                exit 1
+            - ManagedOpusEvaluatorId: !If [UsesManagedEvaluations, !GetAtt EvaluationsStack.Outputs.OpusEvaluatorId, ""]
+              ManagedSonnetEvaluatorId: !If [UsesManagedEvaluations, !GetAtt EvaluationsStack.Outputs.SonnetEvaluatorId, ""]
+              ManagedResultsBucket: !If [UsesManagedEvaluations, !GetAtt EvaluationsStack.Outputs.ResultsBucket, ""]
+      Targets:
+        - Key: tag:Name
+          Values:
+            - !Sub eval-skills-${WorkshopId}-editor
+      WaitForSuccessTimeoutSeconds: 600
+
+Outputs:
+  CodeEditorURL:
+    Description: Code Editor participant workspace.
+    Value: !Sub https://${CodeEditorDistribution.DomainName}/?folder=/workshop&tkn=${SecretPlaintext.password}
+
+  AgentEatsURL:
+    Description: AgentEats storefront and Incident Lab. The participant entry point.
+    Value: !Sub https://${WorkshopAppDistribution.DomainName}/
+
+  AgentEatsUsername:
+    Description: Cognito username for AgentEats.
+    Value: !GetAtt AgentEatsSecretPlaintext.username
+
+  AgentEatsPassword:
+    Description: Cognito password for AgentEats. Typed into the login form, never in a URL.
+    Value: !GetAtt AgentEatsSecretPlaintext.password
+
+  EditorInstanceId:
+    Description: The Code Editor host the editor launcher started.
+    Value: !GetAtt EditorInstance.InstanceId
+
+  EditorInstanceType:
+    Description: The instance type the editor launcher found capacity for.
+    Value: !GetAtt EditorInstance.InstanceType
+
+  EditorAvailabilityZoneId:
+    Description: The physical zone the editor launcher found capacity in.
+    Value: !GetAtt EditorInstance.AvailabilityZoneId

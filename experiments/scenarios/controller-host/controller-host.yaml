@@ -1,0 +1,230 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Unattended DAT432 comparison controller. Runs the batch controller off the
+  operator's laptop so a local network blip cannot abort a multi-hour batch or
+  strand its cleanup. Lives in the default VPC, not the experiment VPC, because
+  the experiment VPC has no internet gateway or NAT and the controller needs
+  PyPI, Bedrock and SSM; it reaches the runner over SSM, never over the network.
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: Default VPC. Not the experiment VPC, which has no egress.
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: Public subnet in VpcId with auto-assigned public IPv4.
+  RunnerInstanceId:
+    Type: String
+    Description: The in-VPC scenario runner this controller drives over SSM.
+  StagingBucket:
+    Type: String
+    Description: Existing private encrypted staging bucket (Block Public Access on).
+  DatabaseClusterArn:
+    Type: String
+    AllowedPattern: 'arn:aws:rds:[a-z0-9-]+:[0-9]{12}:cluster:[a-zA-Z0-9-]+'
+    Description: Exact isolated Aurora cluster allowed through the Data API.
+  DatabaseSecretArn:
+    Type: String
+    AllowedPattern: 'arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+'
+    Description: ARN of the test database secret, never its value.
+  InstanceType:
+    Type: String
+    Default: t3.medium
+  VolumeSizeGb:
+    Type: Number
+    Default: 20
+
+Mappings:
+  # Amazon Linux 2023 release 2023.12.20261120, kernel 6.1, x86_64, pinned by ID per Region. The
+  # image is locked to that release's repository, so AL2023_RELEASE below names the release
+  # every dnf install reads. Refresh with the Code Editor template's HostImage table, in one
+  # change (docs/build-reference.md, Refreshing the host image). test_host_image_pins.py holds it.
+  HostImage:
+    us-east-1:
+      X8664: ami-062caee4b7b602eb0
+      X8664Name: al2023-ami-2023.12.20261120.0-kernel-6.1-x86_64
+    us-west-2:
+      X8664: ami-01ab13b0503264adc
+      X8664Name: al2023-ami-2023.12.20261120.0-kernel-6.1-x86_64
+
+Resources:
+  # No inbound rules at all. Access is via SSM Session Manager, so the host needs
+  # no SSH key and no open port; egress is 443 only, for PyPI, Bedrock and SSM.
+  ControllerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: DAT432 controller; egress 443 only, no inbound.
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: PyPI, Bedrock, SSM, S3, RDS Data API
+      Tags:
+        - Key: Project
+          Value: DAT432-V2-Spike
+
+  ControllerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: dat432-controller
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Drive the runner, and only the runner.
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/${RunnerInstanceId}
+                  - !Sub arn:aws:ssm:${AWS::Region}::document/AWS-RunShellScript
+              - Effect: Allow
+                Action:
+                  - ssm:GetCommandInvocation
+                  - ssm:ListCommandInvocations
+                  - ssm:ListCommands
+                  - ssm:DescribeInstanceInformation
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                Resource: "*"
+              - Effect: Allow
+                Action: rds-data:ExecuteStatement
+                Resource: !Ref DatabaseClusterArn
+              - Effect: Allow
+                Action:
+                  - rds:DescribeDBInstances
+                  - rds:DescribeDBClusters
+                  - rds:DescribeDBProxies
+                  - rds:DescribeDBProxyTargetGroups
+                  - cloudwatch:GetMetricData
+                  - pi:GetResourceMetrics
+                  - pi:DescribeDimensionKeys
+                Resource: "*"
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref DatabaseSecretArn
+              # Preserve the native diagnostic log tool without exposing other
+              # workloads. No export is enabled or log group created here.
+              - Effect: Allow
+                Action:
+                  - logs:StartQuery
+                  - logs:GetQueryResults
+                Resource:
+                  - !Sub
+                    - arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/rds/cluster/${ClusterName}/postgresql
+                    - ClusterName: !Select [6, !Split [":", !Ref DatabaseClusterArn]]
+                  - !Sub
+                    - arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/rds/cluster/${ClusterName}/postgresql:*
+                    - ClusterName: !Select [6, !Split [":", !Ref DatabaseClusterArn]]
+              - Effect: Allow
+                Action: logs:StopQuery
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:ListBucket
+                Resource:
+                  - !Sub arn:aws:s3:::${StagingBucket}
+                  - !Sub arn:aws:s3:::${StagingBucket}/*
+              # Self-stop when a batch finishes, so idle cost is storage only.
+              - Effect: Allow
+                Action: ec2:StopInstances
+                Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*
+                Condition:
+                  StringEquals:
+                    ec2:ResourceTag/Project: DAT432-V2-Spike
+                    ec2:ResourceTag/aws:cloudformation:stack-id: !Ref AWS::StackId
+                    ec2:ResourceTag/aws:cloudformation:logical-id: ControllerInstance
+
+  ControllerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref ControllerRole]
+
+  ControllerInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !FindInMap [HostImage, !Ref 'AWS::Region', X8664]
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref ControllerProfile
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds: [!Ref ControllerSecurityGroup]
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+        HttpPutResponseHopLimit: 1
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: !Ref VolumeSizeGb
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: true
+      Tags:
+        - Key: Name
+          Value: dat432-v2-controller
+        - Key: Project
+          Value: DAT432-V2-Spike
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          # The repository pins CPython 3.13 and Corretto 21. Installing the JDK
+          # here is what removes the dependency on compiling Java on the busy
+          # scenario runner.
+          # The same image release and Corretto build as the Code Editor host (its bootstrap's
+          # BEGIN host image and JDK pins). test_host_image_pins.py holds the copies.
+          AL2023_RELEASE=2023.12.20261120
+          CORRETTO_VERSION=21.0.13.1.2
+          CORRETTO_RELEASE=1.amzn2023.1
+          CORRETTO_RUNTIME=21.0.13.1+2-LTS
+          test "$(rpm -q --qf '%{VERSION}' system-release)" = "$AL2023_RELEASE"
+          # What dnf will use, read from dnf itself; an unreadable value falls back to the file.
+          release_effective="$(timeout 30 /usr/bin/python3 -c 'import dnf; b = dnf.Base(); b.conf.substitutions.update_from_etc("/"); print(b.conf.substitutions["releasever"])' 2>/dev/null | tail -n1 || true)"
+          if [ -n "$release_effective" ]; then
+            test "$release_effective" = "$AL2023_RELEASE"
+          elif [ -e /etc/dnf/vars/releasever ]; then
+            test "$(cat /etc/dnf/vars/releasever)" = "$AL2023_RELEASE"
+          fi
+          dnf -y install python3.13 python3.13-pip git tar gzip zip \
+            java-21-amazon-corretto-devel-$CORRETTO_VERSION-$CORRETTO_RELEASE
+          test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' java-21-amazon-corretto-devel)" \
+            = "$CORRETTO_VERSION-$CORRETTO_RELEASE"
+          jdk_home="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+          grep -Fxq "JAVA_RUNTIME_VERSION=\"$CORRETTO_RUNTIME\"" "$jdk_home/release"
+          install -d -m 0755 -o ec2-user -g ec2-user /opt/dat432
+          cat >/etc/profile.d/dat432.sh <<'PROFILE'
+          export DAT432_STAGING_BUCKET=${StagingBucket}
+          export DAT432_RUNNER_ID=${RunnerInstanceId}
+          export AWS_REGION=${AWS::Region}
+          PROFILE
+          python3.13 -m venv /opt/dat432/venv
+          chown -R ec2-user:ec2-user /opt/dat432
+          touch /opt/dat432/BOOTSTRAP_COMPLETE
+
+Outputs:
+  InstanceId:
+    Value: !Ref ControllerInstance
+  PublicIp:
+    Value: !GetAtt ControllerInstance.PublicIp
+    Description: Billed as a public IPv4 address while the instance runs.
+  RoleArn:
+    Value: !GetAtt ControllerRole.Arn
+  SessionCommand:
+    Value: !Sub aws ssm start-session --target ${ControllerInstance} --region ${AWS::Region}

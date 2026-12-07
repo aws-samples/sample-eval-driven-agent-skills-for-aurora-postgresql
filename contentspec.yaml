@@ -1,0 +1,117 @@
+# Workshop Studio content specification.
+#
+# Standalone source-repository preview specification.
+#
+# This is not the re:Invent event's Workshop Studio source of truth. The event
+# content repository is `build-eval-driven-skills-for-aurora-postgresql-operations`;
+# it deploys nested VPC, database, and Code Editor stacks and packages this
+# working tree as `assets/eval-skills-source.zip`.
+#
+# This file remains useful for a minimal source-only preview that deploys the
+# standalone Aurora template and renders the source documentation.
+#
+# Reference: https://studio.us-east-1.prod.workshops.aws/ (Workshop Studio docs)
+
+version: 2.0
+
+defaultLocaleCode: en-US
+localeCodes:
+  - en-US
+
+# ---------------------------------------------------------------------------
+# AWS account configuration for participant (and self-paced) accounts.
+# ---------------------------------------------------------------------------
+awsAccountConfig:
+  # Studio provisions a temporary account per participant at event time.
+  accountSources:
+    - WorkshopStudio
+  # The participant role. Studio deploys the CloudFormation stack itself, so the
+  # participant never needs cloudformation:CreateStack or any RDS/EC2/IAM
+  # create permission — only what the workshop's own commands call:
+  #
+  #   * rds-data:*             the MCP server, scenario runner, and preflight
+  #   * secretsmanager:Get*    the Data API needs the caller to be able to read
+  #                            the secret it is handed as secretArn
+  #   * cloudformation:Describe*  deploy-aurora.sh --no-deploy reads stack outputs
+  #                            into .env; this is the documented Studio path
+  #   * geo-routes:CalculateRoutes  optional live hero-delivery road geometry;
+  #                            mock mode remains the offline default
+  #   * bedrock invoke + the model-access actions for the two workshop models
+  #   * xray trace reads, Logs Insights queries on aws/spans and the AgentCore
+  #                            Runtime log group, and kms:Decrypt through CloudWatch
+  #                            Logs for those two log groups only: open a live
+  #                            comparison arm's trace and the GenAI Observability pages
+  #
+  # Permissions known before provisioning are written in static/iam-policy.json.
+  # The Aurora template receives {{.ParticipantRoleArn}} and attaches exact
+  # cluster, secret, and writer Performance Insights resources after those values
+  # exist. This split replaces three managed policies that are all far wider than
+  # the workshop:
+  #
+  #   AmazonBedrockFullAccess   grants bedrock:* — including model customization
+  #                             and provisioned throughput, which cost real money
+  #                             in a disposable account nobody is watching.
+  #   SecretsManagerReadWrite   grants secretsmanager:* on every secret in the
+  #                             account, plus lambda:CreateFunction. The workshop
+  #                             reads exactly one secret and never writes it.
+  #   AmazonRDSDataFullAccess   is close to right on rds-data, but scopes
+  #                             GetSecretValue to `secret:rds-db-credentials/*`,
+  #                             which does NOT match this template's secret name
+  #                             (`<stack>/aurora-credentials`) — so on its own it
+  #                             cannot read the credentials at all. That mismatch
+  #                             is why SecretsManagerReadWrite was there.
+  #
+  # Both policy halves are validated with `aws accessanalyzer validate-policy`
+  # (0 findings). Studio substitutes {{.AccountId}} at account-provisioning time.
+  participantRole:
+    iamPolicies:
+      - static/iam-policy.json
+  regionConfiguration:
+    # us-east-1 is the workshop's home region (matches the local default) and has
+    # broad Aurora Serverless v2 + Bedrock model availability.
+    minAccessibleRegions: 1
+    maxAccessibleRegions: 1
+    accessibleRegions:
+      recommended:
+        - us-east-1
+      required:
+        - us-east-1
+    deployableRegions:
+      recommended:
+        - us-east-1
+
+# ---------------------------------------------------------------------------
+# Minimal source-only preview infrastructure. The event Studio repository uses
+# its own nested infrastructure and must not be inferred from this section.
+# ---------------------------------------------------------------------------
+infrastructure:
+  cloudformationTemplates:
+    - templateLocation: templates/aurora-serverless-v2.yaml
+      label: Aurora PostgreSQL Serverless v2 (Data API enabled)
+      parameters:
+        - templateParameter: ParticipantRoleArn
+          defaultValue: "{{.ParticipantRoleArn}}"
+        - templateParameter: DatabaseName
+          defaultValue: workshop
+        - templateParameter: MinCapacity
+          defaultValue: "0.5"
+        - templateParameter: MaxCapacity
+          defaultValue: "4"
+        - templateParameter: EngineVersion
+          defaultValue: "17.10"
+        # Retain the standalone reader for maintainer calibration and compatibility
+        # probes. The current Sunday participant exercise uses frozen CDC evidence.
+        # The separate event package provisions an Aurora 18.6 writer and reader
+        # over private psycopg; this standalone preview does not validate that path.
+        - templateParameter: CreateReaderInstance
+          defaultValue: "true"
+
+# ---------------------------------------------------------------------------
+# Content: the rendered workshop pages. The build-out lives under docs/; this
+# entry point is the setup guide that branches into the local and Studio paths.
+# ---------------------------------------------------------------------------
+content:
+  - title: Setup
+    path: docs/workshop-setup.md
+  - title: Labs
+    path: docs/workshop-exercises.md

@@ -1,0 +1,225 @@
+{
+  "upstream": {
+    "package": "upstream-agent",
+    "path": "demo/riv26/dat432",
+    "commit": "69bbd15e6ba8cc4caa224063de00beac4d221236"
+  },
+  "license": "Contributed by the author for DAT432; published in this repository under MIT-0.",
+  "files": {
+    ".dockerignore": {
+      "upstream_path": null,
+      "upstream_sha256": null,
+      "sha256": "5c478d9b2ef9c1bdbea974a3a460fe22329a16189b0c5e43a4d238d4ad1f8e6c",
+      "modified": true,
+      "origin": "first-party",
+      "reason": "Keeps local deployment state (env files, .venv, uv.lock, caches) out of a local docker or finch build context, and stops agentcore configure from generating its own .dockerignore in this tracked directory. The toolkit's CodeBuild upload uses its own ignore list and does not read this file. Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "Dockerfile": {
+      "upstream_path": "Dockerfile",
+      "upstream_sha256": "b030962cad09348dd6b94468a35367c258e132f7df6fbdbe5d25d75b2ee06cc2",
+      "sha256": "2697a59e2a9d52e3910b883f4d8da1b4853701ef95230ba0455057be01c4684a",
+      "modified": true,
+      "reason": "Removed the unconditional COPY of upstream's skills/ and example_skills/ directories (DAT428 content not vendored here); deploy_agentcore.sh / deploy_apply_agentcore.sh auto-inject the matching COPY line for whatever skill path APG_SKILLS references, so a deployment still bakes in the right skill folder (e.g. governance/aurora_remediation_approval_policy). Moved the base image from python:3.12-slim to the pinned python:3.13-slim digest used by deploy/agent-a2a/Dockerfile, matching requires-python >=3.13 and the reviewed container base. Added COPY README.md before `pip install --no-deps /app`: pyproject.toml declares readme = \"README.md\" and uv_build fails without it (the upstream image had the same gap with README_agents.md). Added COPY governance /app/governance so the apply env default no longer makes the deploy scripts rewrite this file. Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "README.md": {
+      "upstream_path": null,
+      "upstream_sha256": null,
+      "sha256": "3b6e6bb69e00ecd66fc0ba64982d41b68636bb8dd1fd8473354b262a682d63c4",
+      "modified": true,
+      "origin": "first-party",
+      "reason": "Written for this repository: what the agent is, its provenance and what was not vendored, what its checks enforce and do not enforce, and how to deploy it. Fix round 2 (m3, m4): the database-role advice now says a role can signal backends of any role it is a member of, including its own, without pg_signal_backend, so the agent needs a dedicated login used by nothing else; the hosted-status paragraph now records the 23 September 2026 AgentCore Runtime deployment and the refused DevOps Agent registration instead of the earlier unverified-end-to-end claim; and README.md:64 (now the 'How the live experiments use it' section) reads 'no tool meant to change a database'. The same section now says how the participant comparison hosts the unchanged file behind the Runtime adapter, with its tools served by the Gateway's AgentEatsDiagnostics target. Removed contributor names or personal workspace paths for public distribution. Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation. Named the agent AgentEats Agent, the participant-facing name (29 October 2026)."
+    },
+    "apply_main.py": {
+      "upstream_path": "apply_main.py",
+      "upstream_sha256": "61ee21978a56ce1ce986c60d809ddf543d500b999998de95013e8fede21c23f8",
+      "sha256": "61ee21978a56ce1ce986c60d809ddf543d500b999998de95013e8fede21c23f8",
+      "modified": false
+    },
+    "environment.apply.env.example": {
+      "upstream_path": "environment.apply.env",
+      "upstream_sha256": "7e914d0ba600393ddd1354769cead4e99864b62121bc47c8d516597902698138",
+      "sha256": "72b3ce9421bdf82bd2bb2e6fab881e2636a34a088193701a590684bb2d612aaf",
+      "modified": true,
+      "reason": "Upstream file (environment.apply.env) carried the real deployment target's AWS account ID, region, a real Secrets Manager secret ARN and name, real IAM role ARNs, and a real DevOps Agent agent-space ID. Replaced every real value with placeholders (account 111122223333 matching this repo's live-experiment config convention, region us-east-1, model global.anthropic.claude-opus-5). Renamed to environment.apply.env.example (an example file, not a real env file) and pointed APG_SKILLS at this package's own vendored governance/aurora_remediation_approval_policy skill instead of the unvendored example_skills/ path. Added DATA_API_CLUSTER_ARN, gave the placeholder secret ARN a random suffix and noted that the role scripts need APG_ACCOUNT_ID, as in environment.env.example. Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "environment.env.example": {
+      "upstream_path": "environment.env.example",
+      "upstream_sha256": "90146fc8c3b68f7aad0c6959437ba67148550e62e8d5077b8071ef470fe5b727",
+      "sha256": "34e1f3db8a9459b6504b61037cddde0b363052f7de6dc1d5a849c1d87959aba3",
+      "modified": true,
+      "reason": "Same scrub as environment.apply.env.example: real account/region/secret/role/agent-space values replaced with placeholders (account 111122223333, region us-east-1, model global.anthropic.claude-opus-5). Commented out the default APG_SKILLS value because it pointed at upstream's unvendored example_skills/ folders, and documented that only governance/aurora_remediation_approval_policy is vendored in this package. Added DATA_API_CLUSTER_ARN, which the role scripts render into the execution role's Data API resource; gave the placeholder secret ARN a random suffix, since the role scripts derive the secret name from a complete ARN; noted that the role scripts need APG_ACCOUNT_ID. Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "examples/iam_role_agentcore_execution_permissions.json": {
+      "upstream_path": "examples/iam_role_agentcore_execution_permissions.json",
+      "upstream_sha256": "c6d6c4fb3aab9211acb464e121120fe1a1fb42ce9fa22b87641f75601f77749e",
+      "sha256": "215c918f8f94feec7861701cc616a07eef70d4ecf35b3019469594290a098075",
+      "modified": true,
+      "reason": "Replaced the real AWS account ID, region and secret name with placeholders named after environment.env variables (APG_ACCOUNT_ID, APG_REGION, APG_SECRET_NAME derived from APG_SECRET_ARN, DATA_API_CLUSTER_ARN, RUNTIME_NAME), which scripts/_iam_helpers.sh renders before calling IAM. Narrowed the grants: the RDS Data API actions from every cluster in the account to DATA_API_CLUSTER_ARN; the secret from name-* to the name plus its 6-character suffix; ECR image pulls from * to repositories in the configured account and region (GetAuthorizationToken stays on *); vended log-delivery writes from * to this runtime's delivery sources and destinations, deliveries and runtime in the configured account and region, with the read-only logs:DescribeResourcePolicies split out on *; the log-group resource policy now follows RUNTIME_NAME. Comment text updated to match. Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "examples/iam_role_agentcore_execution_trust.json": {
+      "upstream_path": "examples/iam_role_agentcore_execution_trust.json",
+      "upstream_sha256": "625aafd0c4ac16466b9d34d466e59c053665f890fe2be66a0121a4f7657e6a03",
+      "sha256": "e4ef70341e2956bea96f7b9bff91eb2b5c985d18b93227dba96b1ee568fa422e",
+      "modified": true,
+      "reason": "Replaced the real AWS account ID and region with ${APG_ACCOUNT_ID} / ${APG_REGION} placeholders, which scripts/_iam_helpers.sh renders from environment.env before calling IAM."
+    },
+    "examples/iam_role_agentspace_invoke.json": {
+      "upstream_path": "examples/iam_role_agentspace_invoke.json",
+      "upstream_sha256": "9a411d7f5b62d7f33bd1cf9fa82df5fdfb158b47e76e5c98f8f9a49d851bc82a",
+      "sha256": "01480b6bf525c3b6efcf58f8951930a952f508ea241147a6c3219a05e8ec3760",
+      "modified": true,
+      "reason": "Narrowed the runtime resource from every account and region (arn:aws:bedrock-agentcore:*:*:runtime/*) to runtimes in APG_REGION of APG_ACCOUNT_ID, and dropped bedrock-agentcore:InvokeGateway, which grants nothing on a runtime resource."
+    },
+    "examples/iam_role_agentspace_trust.json": {
+      "upstream_path": "examples/iam_role_agentspace_trust.json",
+      "upstream_sha256": "68e40baebe5d17045ff528173b37aad34f9af5d69205039ca272f5184dd3e4d7",
+      "sha256": "3effe92d03d476621b98fe688b73f75973eef39821b0051db0de20ed32287bd3",
+      "modified": true,
+      "reason": "Replaced the real AWS account ID and region with ${APG_ACCOUNT_ID} / ${APG_REGION} placeholders, which scripts/_iam_helpers.sh renders from environment.env before calling IAM."
+    },
+    "governance/aurora_remediation_approval_policy/SKILL.md": {
+      "upstream_path": "example_skills/aurora_remediation_approval_policy/SKILL.md",
+      "upstream_sha256": "2e29092da074933c742076599743cb1afee5bc9fa6c5b8b3ad9a54a4f7319057",
+      "sha256": "6a8640c2995fe39a9f9e3d6e7065ed37a9ed274fe5ced8b511a8e58729812a05",
+      "modified": true,
+      "reason": "Replaced the upstream author's internal alias in the APPROVAL REQUEST example's 'approved by' line with a neutral placeholder ('approver-alias@'). upstream_sha256 corrected to the hash of the upstream text with its final newline: the fetch tool's character count for the upstream file (3,968) equals that text's length including the newline, the convention verified on __init__.py (1,139) and apply_main.py (1,227); the earlier value hashed the text without the newline."
+    },
+    "main.py": {
+      "upstream_path": "main.py",
+      "upstream_sha256": "94d3194a973ffb02931c8b7fbb7510290c53b00d34e05ccc6970fe2639c7a3a4",
+      "sha256": "94d3194a973ffb02931c8b7fbb7510290c53b00d34e05ccc6970fe2639c7a3a4",
+      "modified": false
+    },
+    "pyproject.toml": {
+      "upstream_path": "pyproject.toml",
+      "upstream_sha256": "81ff5a556a594d99227684e7b4dd11c2c2c22278ab9eef570f8c9e2080016cda",
+      "sha256": "175d73d48da84bd473e4a6d1ec3ad12e6901a1dbb2b3c5f99f872a9ed6e0fa51",
+      "modified": true,
+      "reason": "Removed the author email (kept the author name); changed the readme reference from README_agents.md (not vendored) to README.md; raised requires-python from >=3.12 to >=3.13 to match this repo's target; pinned dependencies to the exact versions in this repo's constraints-reinvent-2026.txt (strands-agents==1.51.0, boto3==1.43.67, botocore==1.43.67, fastapi==0.141.1, uvicorn==0.52.1) plus a2a-sdk==0.3.26, the newest release inside the range strands-agents[a2a]==1.51.0 requires, justified in this file's own comment; and dropped the [tool.uv.workspace] members entry pointing at human/q1 (the upstream cases/ tree, not vendored here). Removed contributor names or personal workspace paths for public distribution. Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/_iam_helpers.sh": {
+      "upstream_path": "scripts/_iam_helpers.sh",
+      "upstream_sha256": "527e9404fc97aa555595b06fbe1e2ca75059b16d5b53c1baa257a444cd49d535",
+      "sha256": "6bc8798490570d4b8d1f1fa096c451e1e98196bca65a2f94e0a38f7c8038dc7a",
+      "modified": true,
+      "reason": "Added iam_render_template, which fills the examples/ placeholders from the sourced env file and stops before any IAM call when a value is missing or malformed or a placeholder is left over; iam_clean_json now renders before stripping Comment keys. Upstream passed the templates to IAM unrendered. Fix round 2 (m6): DATA_API_CLUSTER_ARN must now match an RDS cluster ARN shape (arn:aws:rds:<region>:<account>:cluster:<name>) instead of accepting a bare '*'; APG_REGION is rejected if it contains '*'; and the APG_SECRET_NAME-from-APG_SECRET_ARN derivation now requires a complete Secrets Manager ARN ending in its 6-character random suffix (new _iam_secret_name_from_arn helper) instead of unconditionally stripping the last hyphen segment, which silently truncated a partial ARN or bare name whose final segment happened to be 6 characters long. Set APG_SECRET_NAME explicitly to bypass ARN parsing. Removed internal tool names for public distribution."
+    },
+    "scripts/check_logs.sh": {
+      "upstream_path": "scripts/check_logs.sh",
+      "upstream_sha256": "fe83835a4e65b72a5aaf866e0de511fa4c3b82088b5979616851e356091fda43",
+      "sha256": "543a34a24e1e3970ecb16831ee4e3dd4949daa4e994ece990bfd2b75fd3a572c",
+      "modified": true,
+      "reason": "The runtime-id lookup used the same per-page `| [0]` query as the deploy scripts and now keeps the first line other than None; the spans-stream and log-group existence checks read a per-page None as present and now require a line other than None. Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/clean.sh": {
+      "upstream_path": "scripts/clean.sh",
+      "upstream_sha256": "47723e447dee4dd21e1b7f278927162516317b6770f09b77221875dfa216c111",
+      "sha256": "4bb8a0320b7d574586171b8c11a81676374786aaa6da49171cf7463da7672d0b",
+      "modified": true,
+      "reason": "Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation. Removed internal tool names for public distribution."
+    },
+    "scripts/create_agentcore_execution_role.sh": {
+      "upstream_path": "scripts/create_agentcore_execution_role.sh",
+      "upstream_sha256": "ba57bae4c785960c243c942a8c3d0f8f2328e482c6e977755e73776a55112850",
+      "sha256": "e0787a8f25d2f7aeb8247d470c92d16086a2469ba0870e7f3c27e3fdca61f805",
+      "modified": true,
+      "reason": "Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/create_agentspace_invoke_role.sh": {
+      "upstream_path": "scripts/create_agentspace_invoke_role.sh",
+      "upstream_sha256": "7552c88c72f30ce2e04f6af6babc6106187e02f698482d13761092d078bde6ad",
+      "sha256": "6ed8cb974d27b273142a645ffd70d424c8786220852f6bdb0515799f40b6aa8e",
+      "modified": true,
+      "reason": "Header comment updated to match the narrowed invoke policy (no InvokeGateway; runtimes in the configured account and region)."
+    },
+    "scripts/get_agent_card.sh": {
+      "upstream_path": "scripts/get_agent_card.sh",
+      "upstream_sha256": "6d917495e5ed9ec3c45295f8e629342867d5decf3a304468c942b81c304d72e2",
+      "sha256": "ad1406a48b6d4d797c77038ccea9b8f26e21d8722167c12f50751663dc3e0dcb",
+      "modified": true,
+      "reason": "Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/invoke_agentcore.sh": {
+      "upstream_path": "scripts/invoke_agentcore.sh",
+      "upstream_sha256": "f04df906f6cf6e23ab2e86e60e0e62ff7d270a4ffb0e4b46dfcb105c736fb3eb",
+      "sha256": "401240a07e74451ea4b2d7147da136660be6f2643ff4defa38327013d19b49ef",
+      "modified": true,
+      "reason": "Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/register_agentspace_subagent.sh": {
+      "upstream_path": "scripts/register_agentspace_subagent.sh",
+      "upstream_sha256": "aaf0f73147bc4547b42e3a47b39854e4f5ac2050d3a5bc4f220956cb44aef15a",
+      "sha256": "debb8f822f000d0fd2f4114437265414d9ea53fe5a568dda42b89933f0ce6f9c",
+      "modified": true,
+      "reason": "Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/run_apply_local.sh": {
+      "upstream_path": "scripts/run_apply_local.sh",
+      "upstream_sha256": "af8a2eba42396291a084ef618abd44c4560e99811af55324b93f6c14bb3c28bb",
+      "sha256": "af8a2eba42396291a084ef618abd44c4560e99811af55324b93f6c14bb3c28bb",
+      "modified": false
+    },
+    "scripts/run_local.sh": {
+      "upstream_path": "scripts/run_local.sh",
+      "upstream_sha256": "e43932fbe2d7e53c6ebb2a21aa532d197df89f80082d0dc0bd4732889944abc9",
+      "sha256": "0715a81f237f4540d5c53eaf6e53e4addf3af56792a8fb043b7aa58d94acd4ac",
+      "modified": true,
+      "reason": "Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation. Removed internal tool names for public distribution."
+    },
+    "scripts/setup.sh": {
+      "upstream_path": "scripts/setup.sh",
+      "upstream_sha256": "15836f68747dbeac2b38550b59404e1bb733ed84690cc36ef14b0edbc8beba38",
+      "sha256": "e0ed6a01557a9cab03f2b2e9190ba8a7f0e3156b0c26e921fbc50398d8851248",
+      "modified": true,
+      "reason": "Removed references to the Amazon Bedrock AgentCore starter toolkit and its deploy scripts, which are no longer supported (9 October 2026); the workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/upload_skills.sh": {
+      "upstream_path": "scripts/upload_skills.sh",
+      "upstream_sha256": "2313fbaedfe60f56a9c9c3b6b5c8150508f33a3928da40953951c5bd20c5a5f6",
+      "sha256": "2313fbaedfe60f56a9c9c3b6b5c8150508f33a3928da40953951c5bd20c5a5f6",
+      "modified": false
+    },
+    "src/environment/__init__.py": {
+      "upstream_path": "src/environment/__init__.py",
+      "upstream_sha256": "fb7ab1800a7c1325c8d853ae5240a4a3ee548f387c068efd314a9c134e62ec77",
+      "sha256": "fb7ab1800a7c1325c8d853ae5240a4a3ee548f387c068efd314a9c134e62ec77",
+      "modified": false
+    },
+    "src/environment/__main__.py": {
+      "upstream_path": "src/environment/__main__.py",
+      "upstream_sha256": "719d852b69b41de3395ea842b185674cdc53a53ac02afd0dca84860c7120e314",
+      "sha256": "719d852b69b41de3395ea842b185674cdc53a53ac02afd0dca84860c7120e314",
+      "modified": false
+    },
+    "src/environment/apg_apply_agent.py": {
+      "upstream_path": "src/environment/apg_apply_agent.py",
+      "upstream_sha256": "72120650fa675cb7ef20ef162db20d177f4c0d57c4e19e6608f092568b7db2d1",
+      "sha256": "72120650fa675cb7ef20ef162db20d177f4c0d57c4e19e6608f092568b7db2d1",
+      "modified": false
+    },
+    "src/environment/apg_investigation_agent.py": {
+      "upstream_path": "src/environment/apg_investigation_agent.py",
+      "upstream_sha256": "f6b1b3e75a9e9322f747be49b1a3f3f5fe9cdae096b146c91ef168922c9b5520",
+      "sha256": "9e868eb282c85a5c69b5d1fcfddfb5cb261830fb2901c297b5194a1317fd3d1d",
+      "modified": true,
+      "reason": "An upstream code comment used a real DbiResourceId from the deployment target as its 'e.g.' example; replaced with the generic db-XXXX placeholder already used in this file's own docstring examples. The read-only statement's Data API call also names continueAfterTimeout=False, so the 45-second call limit stops a long statement explicitly rather than by the provider's default. Reworded a term the maintainer retired in two comments."
+    }
+  },
+  "removed": {
+    "scripts/deploy_agentcore.sh": {
+      "upstream_path": "scripts/deploy_agentcore.sh",
+      "upstream_sha256": "5a826cbefdcaa0564b8528e5558001e9226cc36034419035265d54f08a8eb561",
+      "reason": "Deleted: it ran the Amazon Bedrock AgentCore starter toolkit (`agentcore configure` / `agentcore launch`), which is no longer supported. The workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/deploy_apply_agentcore.sh": {
+      "upstream_path": "scripts/deploy_apply_agentcore.sh",
+      "upstream_sha256": "fac025fd8214fa8e93bcca63cb2493368d65fa07513a08ecfd1b9fe102a3f58e",
+      "reason": "Deleted: it ran the Amazon Bedrock AgentCore starter toolkit (`agentcore configure` / `agentcore launch`), which is no longer supported. The workshop deploys the runtime with CloudFormation."
+    },
+    "scripts/_observability_helpers.sh": {
+      "upstream_path": "scripts/_observability_helpers.sh",
+      "upstream_sha256": "c747bbacf5dc5696eead3466f5f7b6ba6d3a869a4b9202abd72bec6c2820e95f",
+      "reason": "Deleted: it ran the Amazon Bedrock AgentCore starter toolkit (`agentcore configure` / `agentcore launch`), which is no longer supported. The workshop deploys the runtime with CloudFormation."
+    }
+  }
+}

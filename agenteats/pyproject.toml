@@ -1,0 +1,43 @@
+[project]
+name = "agenteats"
+version = "0.1.0"
+description = "AgentEats incident domain: event stream, scenario engine, and AWS adapters"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT-0"
+# The domain core is pure Python on purpose: the event envelope, the append-only
+# run log, and the scenario state machine are the source of truth for every
+# surface and for replay, so they must be testable with no database, no AWS, and
+# no web framework. Transports and SDKs live behind the adapters, which carry
+# their own extras.
+dependencies = []
+
+[project.optional-dependencies]
+# The real AWS adapters (CloudWatch, Performance Insights, Amazon Location,
+# AgentCore Policy). Omit them and the mock adapters are used instead, which is
+# what the offline workshop-development path runs on.
+aws = [
+    "boto3>=1.34",
+]
+dev = [
+    "pytest>=8.0",
+    # Lint and type check with the repo-root ruff.toml / mypy.ini.
+    "ruff>=0.14",
+    "mypy>=1.18",
+]
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = [
+    "agenteats",
+    "agenteats.engine",
+    "agenteats.evaluation",
+    "agenteats.events",
+    "agenteats.scenarios",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

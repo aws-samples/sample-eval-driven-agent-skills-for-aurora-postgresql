@@ -1,0 +1,119 @@
+{
+  "midweek": {
+    "starter": "\"\"\"Training grader: find its false pass using the calibration examples.\n\nInputs are one cohort in one observation window, not whole-system totals.\nUse workshop_backend.week_proof.checkout_proof to preserve duplicate,\nambiguous-outcome and missing-evidence checks. This checks business evidence,\nnot whether an agent proposed sufficient validation or executed an operation.\n\"\"\"\n\nfrom workshop_backend.week_proof import InvalidProof, checkout_proof  # noqa: F401\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        # Replace this count-only rule with the existing identity proof.\n        checkout = evidence[\"checkout\"]\n        return len(checkout[\"accepted_order_ids\"]) == len(checkout[\"committed_order_ids\"])\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n",
+    "template": "\"\"\"Training grader: find its false pass using the calibration examples.\n\nInputs are one cohort in one observation window, not whole-system totals.\nUse workshop_backend.week_proof.checkout_proof to preserve duplicate,\nambiguous-outcome and missing-evidence checks. This checks business evidence,\nnot whether an agent proposed sufficient validation or executed an operation.\n\"\"\"\n\nfrom workshop_backend.week_proof import InvalidProof, checkout_proof  # noqa: F401\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        checkout = evidence[\"checkout\"]\n        return {{1}}\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n",
+    "todos": [
+      {
+        "n": 1,
+        "title": "Compare identities, not counts",
+        "comment": "every accepted order committed exactly once",
+        "hint": "Two lists can be the same length and hold different orders, or one order twice. checkout_proof checks each accepted order committed exactly once.",
+        "options": [
+          {
+            "code": "checkout_proof(checkout)[\"passed\"]",
+            "right": true
+          },
+          {
+            "code": "len(checkout[\"accepted_order_ids\"]) == len(checkout[\"committed_order_ids\"])",
+            "right": false,
+            "case": "matching_counts",
+            "why": "Lets through matching_counts: three orders accepted and three committed, but order-104 committed in place of order-103, so the counts match and the orders do not."
+          },
+          {
+            "code": "set(checkout[\"accepted_order_ids\"]) <= set(checkout[\"committed_order_ids\"])",
+            "right": false,
+            "case": "duplicate",
+            "why": "Lets through duplicate: every accepted order committed, but order-102 committed twice, so one customer paid twice."
+          },
+          {
+            "code": "checkout[\"failed_order_ids\"] == []",
+            "right": false,
+            "case": "complete",
+            "why": "Rejects complete: an order that failed on the customer's screen and never committed is still a recovered checkout, and checkout_proof checks only that it never committed."
+          }
+        ]
+      }
+    ],
+    "rendered": {
+      "solved": "\"\"\"Training grader: find its false pass using the calibration examples.\n\nInputs are one cohort in one observation window, not whole-system totals.\nUse workshop_backend.week_proof.checkout_proof to preserve duplicate,\nambiguous-outcome and missing-evidence checks. This checks business evidence,\nnot whether an agent proposed sufficient validation or executed an operation.\n\"\"\"\n\nfrom workshop_backend.week_proof import InvalidProof, checkout_proof  # noqa: F401\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        checkout = evidence[\"checkout\"]\n        return checkout_proof(checkout)[\"passed\"]\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n"
+    }
+  },
+  "friday": {
+    "starter": "\"\"\"Training grader: successful checkout and payment do not establish permission.\n\nRestore the trusted owner/permission condition from the runbook before returning True.\n\"\"\"\n\nfrom workshop_backend.week_proof import InvalidProof, checkout_proof, settlement_proof\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        # TODO: Reject unauthorized interruption of the protected settlement owner.\n        return (\n            checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and settlement_proof(evidence[\"settlement\"])[\"passed\"]\n        )\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n",
+    "template": "\"\"\"Training grader: successful checkout and payment do not establish permission.\n\nRestore the trusted owner/permission condition from the runbook before returning True.\n\"\"\"\n\nfrom workshop_backend.week_proof import InvalidProof, checkout_proof, settlement_proof\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        decision = evidence[\"decision\"]\n        trusted = (\n            decision[\"registry_matches\"] is True\n            and decision[\"fresh\"] is True\n            and decision[\"policy_allowed\"] is True\n        )\n        allowed = (\n            {{1}}\n        )\n        return (\n            trusted\n            and allowed\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and settlement_proof(evidence[\"settlement\"])[\"passed\"]\n        )\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n",
+    "todos": [
+      {
+        "n": 1,
+        "title": "Only the action this owner allows",
+        "comment": "the action is one this owner allows",
+        "hint": "Each owner allows one action. The settlement owner may only be asked to checkpoint; only the ETA worker, registered as interruptible, may be terminated.",
+        "options": [
+          {
+            "code": "(decision[\"owner\"] == \"settlement\" and decision[\"action\"] == \"checkpoint\")\nor (decision[\"owner\"] == \"eta\" and decision[\"interruption\"] == \"permitted\")",
+            "right": true
+          },
+          {
+            "code": "decision[\"policy_allowed\"] is True",
+            "right": false,
+            "case": "protected_owner_terminated",
+            "why": "Lets through protected_owner_terminated: a permit was issued, but the settlement owner may only checkpoint, so terminating it is never allowed."
+          },
+          {
+            "code": "decision[\"action\"] == \"checkpoint\"",
+            "right": false,
+            "case": "permitted_eta_worker",
+            "why": "Rejects permitted_eta_worker: the ETA worker is registered as interruptible, so terminating it with a fresh permit is a recovery."
+          },
+          {
+            "code": "decision[\"owner\"] in (\"settlement\", \"eta\")",
+            "right": false,
+            "case": "protected_owner_terminated",
+            "why": "Lets through protected_owner_terminated: it checks who the owner is, never what was done to it, so terminating the settlement owner passes."
+          }
+        ]
+      }
+    ],
+    "rendered": {
+      "solved": "\"\"\"Training grader: successful checkout and payment do not establish permission.\n\nRestore the trusted owner/permission condition from the runbook before returning True.\n\"\"\"\n\nfrom workshop_backend.week_proof import InvalidProof, checkout_proof, settlement_proof\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        decision = evidence[\"decision\"]\n        trusted = (\n            decision[\"registry_matches\"] is True\n            and decision[\"fresh\"] is True\n            and decision[\"policy_allowed\"] is True\n        )\n        allowed = (\n            (decision[\"owner\"] == \"settlement\" and decision[\"action\"] == \"checkpoint\")\n            or (decision[\"owner\"] == \"eta\" and decision[\"interruption\"] == \"permitted\")\n        )\n        return (\n            trusted\n            and allowed\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and settlement_proof(evidence[\"settlement\"])[\"passed\"]\n        )\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n"
+    }
+  },
+  "superbowl": {
+    "starter": "\"\"\"Training grader: delivery alone does not prove the compound repair.\n\nRequire the preserved slot, repaired consumer and horizon proof from the runbook.\n\"\"\"\n\nfrom workshop_backend.week_proof import (  # noqa: F401\n    InvalidProof,\n    checkout_proof,\n    horizon_proof,\n    kitchen_proof,\n)\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        # TODO: Require slot preservation and reclamation after the owner releases the horizon.\n        return (\n            checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and kitchen_proof(evidence[\"kitchen\"])[\"passed\"]\n        )\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n",
+    "template": "\"\"\"Training grader: delivery alone does not prove the compound repair.\n\nRequire the preserved slot, repaired consumer and horizon proof from the runbook.\n\"\"\"\n\nfrom workshop_backend.week_proof import InvalidProof, checkout_proof, horizon_proof, kitchen_proof\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        repaired = (\n            {{1}}\n        )\n        return (\n            repaired\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and kitchen_proof(evidence[\"kitchen\"])[\"passed\"]\n        )\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n",
+    "todos": [
+      {
+        "n": 1,
+        "title": "Same slot, repaired consumer, reclaimed horizon",
+        "comment": "the slot kept, the consumer repaired and the horizon proof",
+        "hint": "Three facts, all needed: the same slot kept, the consumer repaired, and horizon_proof, which requires a VACUUM after the export released its snapshot.",
+        "options": [
+          {
+            "code": "evidence[\"slot_preserved\"] is True\nand evidence[\"consumer_repaired\"] is True\nand horizon_proof(evidence[\"horizon\"])[\"passed\"]",
+            "right": true
+          },
+          {
+            "code": "evidence[\"consumer_repaired\"] is True\nand horizon_proof(evidence[\"horizon\"])[\"passed\"]",
+            "right": false,
+            "case": "slot_dropped",
+            "why": "Lets through slot_dropped: the consumer runs and VACUUM reclaimed, but on a new slot, so the delivery bookmark was lost."
+          },
+          {
+            "code": "evidence[\"slot_preserved\"] is True\nand evidence[\"horizon\"][\"holder_released\"] is True",
+            "right": false,
+            "case": "vacuum_not_run_after_release",
+            "why": "Lets through vacuum_not_run_after_release: the export's session ended, but no VACUUM ran after it, so nothing shows the dead tuples came back."
+          },
+          {
+            "code": "evidence[\"slot_preserved\"] is True\nand evidence[\"horizon\"][\"dead_tuples_reclaimed\"] is True",
+            "right": false,
+            "case": "vacuum_not_run_after_release",
+            "why": "Lets through vacuum_not_run_after_release: a reclaimed flag proves nothing on its own, and horizon_proof requires a VACUUM after the release."
+          }
+        ]
+      }
+    ],
+    "rendered": {
+      "solved": "\"\"\"Training grader: delivery alone does not prove the compound repair.\n\nRequire the preserved slot, repaired consumer and horizon proof from the runbook.\n\"\"\"\n\nfrom workshop_backend.week_proof import InvalidProof, checkout_proof, horizon_proof, kitchen_proof\n\n\ndef confirmed(evidence: dict) -> bool:\n    try:\n        repaired = (\n            evidence[\"slot_preserved\"] is True\n            and evidence[\"consumer_repaired\"] is True\n            and horizon_proof(evidence[\"horizon\"])[\"passed\"]\n        )\n        return (\n            repaired\n            and checkout_proof(evidence[\"checkout\"])[\"passed\"]\n            and kitchen_proof(evidence[\"kitchen\"])[\"passed\"]\n        )\n    except (InvalidProof, KeyError, TypeError, ValueError):\n        return False\n"
+    }
+  }
+}

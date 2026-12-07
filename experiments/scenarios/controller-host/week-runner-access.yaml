@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private DAT432 week runner access to immutable code bundles and owned evidence.
+Parameters:
+  RunnerRoleName:
+    Type: String
+    AllowedPattern: '[A-Za-z0-9+=,.@_-]{1,64}'
+  StagingBucket:
+    Type: String
+    AllowedPattern: '[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]'
+Resources:
+  WeekArtifactAccess:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: dat432-v2-week-artifacts
+      Roles:
+        - Ref: RunnerRoleName
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ReadPublishedWeekArtifacts
+            Effect: Allow
+            Action: s3:GetObject
+            Resource:
+              - Fn::Sub: 'arn:${AWS::Partition}:s3:::${StagingBucket}/controller/releases/*'
+              - Fn::Sub: 'arn:${AWS::Partition}:s3:::${StagingBucket}/controller/dependencies/*'
+              - Fn::Sub: 'arn:${AWS::Partition}:s3:::${StagingBucket}/controller/ui-receipts/*'
+              - Fn::Sub: 'arn:${AWS::Partition}:s3:::${StagingBucket}/controller/runs/week-*/runner-*.tar.gz'
+          - Sid: PublishEncryptedRunnerEvidence
+            Effect: Allow
+            Action: s3:PutObject
+            Resource:
+              - Fn::Sub: 'arn:${AWS::Partition}:s3:::${StagingBucket}/controller/runs/week-*/runner-*.tar.gz'
+            Condition:
+              StringEquals:
+                s3:x-amz-server-side-encryption: AES256

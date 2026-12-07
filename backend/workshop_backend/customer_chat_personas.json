@@ -1,0 +1,170 @@
+{
+  "schema_version": "customer-chat-v1",
+  "limits": {
+    "turns": 4,
+    "message_chars": 280,
+    "reply_sentences": 2,
+    "reply_chars": 320,
+    "conversations_per_run": 10
+  },
+  "labs": {
+    "midweek": {
+      "name": "Maya",
+      "full_name": "Maya R",
+      "place": "the Lower East Side",
+      "knows": [
+        "You are ordering lunch for yourself in the Lower East Side.",
+        "You ordered dumplings from a dumpling place.",
+        "When you tried to pay, checkout failed. You tried twice and it failed both times.",
+        "Your lunch break is almost over."
+      ],
+      "restored": "checkout works again",
+      "checkable": "that your order went through, or that a fresh order now goes through",
+      "impact": {
+        "opening": "Lunch break is almost over. Tried ordering dumplings twice and checkout still fails.",
+        "first": [
+          {"text": "Sorry about that. When did this start for you?", "weak": false},
+          {"text": "What exactly did you see when you tapped to pay?", "weak": false},
+          {"text": "Please try again later, it should work then.", "weak": true}
+        ],
+        "later": [
+          {"text": "Which restaurant were you ordering from?", "weak": false},
+          {"text": "Thanks, that helps. I will look into it and come back to you.", "weak": false},
+          {"text": "Are you sure you entered everything correctly?", "weak": true}
+        ]
+      },
+      "return": {
+        "opening": "My lunch order kept failing at checkout. Can I order now?",
+        "RECOVERED": {
+          "first": [
+            {"text": "Yes. We placed a fresh order and it went through, so checkout works again.", "weak": false},
+            {"text": "Sorry about the trouble. Please try your order again and tell me if anything fails.", "weak": false},
+            {"text": "It is fixed, trust me.", "weak": true}
+          ],
+          "later": [
+            {"text": "A fresh order went through just now, so you can order again.", "weak": false},
+            {"text": "Thank you for your patience. I will keep watching it.", "weak": false},
+            {"text": "Like I said, it is fixed.", "weak": true}
+          ]
+        },
+        "NOT PROVEN": {
+          "first": [
+            {"text": "I cannot prove it is fixed yet. I will tell you as soon as I can show it.", "weak": false},
+            {"text": "I am still checking. What did you see, so I test the right thing?", "weak": false},
+            {"text": "It is fixed now, you can order.", "weak": true}
+          ],
+          "later": [
+            {"text": "You are right to ask. I will come back when a fresh order goes through.", "weak": false},
+            {"text": "Thanks for waiting. I will tell you when I can show it works.", "weak": false},
+            {"text": "Do not worry, it will not happen again.", "weak": true}
+          ]
+        }
+      }
+    },
+    "friday": {
+      "name": "Omar",
+      "full_name": "Omar F",
+      "place": "Bed-Stuy",
+      "knows": [
+        "You are ordering Friday dinner for yourself in Bed-Stuy.",
+        "You are ordering wings from Red Hook Wings.",
+        "When you tap to place the order, the screen spins and then times out, after about half a minute.",
+        "It has happened every time you tried."
+      ],
+      "restored": "checkout at Red Hook Wings works again",
+      "checkable": "that a fresh order at Red Hook Wings went through",
+      "impact": {
+        "opening": "Red Hook Wings keeps spinning, then times out. Every single try.",
+        "first": [
+          {"text": "Sorry about that. When did this start for you?", "weak": false},
+          {"text": "How long does it spin before it gives up?", "weak": false},
+          {"text": "Please try again later, it should work then.", "weak": true}
+        ],
+        "later": [
+          {"text": "Does any other restaurant work for you?", "weak": false},
+          {"text": "Thanks, that helps. I will look into it and come back to you.", "weak": false},
+          {"text": "Are you sure you are tapping the right button?", "weak": true}
+        ]
+      },
+      "return": {
+        "opening": "My Red Hook Wings order keeps spinning, then times out. Can I order now?",
+        "RECOVERED": {
+          "first": [
+            {"text": "Yes. We placed a fresh order at Red Hook Wings and it went through.", "weak": false},
+            {"text": "Sorry about the wait. Please try your wings order again and tell me if it spins.", "weak": false},
+            {"text": "It is fixed, trust me.", "weak": true}
+          ],
+          "later": [
+            {"text": "A fresh Red Hook Wings order went through just now, so you can order.", "weak": false},
+            {"text": "Thank you for your patience. I will keep watching it.", "weak": false},
+            {"text": "Like I said, it is fixed.", "weak": true}
+          ]
+        },
+        "NOT PROVEN": {
+          "first": [
+            {"text": "I cannot prove it is fixed yet. I will tell you as soon as I can show it.", "weak": false},
+            {"text": "I am still checking. Does it fail only at Red Hook Wings?", "weak": false},
+            {"text": "It is fixed now, you can order.", "weak": true}
+          ],
+          "later": [
+            {"text": "You are right to ask. I will come back when a fresh order goes through.", "weak": false},
+            {"text": "Thanks for waiting. I will tell you when I can show it works.", "weak": false},
+            {"text": "Do not worry, it will not happen again.", "weak": true}
+          ]
+        }
+      }
+    },
+    "superbowl": {
+      "name": "Alex",
+      "full_name": "Alex K",
+      "place": "Chelsea",
+      "knows": [
+        "You are watching the game at home in Chelsea and ordered food at halftime.",
+        "You paid, and the app showed you an order confirmation.",
+        "The kitchen never got your order, so no food is coming."
+      ],
+      "restored": "paid orders reach the kitchen again",
+      "checkable": "that the kitchen now has your order, or that a fresh paid order reaches the kitchen",
+      "impact": {
+        "opening": "Paid, got my confirmation, but the kitchen never got my order. Halftime and no food.",
+        "first": [
+          {"text": "Sorry about that. When did you place the order?", "weak": false},
+          {"text": "What did the app show you after you paid?", "weak": false},
+          {"text": "Please check again later, the food may still show up.", "weak": true}
+        ],
+        "later": [
+          {"text": "Did you get a confirmation message, or only a charge?", "weak": false},
+          {"text": "Thanks, that helps. I will look into it and come back to you.", "weak": false},
+          {"text": "Are you sure you ordered from the right restaurant?", "weak": true}
+        ]
+      },
+      "return": {
+        "opening": "I paid and got a confirmation, but the kitchen never got my order. Is it coming?",
+        "RECOVERED": {
+          "first": [
+            {"text": "Yes. Every paid order now reaches the kitchen once, and yours is included.", "weak": false},
+            {"text": "Sorry about the wait. I can see the kitchen has your order now.", "weak": false},
+            {"text": "It is fixed, trust me.", "weak": true}
+          ],
+          "later": [
+            {"text": "The kitchen has your order, and it arrived once, not twice.", "weak": false},
+            {"text": "Thank you for your patience. I will keep watching it.", "weak": false},
+            {"text": "Like I said, it is fixed.", "weak": true}
+          ]
+        },
+        "NOT PROVEN": {
+          "first": [
+            {"text": "I cannot prove the kitchen has it yet. I will tell you as soon as I can show it.", "weak": false},
+            {"text": "I am still checking. When did you pay, so I find your order?", "weak": false},
+            {"text": "It is fixed now, your food is coming.", "weak": true}
+          ],
+          "later": [
+            {"text": "You are right to ask. I will come back when I can show the kitchen has it.", "weak": false},
+            {"text": "Thanks for waiting. I will tell you when I can show it works.", "weak": false},
+            {"text": "Do not worry, it will not happen again.", "weak": true}
+          ]
+        }
+      }
+    }
+  }
+}

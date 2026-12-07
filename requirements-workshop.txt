@@ -1,0 +1,44 @@
+# Full hosted workshop install: the three AgentEats event families, managed-eval
+# export, Strands specialist, guarded database tools, and participant backend.
+# Local UI development does not require this file or an Aurora connection.
+#
+#     pip install -r requirements-workshop.txt
+#
+# (scripts/install.sh wraps this in a virtualenv.) The five packages in this repo
+# are unpublished siblings, so they are installed editable from their paths with
+# the extras the live path needs. Relative paths resolve from the repo root, so run
+# this from there (install.sh cd's for you).
+#
+# Why these extras:
+#   mcp-server[server]    — MCP server + Data API and psycopg backends
+#   scenarios[data-api,run] — operator-run AgentEats scenarios over Data API or psycopg
+#   evals[bedrock]       — AgentCore export plus the Answer Quality transport probe
+#   agenteats[aws]       — event stream + scenario engine; [aws] adds the real
+#                          CloudWatch / Performance Insights / Location adapters
+#                          (omit the extra and the mock adapters are used)
+#   backend[agent]       — FastAPI + the Strands agent over Bedrock (strands, boto3)
+#
+# Event installs use the same tested Python 3.13 resolution in local setup,
+# Workshop Studio, and CI. Update package ranges in pyproject.toml first, then
+# regenerate and validate this event lock deliberately.
+
+-c ./constraints-reinvent-2026.txt
+# Keep the SQL parser explicit so dependency-graph scanners do not treat the
+# editable guardrail package's requirement as an unversioned vulnerable edge.
+sqlparse==0.6.0
+# The same holds for the JWT and HTTP security fixes: the graph reads these pins from
+# here, not from the constraints file.
+PyJWT[crypto]==2.15.0
+urllib3==2.8.0
+# Named here, not only in the constraints: Dependabot reads this file without its -c line, and
+# certifi before 2026.10.19 ships compromised emSign intermediates (GHSA-6q48-6c7w-9gw2).
+certifi==2026.10.19
+# The same again for OpenTelemetry: the agent packages pull opentelemetry-api in, and 1.45.2
+# closes GHSA-mf5v-w3w3-f6cg (and GHSA-xcq7-p3pf-p88h before it). The Runtime image holds the
+# same release through aws-opentelemetry-distro 0.23.0 (agents/agentcore-runtime/requirements.in).
+opentelemetry-api==1.45.2
+-e ./mcp-server[server]
+-e ./scenarios[data-api,run]
+-e ./evals[bedrock]
+-e ./agenteats[aws]
+-e ./backend[agent]

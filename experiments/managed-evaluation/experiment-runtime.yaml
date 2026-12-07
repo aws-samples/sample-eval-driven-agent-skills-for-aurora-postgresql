@@ -1,0 +1,248 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  DAT432 managed evaluation experiment only. An isolated AgentEats DBA Agent Runtime with
+  message content capture and the completion record on, and its own role, Cognito pool, image
+  repository, key and three-day logs. Delete the stack at teardown.
+Parameters:
+  ClusterArn:
+    Type: String
+    AllowedPattern: '^arn:aws:rds:us-east-1:[0-9]{12}:cluster:[A-Za-z0-9-]+$'
+  WriterInstanceId:
+    Type: String
+    AllowedPattern: '^[A-Za-z][A-Za-z0-9-]{0,62}$'
+  ReaderSecretArn:
+    Type: String
+    AllowedPattern: '^arn:aws:secretsmanager:us-east-1:[0-9]{12}:secret:.+$'
+  DatabaseName:
+    Type: String
+    AllowedPattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+  RuntimeName:
+    Type: String
+    Default: agenteats_mee
+    AllowedValues: [agenteats_mee]
+  ImageUri:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[0-9]{12}\.dkr\.ecr\.us-east-1\.amazonaws\.com/dat432-mee-runtime/dba-agent@sha256:[0-9a-f]{64}$'
+  GatewayArn:
+    Type: String
+    AllowedPattern: '^arn:aws:bedrock-agentcore:us-east-1:[0-9]{12}:gateway/[A-Za-z0-9-]+$'
+  GatewayUrl:
+    Type: String
+    AllowedPattern: '^https://[^/]+/.+$'
+  SourceRevision:
+    Type: String
+    AllowedPattern: '^[0-9a-f]{40}$'
+  ContentExtractionOptOut:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['false', 'true']
+    Description: >-
+      false moves captured content from spans to log records; true keeps it on spans.
+      Phase 0 records where each setting puts it.
+  PreflightPrincipalArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$'
+  PreflightUntil:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+Rules:
+  PreflightNeedsAnExpiry:
+    RuleCondition: !Not [!Equals [!Ref PreflightPrincipalArn, '']]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref PreflightUntil, '']]
+        AssertDescription: A preflight principal is trusted only until PreflightUntil.
+Conditions:
+  DeployRuntime: !Not [!Equals [!Ref ImageUri, '']]
+  AllowPreflight: !Not [!Equals [!Ref PreflightPrincipalArn, '']]
+Resources:
+  LogsKey:
+    Type: AWS::KMS::Key
+    Properties:
+      EnableKeyRotation: true
+      PendingWindowInDays: 7
+      Description: DAT432 managed evaluation experiment Runtime logs
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: 'kms:*'
+            Resource: '*'
+          - Effect: Allow
+            Principal: {Service: !Sub 'logs.${AWS::Region}.amazonaws.com'}
+            Action: ['kms:Encrypt', 'kms:Decrypt', 'kms:ReEncrypt*', 'kms:GenerateDataKey*', 'kms:DescribeKey']
+            Resource: '*'
+            Condition:
+              ArnLike:
+                'kms:EncryptionContext:aws:logs:arn': !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*'
+  Images:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub '${AWS::StackName}/dba-agent'
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: {ScanOnPush: true}
+      EmptyOnDelete: true
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-participants'
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{Name: admin_only, Priority: 1}]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 14
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 1
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub '${AWS::StackName}-${AWS::AccountId}'
+      UserPoolId: !Ref UserPool
+  AppClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: AgentEatsExperiment
+      GenerateSecret: true
+      EnableTokenRevocation: true
+      PreventUserExistenceErrors: ENABLED
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, profile]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: ['http://localhost:3000/api/auth/callback/cognito']
+      LogoutURLs: ['http://localhost:3000/']
+      AccessTokenValidity: 30
+      IdTokenValidity: 30
+      RefreshTokenValidity: 1
+      TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: days}
+      # The driver signs in without a browser; the backend refreshes as the app does.
+      ExplicitAuthFlows: [ALLOW_ADMIN_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AgentCoreRuntime
+            Effect: Allow
+            Principal: {Service: bedrock-agentcore.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {'aws:SourceAccount': !Ref 'AWS::AccountId'}
+              ArnLike: {'aws:SourceArn': !Sub 'arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:runtime/${RuntimeName}-*'}
+          - !If
+            - AllowPreflight
+            - Sid: TemporaryPreflight
+              Effect: Allow
+              Principal: {AWS: !Ref PreflightPrincipalArn}
+              Action: sts:AssumeRole
+              Condition:
+                DateLessThan: {'aws:CurrentTime': !Ref PreflightUntil}
+            - !Ref AWS::NoValue
+      Policies:
+        - PolicyName: live-investigation
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream']
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-opus-5'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-opus-5'
+              # The rehearsal Gateway; Cedar admits this role only through the experiment's
+              # temporary statements (cedar_statements.py).
+              - Effect: Allow
+                Action: bedrock-agentcore:InvokeGateway
+                Resource: !Ref GatewayArn
+              - Effect: Allow
+                Action: ['logs:DescribeLogStreams', 'logs:PutResourcePolicy']
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*'
+              - Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*'
+              - Effect: Allow
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/${RuntimeName}-*:log-stream:*'
+              - Effect: Allow
+                Action: ['xray:PutTraceSegments', 'xray:PutTelemetryRecords', 'xray:GetSamplingRules', 'xray:GetSamplingTargets']
+                Resource: '*'
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition: {StringEquals: {'cloudwatch:namespace': bedrock-agentcore}}
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: ['ecr:BatchGetImage', 'ecr:GetDownloadUrlForLayer']
+                Resource: !GetAtt Images.Arn
+  Runtime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Condition: DeployRuntime
+    Properties:
+      AgentRuntimeName: !Ref RuntimeName
+      Description: DAT432 managed evaluation experiment only
+      AgentRuntimeArtifact:
+        ContainerConfiguration: {ContainerUri: !Ref ImageUri}
+      RoleArn: !GetAtt RuntimeRole.Arn
+      ProtocolConfiguration: HTTP
+      PlatformVersion: V1
+      NetworkConfiguration: {NetworkMode: PUBLIC}
+      LifecycleConfiguration: {IdleRuntimeSessionTimeout: 300, MaxLifetime: 1800}
+      AuthorizerConfiguration:
+        CustomJWTAuthorizer:
+          DiscoveryUrl: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}/.well-known/openid-configuration'
+          AllowedClients: [!Ref AppClient]
+      RequestHeaderConfiguration: {RequestHeaderAllowlist: [Authorization]}
+      EnvironmentVariables:
+        APG_REGION: !Ref AWS::Region
+        APG_ACCOUNT_ID: !Ref AWS::AccountId
+        APG_MODEL_ID: global.anthropic.claude-opus-5
+        APG_DB_INSTANCE_ID: !Ref WriterInstanceId
+        APG_SECRET_ARN: !Ref ReaderSecretArn
+        APG_DATABASES: !Ref DatabaseName
+        APG_PRINT_QUERIES: '0'
+        APG_APPLY: '0'
+        AURORA_CLUSTER_ARN: !Ref ClusterArn
+        COGNITO_ISSUER: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
+        COGNITO_CLIENT_ID: !Ref AppClient
+        AGENTEATS_GATEWAY_URL: !Ref GatewayUrl
+        WORKSHOP_SOURCE_REVISION: !Ref SourceRevision
+        UNIFIED_TRACES_DESTINATION_ENABLED: 'true'
+        # Experiment only: capture message content, as docs/agent-platform-status.md describes.
+        OTEL_SEMCONV_STABILITY_OPT_IN: 'gen_ai_unredacted_attributes=gen_ai.*'
+        OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: 'true'
+        AWS_GENAI_CONTENT_EXTRACTION_OPT_OUT: !Ref ContentExtractionOptOut
+        AGENTEATS_COMPLETION_RECORD: '1'
+      Tags: {Project: dat432, Purpose: managed-evaluation-experiment}
+  RuntimeLogs:
+    Type: AWS::Logs::LogGroup
+    Condition: DeployRuntime
+    Properties:
+      LogGroupName: !Sub '/aws/bedrock-agentcore/runtimes/${Runtime.AgentRuntimeId}-DEFAULT'
+      RetentionInDays: 3
+      KmsKeyId: !GetAtt LogsKey.Arn
+Outputs:
+  EcrRepositoryUri: {Value: !GetAtt Images.RepositoryUri}
+  UserPoolId: {Value: !Ref UserPool}
+  CognitoIssuer: {Value: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'}
+  CognitoClientId: {Value: !Ref AppClient}
+  RuntimeRoleName: {Value: !Ref RuntimeRole}
+  LogsKeyArn: {Value: !GetAtt LogsKey.Arn}
+  RuntimeArn:
+    Condition: DeployRuntime
+    Value: !GetAtt Runtime.AgentRuntimeArn
+  RuntimeId:
+    Condition: DeployRuntime
+    Value: !GetAtt Runtime.AgentRuntimeId
+  RuntimeLogGroup:
+    Condition: DeployRuntime
+    Value: !Ref RuntimeLogs

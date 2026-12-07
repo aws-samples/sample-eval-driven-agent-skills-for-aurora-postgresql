@@ -1,0 +1,45 @@
+# The specialist image needs only these source inputs. Keep the build context
+# closed by default so local credentials, Git metadata, evidence, app bundles,
+# virtualenvs and other unrelated workshop files never reach the builder.
+**
+!constraints-reinvent-2026.txt
+!deploy/
+!deploy/agent-a2a/
+!deploy/agent-a2a/Dockerfile
+!scenarios/
+!scenarios/aurora_pg_scenarios/
+!scenarios/aurora_pg_scenarios/**
+!backend/
+!backend/workshop_backend/
+!backend/workshop_backend/**
+!mcp-server/
+!mcp-server/aurora_pg_guardrails/
+!mcp-server/aurora_pg_guardrails/**
+# Only the reviewed specialist prompt. A negated directory re-includes everything under it, so
+# `!agents/` would also send the vendored DBA agent (its apply agent, deploy scripts and any
+# local environment*.env files) into this image.
+!agents/aurora-postgresql-operations/
+!agents/aurora-postgresql-operations/**
+!skills/
+!skills/**
+
+# These exclusions also apply inside the explicitly included source trees.
+**/.env*
+**/.git
+**/.aws
+**/.ssh
+**/.local
+**/.venv
+**/venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/*.pyc
+**/*.pyo
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/credentials

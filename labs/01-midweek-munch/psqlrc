@@ -1,0 +1,48 @@
+-- The Incident Lab psql session for Midweek Munch: named read-only queries. Loaded through
+-- PSQLRC by `scripts/workshop.py psql midweek` after it connects read-only; your own
+-- ~/.psqlrc is not read. Each query is one psql variable holding one statement; one line
+-- because a psql backslash command ends at the line break. Ages use now() so every row in a
+-- query is measured against the same transaction start time.
+\set QUIET 1
+\pset pager off
+\set ON_ERROR_STOP off
+\x auto
+\if :{?run_id}
+\else
+  \set run_id ''
+\endif
+\getenv proxy_name MIDWEEK_PROXY_NAME
+\if :{?proxy_name}
+\else
+  \set proxy_name ''
+\endif
+\getenv aws_region AWS_REGION
+\if :{?aws_region}
+\else
+  \set aws_region ''
+\endif
+\ir ../psql-common.sql
+\set settings 'SELECT name, setting, unit, source FROM pg_settings WHERE name IN (''max_connections'', ''statement_timeout'', ''idle_in_transaction_session_timeout'', ''lock_timeout'', ''track_activity_query_size'', ''superuser_reserved_connections'', ''idle_session_timeout'', ''tcp_keepalives_idle'') ORDER BY name;'
+\set tables 'SELECT schemaname, relname, n_live_tup, n_dead_tup, vacuum_count, autovacuum_count, analyze_count, autoanalyze_count, last_vacuum, last_autovacuum, last_analyze, last_autoanalyze FROM pg_stat_user_tables WHERE schemaname = ''midweek'' ORDER BY relname;'
+\set orders 'SELECT service, version, redundant_set, count(*) AS committed_orders, min(committed_at) AS first_commit, max(committed_at) AS last_commit FROM midweek.checkout_orders WHERE run_id = :''run_id'' GROUP BY service, version, redundant_set ORDER BY service, version;'
+\set backends 'SELECT pid, application_name, client_addr, state, wait_event_type, wait_event, round(extract(epoch FROM now() - backend_start)::numeric) AS connected_for_s, round(extract(epoch FROM now() - state_change)::numeric) AS in_state_for_s, round(extract(epoch FROM now() - xact_start)::numeric) AS in_transaction_for_s FROM pg_stat_activity WHERE application_name IN (''menu-app-service'', ''checkout-service'', ''checkout-probe'') AND usename = current_user ORDER BY application_name, backend_start, pid;'
+\set headroom 'SELECT (SELECT setting::int FROM pg_settings WHERE name = ''max_connections'') AS max_connections, (SELECT setting::int FROM pg_settings WHERE name = ''superuser_reserved_connections'') AS reserved, count(*) AS connections_now, count(*) FILTER (WHERE application_name IN (''menu-app-service'', ''checkout-service'', ''checkout-probe'')) AS from_order_services, count(*) FILTER (WHERE state = ''active'') AS active_now, CASE WHEN :''proxy_name'' = '''' THEN ''MIDWEEK_PROXY_NAME is not set in this shell'' ELSE ''The Proxy share of max_connections is its MaxConnectionsPercent: aws rds describe-db-proxy-target-groups for '' || :''proxy_name'' END AS proxy_allowance FROM pg_stat_activity WHERE datname = current_database() AND backend_type = ''client backend'';'
+\set pins 'SELECT ''No pg_stat_activity column identifies a Proxy pin, and a pinned connection looks like an idle backend.'' AS pins UNION ALL SELECT CASE WHEN :''proxy_name'' = '''' OR :''aws_region'' = '''' THEN ''Not available: MIDWEEK_PROXY_NAME or AWS_REGION is not set in this shell.'' ELSE ''aws cloudwatch get-metric-statistics -'' || ''-namespace AWS/RDS -'' || ''-metric-name DatabaseConnectionsCurrentlySessionPinned -'' || ''-dimensions Name=ProxyName,Value='' || :''proxy_name'' || '' Name=TargetGroup,Value=default Name=TargetRole,Value=READWRITE -'' || ''-statistics Sum -'' || ''-period 60 -'' || ''-region '' || :''aws_region'' || '' -'' || ''-start-time $(date -u -d -14min +%FT%H:%M:00Z) -'' || ''-end-time $(date -u +%FT%TZ)'' END UNION ALL SELECT ''This sums the writer target across proxy nodes, one minute at a time. Live signals and the agent read the same series. The newest minutes may still be arriving. A gap in Live signals means there''''s no complete reading for that minute. Only a reported 0 is a measured zero.'';'
+\set help 'SELECT shortcut, shows FROM (VALUES ('':sessions'', ''Sessions by application, login, state and wait''), ('':waits'', ''Active sessions and what they wait on, oldest first''), ('':blockers'', ''Each blocked session, who blocks it, and the blocker state and age''), ('':longest'', ''The oldest open transactions and their state''), ('':settings'', ''The settings this lab relies on, with any role-level overrides''), ('':tables'', ''Live and dead tuples and vacuum counts for the lab tables''), ('':statements'', ''Top 10 statements by total time (needs pg_stat_statements)''), ('':orders'', ''Committed orders per service, version and redundant_set for this run''), ('':backends'', ''Each backend of the three Midweek services: how long connected, in its state''), ('':headroom'', ''Connections now against max_connections, and where the Proxy allowance is set''), ('':pins'', ''No SQL view shows a Proxy pin: the CloudWatch command that does''), ('':help'', ''Print this list again''), (''\\watch 5'', ''Typed after any shortcut: repeat it every 5 seconds until Ctrl+C'')) AS t(shortcut, shows);'
+SELECT :'run_id' = '' AS no_run \gset
+\unset QUIET
+\echo
+\echo 'Incident Lab psql: Midweek Munch'
+\if :no_run
+\echo 'No live run: run_id is empty, so the shortcuts that read it return no rows.'
+\echo 'Start the incident in the Incident Lab, then open this session again.'
+\else
+  \echo 'Run:' :run_id
+\endif
+\echo 'Signed in as the workshop''s admin login. This session starts read-only, which stops writes but not ending other sessions (pg_terminate_backend), and SET turns it off: one wrong command can fail your lab.'
+\echo 'Statements stop after 15 seconds, lock waits after 1 second.'
+\echo 'Type a shortcut and press Enter. Type \\watch 5 after one to repeat it every 5 seconds.'
+\echo 'Quit with \\q.'
+\echo
+\echo 'Shortcuts:'
+:help

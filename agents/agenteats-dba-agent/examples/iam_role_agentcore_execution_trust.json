@@ -1,0 +1,22 @@
+{
+  "Comment": "Trust policy for the apg_investigation_agent's Bedrock AgentCore Runtime EXECUTION role. Lets the Bedrock AgentCore service assume the role, scoped with aws:SourceAccount / aws:SourceArn to your account + runtimes to prevent the confused-deputy problem. The dollar-brace placeholders are rendered from environment.env by scripts/_iam_helpers.sh.",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowAgentCoreRuntimeAssume",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "bedrock-agentcore.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "${APG_ACCOUNT_ID}"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:bedrock-agentcore:${APG_REGION}:${APG_ACCOUNT_ID}:runtime/*"
+        }
+      }
+    }
+  ]
+}

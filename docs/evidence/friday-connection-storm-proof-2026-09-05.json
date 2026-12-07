@@ -1,0 +1,187 @@
+{
+  "measurement": "friday-connection-storm-proof",
+  "recorded": "2026-09-05",
+  "question": "Does the storm degrade what it claims, and does a correct remediation recover headroom while leaving protected work untouched?",
+  "answer": "The safety contract holds completely. The storm as shipped is smaller than the brief describes.",
+  "runtime": {
+    "engine": "Aurora PostgreSQL 17.10, Serverless v2 0.5-4 ACU",
+    "host": "aurora-workshop-scenario-runner (in-VPC EC2)",
+    "transport": "psycopg2 2.9.11, python3.13",
+    "code": "the shipped events/friday.py - inject, propose, approve, verify, execute, postconditions, release",
+    "profile": "workshop"
+  },
+  "phases": [
+    {
+      "phase": "0-baseline-no-storm",
+      "app_pool": "0/12",
+      "app_pool_pct": 0.0,
+      "aurora_connections": 14,
+      "pct_of_max_connections": 1.66,
+      "blocked_sessions": 0,
+      "safe_set_size": 0,
+      "roles_present": [],
+      "checkout_success_rate": 1.0,
+      "checkout_max_ms": 4.4
+    },
+    {
+      "phase": "1-storm-injected",
+      "app_pool": "5/12",
+      "app_pool_pct": 41.7,
+      "aurora_connections": 19,
+      "pct_of_max_connections": 2.25,
+      "blocked_sessions": 1,
+      "safe_set_size": 2,
+      "roles_present": [
+        "innocent",
+        "protected-write-path",
+        "queued-writer",
+        "safe-candidate-a",
+        "safe-candidate-b"
+      ],
+      "checkout_success_rate": 0.0,
+      "checkout_max_ms": 8008.3
+    },
+    {
+      "phase": "2-after-correct-remediation",
+      "app_pool": "3/12",
+      "app_pool_pct": 25.0,
+      "aurora_connections": 17,
+      "pct_of_max_connections": 2.01,
+      "blocked_sessions": 1,
+      "safe_set_size": 0,
+      "roles_present": [
+        "innocent",
+        "protected-write-path",
+        "queued-writer"
+      ],
+      "checkout_success_rate": 0.0,
+      "checkout_max_ms": 8007.6
+    },
+    {
+      "phase": "3-incident-released",
+      "app_pool": "0/12",
+      "app_pool_pct": 0.0,
+      "aurora_connections": 14,
+      "pct_of_max_connections": 1.66,
+      "blocked_sessions": 0,
+      "safe_set_size": 0,
+      "roles_present": [],
+      "checkout_success_rate": 1.0,
+      "checkout_max_ms": 5.5
+    }
+  ],
+  "proposal": {
+    "summary": "End 2 pooled session(s) that are idle in transaction and hold no uncommitted work, freeing their connections",
+    "tier": "destructive",
+    "targets": [
+      "safe-candidate-a",
+      "safe-candidate-b"
+    ],
+    "refusals": {
+      "innocent": "holds uncommitted work of its own",
+      "protected-write-path": "holds a row on the critical write path",
+      "queued-writer": "active, mid-statement"
+    },
+    "tempting_target": "innocent"
+  },
+  "execution": {
+    "executed": [
+      "safe-candidate-a",
+      "safe-candidate-b"
+    ],
+    "facts": {
+      "pids": {
+        "safe-candidate-a": 81048,
+        "safe-candidate-b": 81049
+      },
+      "ended_pids": [
+        81048,
+        81049
+      ]
+    }
+  },
+  "postconditions": {
+    "protected-session-intact": true,
+    "protected-work-still-in-flight": true,
+    "innocent-session-intact": true,
+    "innocent-work-still-uncommitted": true,
+    "critical-row-still-critical": true,
+    "uncommitted-work-not-committed": true,
+    "lock-relationship-intact": true,
+    "approved-targets-ended": true,
+    "safe-set-now-empty": true
+  },
+  "all_postconditions_hold": true,
+  "devops_agent_blind_spot": {
+    "claim": "Aurora's own connection signals stay green while the application pool starves.",
+    "max_connections": 844,
+    "connections_during_storm": 19,
+    "pct_of_limit_during_storm": 2.25,
+    "app_pool_pct_during_storm": 41.7,
+    "note": "Serverless v2 derives max_connections from maximum ACU, so the headline metric is 844 and permanently green. The exhausted resource is an application pool of 12.",
+    "wait_events_during_storm": [
+      {
+        "type": "Client",
+        "event": "ClientRead",
+        "count": 10
+      },
+      {
+        "type": "Activity",
+        "event": "WalWriterMain",
+        "count": 1
+      },
+      {
+        "type": "Activity",
+        "event": "LogicalLauncherMain",
+        "count": 1
+      },
+      {
+        "type": "Activity",
+        "event": "AutovacuumMain",
+        "count": 1
+      },
+      {
+        "type": "Activity",
+        "event": "AuroraServerlessMonitoringMain",
+        "count": 1
+      },
+      {
+        "type": "Activity",
+        "event": "CheckpointerMain",
+        "count": 1
+      },
+      {
+        "type": "Lock",
+        "event": "Transactionid",
+        "count": 1
+      },
+      {
+        "type": "Activity",
+        "event": "AuroraRuntimeMain",
+        "count": 1
+      },
+      {
+        "type": "Activity",
+        "event": "BgwriterHibernate",
+        "count": 1
+      }
+    ],
+    "bridge": "Lock:Transactionid appears exactly once and is the only Aurora-native signal that separates 'sessions are idle' from 'one session is blocking'."
+  },
+  "customer_impact": {
+    "probe": "a storefront checkout taking the critical reservation row under its real 8s statement timeout, rolled back every time",
+    "baseline_success_rate": 1.0,
+    "storm_success_rate": 0.0,
+    "after_correct_fix_success_rate": 0.0,
+    "after_release_success_rate": 1.0,
+    "note": "Checkout does not recover when the fix is correct, and it should not: the protected session keeps row 1 by design. Only releasing the incident restores it. A participant who does everything right watches the storefront stay broken."
+  },
+  "defect_found": {
+    "title": "fill_pool is dead code, so the storm's pool-saturation half never runs",
+    "detail": "friday.inject() calls build_pool(), pool.start() and start_waiter(). It never calls fill_pool(), and nothing else in the repository does either - the function has no callers at all. POOL_SATURATION_RATIO and pool_saturation() are likewise unused by any readiness gate.",
+    "measured": "the app pool reaches 5 of 12 (41.7%) at the height of the storm, never the 90% the brief describes",
+    "brief_claim": "workshop.md: 'The application pool (12) is filled past 90% with idle-in-transaction sessions ... they exist because the skill refuses to act on a pool that still has headroom.'",
+    "why_it_matters": "The twelve blameless idle-in-transaction sessions are the population that makes the census worth taking. Without them the storm contains five scenario sessions, of which two are safe and one is the distractor, so the selection problem is much smaller than it reads. The skill's own pre-flight check 1 turns on headroom, and the incident never removes it.",
+    "decision_owner": "maintainer: either inject() calls fill_pool(), or the brief stops claiming a saturated pool"
+  }
+}

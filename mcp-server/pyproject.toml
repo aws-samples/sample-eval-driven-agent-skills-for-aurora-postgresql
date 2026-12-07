@@ -1,0 +1,58 @@
+[project]
+name = "aurora-pg-guardrails"
+version = "0.1.0"
+description = "Default-deny SQL-shape allowlist for a read-mostly Aurora PostgreSQL MCP server"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT-0"
+dependencies = [
+    "pgparse>=1.0.3,<2.0",
+    # 0.6.0 floor: every 0.5.x release carries open GHSA advisories, and the
+    # event lock (constraints-reinvent-2026.txt) already resolves to 0.6.0.
+    "sqlparse>=0.6.0",
+]
+
+[project.optional-dependencies]
+# Everything needed to serve the tools against either live-database transport.
+# The RDS Data API backend needs boto3; the psycopg backend needs a direct
+# connection driver.
+server = [
+    "mcp>=1.2",
+    "boto3>=1.34",
+    "psycopg[binary]>=3.1",
+]
+# Just the RDS Data API backend (no psycopg) for standalone preview.
+data-api = [
+    "mcp>=1.2",
+    "boto3>=1.34",
+]
+dev = [
+    "pytest>=8.0",
+    "boto3>=1.34",
+    # psycopg is the transport Workshop Studio runs on (the Data API backend is
+    # the local-preview path), so the dev/CI environment installs it too. Without
+    # it, PsycopgExecutor cannot even be constructed under CI's extras and the
+    # Studio execution path would go entirely unexercised.
+    "psycopg[binary]>=3.1",
+    # Lint and type check with the repo-root ruff.toml / mypy.ini.
+    "ruff>=0.14",
+    "mypy>=1.18",
+]
+
+[project.scripts]
+aurora-pg-mcp = "aurora_pg_guardrails.server:main"
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["aurora_pg_guardrails"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    # FastMCP's own Settings model trips this inside pydantic_settings on
+    # import; nothing in this package defines the offending field.
+    "ignore::pydantic_settings.exceptions.IncompleteFieldDefinitionWarning",
+]

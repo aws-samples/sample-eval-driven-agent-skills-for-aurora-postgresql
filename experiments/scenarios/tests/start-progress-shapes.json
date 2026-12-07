@@ -1,0 +1,113 @@
+{
+  "friday": {
+    "conditions": [
+      "lock_queue",
+      "failures",
+      "control",
+      "duration"
+    ],
+    "observed": {
+      "condition:control": [
+        "checkouts",
+        "committed"
+      ],
+      "condition:duration": [
+        "seconds"
+      ],
+      "condition:failures": [
+        "checkouts",
+        "failed"
+      ],
+      "condition:lock_queue": [
+        "samples",
+        "seconds",
+        "waiting_samples"
+      ],
+      "stage:blocker": [
+        "owner",
+        "state"
+      ],
+      "stage:healthy": [
+        "canal_checkouts",
+        "canal_committed",
+        "red_hook_checkouts",
+        "red_hook_committed"
+      ]
+    },
+    "stages": [
+      "healthy",
+      "blocker",
+      "symptoms"
+    ]
+  },
+  "midweek": {
+    "conditions": [
+      "duration",
+      "pinning",
+      "failures",
+      "test_order"
+    ],
+    "observed": {
+      "condition:duration": [
+        "seconds"
+      ],
+      "condition:failures": [
+        "checkouts",
+        "failed"
+      ],
+      "condition:pinning": [
+        "pinned",
+        "samples"
+      ],
+      "condition:test_order": [
+        "outcome"
+      ],
+      "stage:healthy": [
+        "a_checkouts",
+        "a_committed",
+        "b_checkouts",
+        "b_committed"
+      ],
+      "stage:release": [
+        "version"
+      ]
+    },
+    "stages": [
+      "healthy",
+      "release",
+      "symptoms"
+    ]
+  },
+  "superbowl": {
+    "conditions": [
+      "stalled",
+      "holder",
+      "constrained"
+    ],
+    "observed": {
+      "condition:constrained": [
+        "dead_after",
+        "dead_before"
+      ],
+      "condition:holder": [
+        "kind",
+        "older"
+      ],
+      "condition:stalled": [
+        "orders",
+        "slot_frozen_seconds",
+        "tickets"
+      ],
+      "stage:migration": [
+        "consumer",
+        "kitchen_stopped"
+      ]
+    },
+    "stages": [
+      "delivering",
+      "migration",
+      "export",
+      "symptoms"
+    ]
+  }
+}

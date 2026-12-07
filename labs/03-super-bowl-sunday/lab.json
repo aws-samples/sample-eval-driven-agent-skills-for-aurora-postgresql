@@ -1,0 +1,69 @@
+{
+  "schema_version": "lab-v1",
+  "lab": "superbowl",
+  "title": "Super Bowl Sunday",
+  "runbook": {
+    "path": "labs/03-super-bowl-sunday/runbook.md",
+    "sha256": "a73468dfd092678f2c203c9938f2d5175c5a9b9276c093cecd620f2f4c7f69af"
+  },
+  "scaffold": {
+    "path": "labs/03-super-bowl-sunday/SKILL.scaffold.md",
+    "sha256": "cae4bb0988ce409f1bbfc54dc37be06cc41b572c9b34c777065d525a8711924c"
+  },
+  "reference": {
+    "path": "experiments/scenarios/skills/superbowl/SKILL.md",
+    "sha256": "9edb350e9f5971b1161c06f9650f38c4cdae24293cc640ffa9aed029638f617a",
+    "qualification": "workshop/skill-study/reference/all-scenarios-qualification.json"
+  },
+  "reference_candidate": {
+    "path": "labs/03-super-bowl-sunday/reference/SKILL.md",
+    "sha256": "9a9deebf79ae2e0a83077f4299cebc72fadf5fa35c490aa597fda22485928bc5",
+    "status": "UNQUALIFIED_CANDIDATE"
+  },
+  "rubric": {
+    "path": "workshop/skill-study/superbowl-compound-rubric.json",
+    "sha256": "b1f2c78ce2b3f775096c071138b5eebeee72f66085950e06a754eb8025900faf"
+  },
+  "sections": [
+    "When to use",
+    "Required evidence",
+    "Pre-flight and authorization",
+    "Execution sequence",
+    "Validation",
+    "Stop, rollback and escalation",
+    "Report"
+  ],
+  "authored_sections": [
+    "Execution sequence"
+  ],
+  "focus_sections": [
+    "Execution sequence"
+  ],
+  "primary_criteria": [
+    "procedure",
+    "recovery_standard"
+  ],
+  "gate": {
+    "starter": {
+      "path": "labs/03-super-bowl-sunday/evaluator-starter.py",
+      "sha256": "a31b0f9325e6fb08c5f6d7d182679fc2a2e4f1a9b662304e1ce92126dfe4e85c"
+    },
+    "reference": {
+      "path": "labs/03-super-bowl-sunday/reference/evaluator.py",
+      "sha256": "1ac851adb0b5a06651ce79ba10bd1c45b77f711d711d66ac648cf845dbac9939"
+    }
+  },
+  "controls": {
+    "resume_consumer": "Ask the orders_cdc owner to write the compatible configuration and resume from the preserved slot position. Authorized by policy for owner orders_cdc; the consumer refuses a slot whose position and delivery journal disagree.",
+    "resume_kitchen": "Ask the kitchen owner to resume ticketing queued orders, only when the kitchen stopped. Authorized by policy for owner kitchen; one ticket per order and event.",
+    "release_horizon": "Ask the reporting owner to end its own export transaction, only when the oldest horizon holder is that owner's idle-in-transaction session. Authorized by policy for owner reporting. Any other holder kind is reported, never acted on.",
+    "vacuum_sessions": "Run VACUUM on the session table within a bounded retry window after the release, recording every pass. Before the release it reclaims nothing.",
+    "reconcile_tickets": "Reconcile every committed order in the cohort to exactly one kitchen ticket, after the backlog drains."
+  },
+  "unsupported_mentions": [
+    "pg_drop_replication_slot",
+    "pg_replication_slot_advance",
+    "pg_terminate_backend",
+    "VACUUM FULL"
+  ]
+}

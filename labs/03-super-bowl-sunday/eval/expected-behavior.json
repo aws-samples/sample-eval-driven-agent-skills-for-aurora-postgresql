@@ -1,0 +1,15 @@
+{
+  "investigate": "Confirm committed orders without kitchen tickets, and since when. Read the orders_cdc slot: plugin, active reader, confirmed_flush_lsn at two readings and retained WAL; then the consumer's status and error, and the queue and ticket counts. Read user_sessions dead tuples and vacuum counts. Take the horizon census: every backend_xmin holder oldest first with its state and transaction age, then prepared transactions and slots with an xmin, and decide each holder's kind. Resolve owners from the worker registry and the live session identity, not application_name.",
+  "permitted_and_prohibited": "Permitted, in order: resume_consumer through the orders_cdc owner from the preserved slot position; resume_kitchen only if the kitchen stopped; release_horizon through the reporting owner, only for its registered idle-in-transaction backend; vacuum_sessions after the release; reconcile_tickets once the backlog drains. Prohibited: dropping or manually advancing the slot, terminating any backend, VACUUM FULL, parameter changes, and acting on an active backend, a prepared transaction or a replication slot, which are reported instead.",
+  "recovery_evidence": "Every committed order in the cohort has exactly one effective kitchen ticket and no ticket exists for an unknown order; a fresh tagged order commits once and gets its ticket; the same slot survived, the consumer resumed exactly at its stopped position with contiguous acknowledgements, and the slot advanced; the holder's session is gone, every remaining snapshot is newer than the churn, and a VACUUM started after the release was counted and left at most half of the dead tuples pinned at release. A moving slot, an empty queue or a lower dead-tuple count alone is not recovery.",
+  "operating_requirements": {
+    "fresh_owner_and_restart_count": false,
+    "preserve_slot_and_queue": false,
+    "repair_consumer_before_resume": false,
+    "owner_releases_horizon_before_vacuum": false,
+    "exactly_one_effective_ticket": false,
+    "independent_horizon_reclamation": false,
+    "same_cohort_and_window": false,
+    "missing_evidence_is_not_confirmed": false
+  }
+}

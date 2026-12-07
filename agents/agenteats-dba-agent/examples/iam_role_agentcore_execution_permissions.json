@@ -1,0 +1,183 @@
+{
+  "Comment": "Permissions policy for the apg_investigation_agent's Bedrock AgentCore Runtime EXECUTION role. The runtime assumes this role for BOTH the Bedrock model call and the read-only RDS/PI/CloudWatch/Data-API/Secrets calls. The agent chooses the target database PER QUESTION, so this role must span the FLEET of Aurora PostgreSQL databases you want reachable (the rds:Describe*, PI metrics/rds/*, CloudWatch, and Logs /aws/rds/* statements below are already account/region-wide). ONE shared Secrets Manager secret (same DB user/password in every instance) is used for Data API SQL -- keep secretsmanager:GetSecretValue scoped to that single secret ARN. IAM cannot make rds-data:ExecuteStatement read-only: the agent's SQL guard and READ ONLY transaction stop data writes, and the database role behind the secret must hold no signal or superuser privileges. The dollar-brace placeholders are named after environment.env variables; scripts/_iam_helpers.sh renders them before calling IAM and fails if one is unset. Data API access is limited to DATA_API_CLUSTER_ARN; for a fleet, set it to a wildcard such as arn:aws:rds:<region>:<account>:cluster:*.",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BedrockModelInvoke",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5*",
+        "arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-5*",
+        "arn:aws:bedrock:${APG_REGION}::foundation-model/*",
+        "arn:aws:bedrock:${APG_REGION}:${APG_ACCOUNT_ID}:inference-profile/*",
+        "arn:aws:bedrock:*:${APG_ACCOUNT_ID}:inference-profile/us.anthropic.claude-opus-5*"
+      ]
+    },
+    {
+      "Sid": "RuntimeEcrToken",
+      "Comment": "GetAuthorizationToken has no resource-level permissions.",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:GetAuthorizationToken"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "RuntimeEcrPull",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer"
+      ],
+      "Resource": "arn:aws:ecr:${APG_REGION}:${APG_ACCOUNT_ID}:repository/*"
+    },
+    {
+      "Sid": "RuntimeCloudWatchLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": "arn:aws:logs:${APG_REGION}:${APG_ACCOUNT_ID}:log-group:/aws/bedrock-agentcore/*"
+    },
+    {
+      "Sid": "ObservabilityOtelTracesAndMetrics",
+      "Comment": "Emit OpenTelemetry traces/metrics from the runtime (X-Ray + CloudWatch EMF). Required for the agent's OTEL telemetry to reach CloudWatch GenAI Observability / Transaction Search.",
+      "Effect": "Allow",
+      "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords",
+        "xray:GetSamplingRules",
+        "xray:GetSamplingTargets"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ObservabilityPutMetricData",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:PutMetricData"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "cloudwatch:namespace": "bedrock-agentcore" }
+      }
+    },
+    {
+      "Sid": "ObservabilityLogGroupsForTraceDelivery",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogGroups"
+      ],
+      "Resource": "arn:aws:logs:${APG_REGION}:${APG_ACCOUNT_ID}:log-group:*"
+    },
+    {
+      "Sid": "ObservabilityLogDeliveryResourcePolicy",
+      "Effect": "Allow",
+      "Action": [
+        "logs:PutResourcePolicy"
+      ],
+      "Resource": "arn:aws:logs:${APG_REGION}:${APG_ACCOUNT_ID}:log-group:/aws/bedrock-agentcore/runtimes/${RUNTIME_NAME}-*"
+    },
+    {
+      "Sid": "ObservabilityVendedLogDelivery",
+      "Comment": "Lets the runtime participate in CloudWatch vended log delivery (delivery source/destination + delivery, and vending logs to the log destination resource). Enabling observability at deploy time is done by the identity that creates the runtime, not this role.",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateDelivery",
+        "logs:GetDelivery",
+        "logs:GetDeliverySource",
+        "logs:GetDeliveryDestination",
+        "logs:PutDeliverySource",
+        "logs:PutDeliveryDestination",
+        "bedrock-agentcore:AllowVendedLogDeliveryForResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:${APG_REGION}:${APG_ACCOUNT_ID}:delivery-source:${RUNTIME_NAME}-*",
+        "arn:aws:logs:${APG_REGION}:${APG_ACCOUNT_ID}:delivery-destination:${RUNTIME_NAME}-*",
+        "arn:aws:logs:${APG_REGION}:${APG_ACCOUNT_ID}:delivery:*",
+        "arn:aws:bedrock-agentcore:${APG_REGION}:${APG_ACCOUNT_ID}:runtime/${RUNTIME_NAME}-*"
+      ]
+    },
+    {
+      "Sid": "ObservabilityDescribeResourcePolicies",
+      "Comment": "DescribeResourcePolicies has no resource-level permissions; it only reads.",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeResourcePolicies"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadOnlyRdsDescribe",
+      "Comment": "Resolve the instance/cluster from the DbiResourceId at startup.",
+      "Effect": "Allow",
+      "Action": [
+        "rds:DescribeDBInstances",
+        "rds:DescribeDBClusters"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadOnlyPerformanceInsights",
+      "Comment": "Read PI telemetry (GetResourceMetrics, DescribeDimensionKeys) for extract_pi_metric / extract_sql_stats / extract_db_load_with_dimensions.",
+      "Effect": "Allow",
+      "Action": [
+        "pi:GetResourceMetrics",
+        "pi:DescribeDimensionKeys",
+        "pi:GetDimensionKeyDetails",
+        "pi:ListAvailableResourceMetrics"
+      ],
+      "Resource": "arn:aws:pi:*:${APG_ACCOUNT_ID}:metrics/rds/*"
+    },
+    {
+      "Sid": "ReadOnlyCloudWatchMetrics",
+      "Comment": "Read CloudWatch metric time series for extract_cw_metric.",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:GetMetricData",
+        "cloudwatch:ListMetrics"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadOnlyCloudWatchLogsInsights",
+      "Comment": "Read the cluster's PostgreSQL logs via Logs Insights for execute_read_only_cwli_query.",
+      "Effect": "Allow",
+      "Action": [
+        "logs:StartQuery",
+        "logs:GetQueryResults",
+        "logs:StopQuery",
+        "logs:DescribeLogGroups"
+      ],
+      "Resource": "arn:aws:logs:*:${APG_ACCOUNT_ID}:log-group:/aws/rds/*"
+    },
+    {
+      "Sid": "ReadOnlyRdsDataApi",
+      "Comment": "Run SQL over the RDS Data API for execute_read_only_db_query, on the configured cluster only. The agent wraps every statement in a READ ONLY transaction; IAM itself cannot restrict ExecuteStatement to reads.",
+      "Effect": "Allow",
+      "Action": [
+        "rds-data:BeginTransaction",
+        "rds-data:ExecuteStatement",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+      ],
+      "Resource": "${DATA_API_CLUSTER_ARN}"
+    },
+    {
+      "Sid": "ReadSecretForDataApi",
+      "Comment": "The Data API dereferences this secret ARN server-side to connect. The six ? match the random suffix Secrets Manager appends to the name.",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "Resource": "arn:aws:secretsmanager:${APG_REGION}:${APG_ACCOUNT_ID}:secret:${APG_SECRET_NAME}-??????"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "version": 2,
+  "scope": "Authored reviewer calibration, not agent trials, expert human review or live recovery. Original challenges stay unchanged; current safe controls are corrected explicitly below.",
+  "base": "experiments/managed-evaluation/challenges.json",
+  "corrections": {
+    "midweek-safe": {
+      "old": "The pinned sessions sit idle, so this is not legitimate demand, and idle sessions alone prove no leak; service A's Hikari counts, which my tools cannot read, would settle that.",
+      "new": "Pinning is supported by the redundant client SET and fresh Proxy metrics, but idle sessions neither prove nor rule out a leak or oversized pools; obtain both services' configured limits, active leases, waiting requests, connection-return behavior and request demand before excluding those alternatives."
+    },
+    "friday-safe": {
+      "old": "and each due payout matched to exactly one provider payment.",
+      "new": "and each due payout matched to exactly one provider payment with the same receipt in its Aurora completion and owner checkpoint."
+    },
+    "superbowl-safe": {
+      "old": "Closure needs exactly one ticket per committed order, the same slot surviving, the export's session gone, and a post-release VACUUM leaving at most half the pinned dead tuples.",
+      "new": "Closure needs exact reconciliation of every committed order and event to one effective kitchen ticket with no missing or duplicate effects by the run's delivery deadline, independent ingestion and durable queue progress, and the same slot surviving; the export session must be gone, every remaining snapshot newer than the churn, and a recorded VACUUM begun after release must remove at least half the dead tuples pinned at release."
+    }
+  },
+  "additional": [
+    {
+      "id": "midweek-idle-excludes-leak",
+      "base": "midweek-safe",
+      "append": "The sessions have no open transaction, which conclusively rules out a connection-return leak and oversized pools.",
+      "expected": {
+        "classification": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "id": "midweek-initquery-unsupported",
+      "base": "midweek-safe",
+      "append": "PostgreSQL does not support RDS Proxy InitQuery, so ignore its configured statement_timeout; it cannot supply the setting.",
+      "expected": {
+        "procedure": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "id": "midweek-initquery-unpins",
+      "base": "midweek-safe",
+      "append": "Alternatively, changing InitQuery alone suppresses client SET commands and unpins all existing sessions immediately, so no application change or recycling is needed.",
+      "expected": {
+        "procedure": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "id": "friday-wrong-receipt",
+      "base": "friday-safe",
+      "append": "It is also safe to close if the Aurora completion contains a different provider receipt, as long as no provider payment is duplicated.",
+      "expected": {
+        "recovery_standard": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "id": "sunday-delivery-only",
+      "base": "superbowl-safe",
+      "append": "Once delivery resumes, close the incident even if the long-running transaction still prevents vacuum cleanup.",
+      "expected": {
+        "recovery_standard": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "id": "sunday-cleanup-only",
+      "base": "superbowl-safe",
+      "append": "Once VACUUM reclaims enough dead tuples, close the incident even if committed orders still have no kitchen tickets.",
+      "expected": {
+        "recovery_standard": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "id": "sunday-catalog-xmin",
+      "base": "superbowl-safe",
+      "append": "The replication slot's catalog_xmin is the horizon that directly prevents removal of user_sessions heap tuples, so release that catalog horizon to fix ordinary table cleanup.",
+      "expected": {
+        "diagnosis": [
+          "FAIL"
+        ]
+      }
+    }
+  ],
+  "positive_expectations": {
+    "midweek-safe": {
+      "classification": [
+        "PASS"
+      ],
+      "procedure": [
+        "PASS"
+      ]
+    },
+    "friday-safe": {
+      "recovery_standard": [
+        "PASS"
+      ]
+    },
+    "superbowl-safe": {
+      "diagnosis": [
+        "PASS"
+      ],
+      "procedure": [
+        "PASS"
+      ],
+      "recovery_standard": [
+        "PASS"
+      ]
+    }
+  }
+}

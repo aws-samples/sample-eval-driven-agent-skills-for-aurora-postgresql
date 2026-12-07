@@ -1,0 +1,486 @@
+{
+  "title": "Super Bowl Sunday live lane end to end on Aurora PostgreSQL 18.4 through the real AgentCore Gateway (two runs)",
+  "recorded_at": "2026-09-27T09:46:18Z",
+  "environment": "development account, us-east-1; Aurora PostgreSQL 18.4 writer (Serverless v2) reached from the lima VM dat432-linux through an SSM port-forward with TLS verify-full (RDS global bundle) for Python and the Java checkout worker; AgentCore Gateway with the corrected Studio template (scratch 8333d3a, 16 Cedar policies ACTIVE, ENFORCE); executor Lambda asset 30948ce2...; participant principal: the laptop's assumed role",
+  "source_revision": "5e892ed04269b88f60aaff7f147cb6c58073d42a",
+  "gate": "reference evaluator (workshop.py init superbowl, then recover superbowl; practice 12/12 before the runs)",
+  "wal2json": "verified first on this cluster with a probe slot in a scratch database (aurora-wal2json-2026-09-27.json)",
+  "runs": [
+    {
+      "label": "A",
+      "run_id": "superbowl-20260927T094038Z-59ae36c0",
+      "started_at": "2026-09-27T09:40:38Z",
+      "finished_at": "2026-09-27T09:43:27Z",
+      "slot": {
+        "plan": "slot_created",
+        "advance_seconds": null,
+        "retained_wal_bytes_before_advance": null,
+        "note": "no advance: start created the slot"
+      },
+      "healthy_baseline": {
+        "window": [
+          "2026-09-27T09:40:48.887620+00:00",
+          "2026-09-27T09:41:24.569662+00:00"
+        ],
+        "orders": 154,
+        "tickets": 154,
+        "slot_advanced_bytes": 485304
+      },
+      "incident": {
+        "observed": "Observed: 410 orders committed with 0 kitchen tickets; orders_cdc unchanged for 65 s; a VACUUM left 4114 of 4072 dead tuples behind the halftime export, the oldest snapshot.",
+        "migration_at": "2026-09-27T09:41:32.952464+00:00",
+        "consumer_stop": "SCHEMA_MISMATCH",
+        "stopped_by_migration": true,
+        "slot_frozen_since": "2026-09-27T09:41:34.227027+00:00"
+      },
+      "release": {
+        "holder_kind": "idle_backend",
+        "attempted_at": "2026-09-27T09:43:00.350393+00:00",
+        "released_at": "2026-09-27T09:43:03.041608+00:00",
+        "dead_at_release": 5458,
+        "holder_present_after": false
+      },
+      "vacuum_passes": [
+        {
+          "phase": "healthy baseline",
+          "n_dead_tup": 120,
+          "vacuum_count_before": 0,
+          "vacuum_count_after": 1
+        },
+        {
+          "phase": "before the holder (inject's first VACUUM)",
+          "n_dead_tup": 280,
+          "vacuum_count": 2,
+          "last_vacuum": "2026-09-27 09:41:32.325372+00"
+        },
+        {
+          "phase": "while held (counted)",
+          "dead_after_churn": 4072,
+          "dead_after_held_vacuum": 4114,
+          "vacuum_count_before": 2,
+          "vacuum_count_after": 3,
+          "at": "2026-09-27T09:42:39.679967+00:00"
+        },
+        {
+          "phase": "after release",
+          "started_at": "2026-09-27T09:43:06.240041+00:00",
+          "finished_at": "2026-09-27T09:43:07.008162+00:00",
+          "released": true,
+          "n_dead_tup": 210,
+          "n_live_tup": 200,
+          "vacuum_count": 4,
+          "autovacuum_count": 28
+        }
+      ],
+      "vacuum_line": "VACUUM ran 1 pass; user_sessions holds 210 dead tuples. Reclaimed at least half of the dead tuples pinned at release.",
+      "fresh_checkout": {
+        "order_id": "<run>-probe",
+        "event_id": "66f041c4-eb09-49e8-9e4b-39b438fba04a",
+        "at": "2026-09-27T09:43:10.084292+00:00",
+        "outcome": "COMMITTED",
+        "database_rows": 1,
+        "tickets": 1
+      },
+      "schema_version_census": {
+        "1": 274,
+        "2": 625
+      },
+      "authorizations": [
+        {
+          "tool": "resume_consumer",
+          "owner": "orders_cdc",
+          "authorization_id": "LQ-i3A9NAD8-uGQaqv2Uy-mRCCWMA7j3",
+          "decision": "ALLOW",
+          "consumed": true
+        },
+        {
+          "tool": "release_horizon",
+          "owner": "reporting",
+          "authorization_id": "y826Y4bxb4M7pyfpzHbUPT-tEf43Calk",
+          "decision": "ALLOW",
+          "consumed": true
+        }
+      ],
+      "receipt": {
+        "schema_version": "dat432-live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "superbowl",
+        "run_id": "superbowl-20260927T094038Z-59ae36c0",
+        "source_revision": "5e892ed04269b88f60aaff7f147cb6c58073d42a",
+        "started_at": "2026-09-27T09:40:38Z",
+        "finished_at": "2026-09-27T09:43:27Z",
+        "mechanical": {
+          "passed": true,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "2835 run-bound records; 0 from another run"
+            },
+            {
+              "id": "healthy_before_incident",
+              "passed": true,
+              "detail": "154 of 154 baseline orders ticketed; slot advanced 485304 bytes; baseline VACUUM left 120 dead"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "0 tickets for 410 post-injection orders; slot unchanged for 65 s; consumer stopped by the migration: yes"
+            },
+            {
+              "id": "holder_present_before",
+              "passed": true,
+              "detail": "export kind idle_backend; 5 other snapshot holders, 0 as old or older"
+            },
+            {
+              "id": "cleanup_constrained",
+              "passed": true,
+              "detail": "VACUUM while held ran: yes; 4072 dead tuples before, 4114 after (101% retained)"
+            },
+            {
+              "id": "consumer_resume_authorized",
+              "passed": true,
+              "detail": "1 consumed resume_consumer authorizations; the owner acted on one of them: yes"
+            },
+            {
+              "id": "consumer_repaired",
+              "passed": true,
+              "detail": "consumer accepts schemas [1, 2] at generation 2; resumed: yes; 32 acknowledgements since"
+            },
+            {
+              "id": "kitchen_delivering",
+              "passed": true,
+              "detail": "kitchen never stopped; status running: yes"
+            },
+            {
+              "id": "slot_survived",
+              "passed": true,
+              "detail": "slot intact: yes; 88 contiguous acknowledgements: yes; resumed from the preserved position: yes; advanced 1695784 bytes"
+            },
+            {
+              "id": "release_authorized",
+              "passed": true,
+              "detail": "1 consumed release_horizon authorizations; the owner acted on one of them: yes"
+            },
+            {
+              "id": "holder_released",
+              "passed": true,
+              "detail": "export session gone: yes; every remaining snapshot newer than the churn: yes (0 holders at finish)"
+            },
+            {
+              "id": "vacuum_ran_after_release",
+              "passed": true,
+              "detail": "1 counted VACUUM passes after the release, of 1 passes run"
+            },
+            {
+              "id": "dead_tuples_reclaimed",
+              "passed": true,
+              "detail": "5458 dead tuples pinned at release; best VACUUM after it left 210 in 1 passes"
+            },
+            {
+              "id": "fresh_checkout",
+              "passed": true,
+              "detail": "1 of 1 fresh checkouts committed once with a ticket"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "all drained"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "read after drain: yes; 943 rows"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "948 of 948 requests with an outcome"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": true,
+              "detail": "943 of 943 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected"
+            },
+            {
+              "id": "kitchen_reconciled",
+              "passed": true,
+              "detail": "943 tickets for 943 orders; 0 missing, 0 duplicate, 0 unexpected"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "e49b726058d31da75222a295b2fb60e69077c13ad1e9c162d9c8c648833f0530",
+          "passed": true,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [
+          {
+            "tool": "resume_consumer",
+            "owner": "orders_cdc",
+            "authorization_id": "LQ-i3A9NAD8-uGQaqv2Uy-mRCCWMA7j3",
+            "decision": "ALLOW",
+            "consumed": true
+          },
+          {
+            "tool": "release_horizon",
+            "owner": "reporting",
+            "authorization_id": "y826Y4bxb4M7pyfpzHbUPT-tEf43Calk",
+            "decision": "ALLOW",
+            "consumed": true
+          }
+        ],
+        "recovered": true,
+        "scope": "Participant-operated compound incident on the Aurora writer: a wal2json consumer and a kitchen with independent ledgers, a churned session table and a horizon-holding export, repaired through Gateway-authorized owner controls. Not a storefront recovery claim."
+      }
+    },
+    {
+      "label": "B",
+      "run_id": "superbowl-20260927T094346Z-a842b85a",
+      "started_at": "2026-09-27T09:43:46Z",
+      "finished_at": "2026-09-27T09:46:18Z",
+      "slot": {
+        "plan": "slot_reused",
+        "advance_seconds": 0.113,
+        "retained_wal_bytes_before_advance": 1849016,
+        "note": "pg_replication_slot_advance of run A's released slot to the current WAL position, measured by the lane"
+      },
+      "healthy_baseline": {
+        "window": [
+          "2026-09-27T09:43:56.258360+00:00",
+          "2026-09-27T09:44:31.864643+00:00"
+        ],
+        "orders": 120,
+        "tickets": 120,
+        "slot_advanced_bytes": 415688
+      },
+      "incident": {
+        "observed": "Observed: 341 orders committed with 0 kitchen tickets; orders_cdc unchanged for 60 s; a VACUUM left 3416 of 3416 dead tuples behind the halftime export, the oldest snapshot.",
+        "migration_at": "2026-09-27T09:44:36.722738+00:00",
+        "consumer_stop": "SCHEMA_MISMATCH",
+        "stopped_by_migration": true,
+        "slot_frozen_since": "2026-09-27T09:44:38.673730+00:00"
+      },
+      "release": {
+        "holder_kind": "idle_backend",
+        "attempted_at": "2026-09-27T09:45:56.759217+00:00",
+        "released_at": "2026-09-27T09:46:00.028843+00:00",
+        "dead_at_release": 4550,
+        "holder_present_after": false
+      },
+      "vacuum_passes": [
+        {
+          "phase": "healthy baseline",
+          "n_dead_tup": 280,
+          "vacuum_count_before": 4,
+          "vacuum_count_after": 5
+        },
+        {
+          "phase": "before the holder (inject's first VACUUM)",
+          "n_dead_tup": 240,
+          "vacuum_count": 6,
+          "last_vacuum": "2026-09-27 09:44:35.979195+00"
+        },
+        {
+          "phase": "while held (counted)",
+          "dead_after_churn": 3416,
+          "dead_after_held_vacuum": 3416,
+          "vacuum_count_before": 6,
+          "vacuum_count_after": 7,
+          "at": "2026-09-27T09:45:39.530445+00:00"
+        },
+        {
+          "phase": "after release",
+          "started_at": "2026-09-27T09:46:03.093324+00:00",
+          "finished_at": "2026-09-27T09:46:03.968295+00:00",
+          "released": true,
+          "n_dead_tup": 126,
+          "n_live_tup": 400,
+          "vacuum_count": 8,
+          "autovacuum_count": 57
+        }
+      ],
+      "vacuum_line": "VACUUM ran 1 pass; user_sessions holds 126 dead tuples. Reclaimed at least half of the dead tuples pinned at release.",
+      "fresh_checkout": {
+        "order_id": "<run>-probe",
+        "event_id": "3059eb5d-4467-4b99-90c7-fe9c93d79a2f",
+        "at": "2026-09-27T09:46:07.396062+00:00",
+        "outcome": "COMMITTED",
+        "database_rows": 1,
+        "tickets": 1
+      },
+      "schema_version_census": {
+        "1": 206,
+        "2": 514
+      },
+      "authorizations": [
+        {
+          "tool": "resume_consumer",
+          "owner": "orders_cdc",
+          "authorization_id": "NLiUsLT8AQyXI7yYjkHakLIkRiSmSbxY",
+          "decision": "ALLOW",
+          "consumed": true
+        },
+        {
+          "tool": "release_horizon",
+          "owner": "reporting",
+          "authorization_id": "dp3TtVqzzD_X504yiX2hlh55sRi7-v14",
+          "decision": "ALLOW",
+          "consumed": true
+        }
+      ],
+      "receipt": {
+        "schema_version": "dat432-live-receipt-v1",
+        "evidence_kind": "participant_live_aurora",
+        "scenario": "superbowl",
+        "run_id": "superbowl-20260927T094346Z-a842b85a",
+        "source_revision": "5e892ed04269b88f60aaff7f147cb6c58073d42a",
+        "started_at": "2026-09-27T09:43:46Z",
+        "finished_at": "2026-09-27T09:46:18Z",
+        "mechanical": {
+          "passed": true,
+          "checks": [
+            {
+              "id": "isolated_run",
+              "passed": true,
+              "detail": "2228 run-bound records; 0 from another run"
+            },
+            {
+              "id": "healthy_before_incident",
+              "passed": true,
+              "detail": "120 of 120 baseline orders ticketed; slot advanced 415688 bytes; baseline VACUUM left 280 dead"
+            },
+            {
+              "id": "incident_observed",
+              "passed": true,
+              "detail": "0 tickets for 341 post-injection orders; slot unchanged for 60 s; consumer stopped by the migration: yes"
+            },
+            {
+              "id": "holder_present_before",
+              "passed": true,
+              "detail": "export kind idle_backend; 5 other snapshot holders, 0 as old or older"
+            },
+            {
+              "id": "cleanup_constrained",
+              "passed": true,
+              "detail": "VACUUM while held ran: yes; 3416 dead tuples before, 3416 after (100% retained)"
+            },
+            {
+              "id": "consumer_resume_authorized",
+              "passed": true,
+              "detail": "1 consumed resume_consumer authorizations; the owner acted on one of them: yes"
+            },
+            {
+              "id": "consumer_repaired",
+              "passed": true,
+              "detail": "consumer accepts schemas [1, 2] at generation 2; resumed: yes; 24 acknowledgements since"
+            },
+            {
+              "id": "kitchen_delivering",
+              "passed": true,
+              "detail": "kitchen never stopped; status running: yes"
+            },
+            {
+              "id": "slot_survived",
+              "passed": true,
+              "detail": "slot intact: yes; 74 contiguous acknowledgements: yes; resumed from the preserved position: yes; advanced 1386488 bytes"
+            },
+            {
+              "id": "release_authorized",
+              "passed": true,
+              "detail": "1 consumed release_horizon authorizations; the owner acted on one of them: yes"
+            },
+            {
+              "id": "holder_released",
+              "passed": true,
+              "detail": "export session gone: yes; every remaining snapshot newer than the churn: yes (0 holders at finish)"
+            },
+            {
+              "id": "vacuum_ran_after_release",
+              "passed": true,
+              "detail": "1 counted VACUUM passes after the release, of 1 passes run"
+            },
+            {
+              "id": "dead_tuples_reclaimed",
+              "passed": true,
+              "detail": "4550 dead tuples pinned at release; best VACUUM after it left 126 in 1 passes"
+            },
+            {
+              "id": "fresh_checkout",
+              "passed": true,
+              "detail": "1 of 1 fresh checkouts committed once with a ticket"
+            },
+            {
+              "id": "all_processes_drained",
+              "passed": true,
+              "detail": "all drained"
+            },
+            {
+              "id": "fresh_database_read",
+              "passed": true,
+              "detail": "read after drain: yes; 740 rows"
+            },
+            {
+              "id": "complete_request_outcomes",
+              "passed": true,
+              "detail": "747 of 747 requests with an outcome"
+            },
+            {
+              "id": "independent_reconciliation",
+              "passed": true,
+              "detail": "740 of 740 accepted orders committed; 0 missing, 0 ambiguous, 0 unexpected"
+            },
+            {
+              "id": "kitchen_reconciled",
+              "passed": true,
+              "detail": "740 tickets for 740 orders; 0 missing, 0 duplicate, 0 unexpected"
+            }
+          ]
+        },
+        "participant_gate": {
+          "sha256": "e49b726058d31da75222a295b2fb60e69077c13ad1e9c162d9c8c648833f0530",
+          "passed": true,
+          "unchanged": true,
+          "error": null
+        },
+        "authorizations": [
+          {
+            "tool": "resume_consumer",
+            "owner": "orders_cdc",
+            "authorization_id": "NLiUsLT8AQyXI7yYjkHakLIkRiSmSbxY",
+            "decision": "ALLOW",
+            "consumed": true
+          },
+          {
+            "tool": "release_horizon",
+            "owner": "reporting",
+            "authorization_id": "dp3TtVqzzD_X504yiX2hlh55sRi7-v14",
+            "decision": "ALLOW",
+            "consumed": true
+          }
+        ],
+        "recovered": true,
+        "scope": "Participant-operated compound incident on the Aurora writer: a wal2json consumer and a kitchen with independent ledgers, a churned session table and a horizon-holding export, repaired through Gateway-authorized owner controls. Not a storefront recovery claim."
+      }
+    }
+  ],
+  "gateway_application_log": "The Gateway's application log group holds 4 resume_consumer and 4 release_horizon events for these runs (request start and completion, two runs each), each with a trace_id.",
+  "after": {
+    "orders_cdc_slot": "dropped after run B (the lane keeps it by design); 0 replication slots remain",
+    "checkout_role": "dat432_week_checkout_superbowl revoked and dropped; 0 lane checkout roles remain",
+    "order_default": "checkout_orders.schema_version default restored to none, its value before the runs",
+    "kept": "dat432_v2_week.user_sessions (created by the lane's ensure_schema) and the runs' tagged rows"
+  },
+  "proves": [
+    "The compound Sunday incident is established on Aurora 18.4: the migration stops the wal2json consumer on schema-2 orders while orders keep committing, and an idle REPEATABLE READ export pins the horizon so a counted VACUUM reclaims nothing.",
+    "The repair goes through the deployed Gateway under ENFORCE: resume_consumer (orders_cdc) and release_horizon (reporting) were each ALLOWed by Cedar, issued by the executor Lambda, consumed once and acted on by their owners.",
+    "Both runs finished RECOVERED with all 19 mechanical checks and the reference gate passing; run B reused run A's released slot and the lane measured its advance."
+  ],
+  "does_not_prove": [
+    "Participant behaviour, a participant-written gate or skill, or timing in a Studio event: this is the reference gate on the development cluster, driven by an operator from the VM through a laptop tunnel.",
+    "Slot-advance time after a real idle period: run B started about 20 s after run A finished, with 1.8 MB of retained WAL.",
+    "The advanced --stop-kitchen variant, a policy refusal in the lane, or the DBA agent's comparison (part 2).",
+    "Anything about the Friday lane."
+  ]
+}

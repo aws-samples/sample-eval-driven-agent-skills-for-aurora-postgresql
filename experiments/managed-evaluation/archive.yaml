@@ -1,0 +1,160 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  DAT432 managed evaluation experiment's private evidence archive. Only the maintainer's role
+  and the echo evaluator may use it; S3 server access logs record every request to it; objects
+  and logs expire on 31 January 2027.
+Parameters:
+  ReaderRoleArn:
+    Type: String
+    AllowedPattern: '^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$'
+  EchoRoleArn:
+    Type: String
+    AllowedPattern: '^arn:aws:iam::[0-9]{12}:role/dat432-mee-echo-evaluator$'
+Resources:
+  ArchiveKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      EnableKeyRotation: true
+      Description: DAT432 managed evaluation evidence archive
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: 'kms:*'
+            Resource: '*'
+  # Server access logs for the archive. S3 delivers them only to a bucket with SSE-S3 default
+  # encryption, so this bucket cannot use ArchiveKey. A log bucket does not log itself.
+  AccessLogs:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: The archive's access-log bucket; logging it to itself would loop.
+      guard:
+        SuppressedRules: [S3_BUCKET_LOGGING_ENABLED]
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: experiment-expiry
+            Status: Enabled
+            ExpirationDate: '2027-01-31T00:00:00Z'
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+          - Id: experiment-cleanup
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+            ExpiredObjectDeleteMarker: true
+      Tags:
+        - {Key: Project, Value: dat432}
+        - {Key: Purpose, Value: managed-evaluation-archive-access-logs}
+  AccessLogsPolicy:
+    Type: AWS::S3::BucketPolicy
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Bucket: !Ref AccessLogs
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt AccessLogs.Arn, !Sub '${AccessLogs.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': 'false'}}
+          # The logs name every archive key and requester, so only the maintainer reads them, as
+          # with the archive. S3 log delivery is an AWS service principal and is not denied.
+          - Sid: OnlyTheMaintainerAndLogDelivery
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt AccessLogs.Arn, !Sub '${AccessLogs.Arn}/*']
+            Condition:
+              ArnNotLike: {'aws:PrincipalArn': !Ref ReaderRoleArn}
+              BoolIfExists: {'aws:PrincipalIsAWSService': 'false'}
+          # Only this account's buckets may deliver here. The archive's ARN is not named because
+          # the archive waits for this policy, which would make the two depend on each other.
+          - Sid: S3ServerAccessLogDelivery
+            Effect: Allow
+            Principal: {Service: logging.s3.amazonaws.com}
+            Action: 's3:PutObject'
+            Resource: !Sub '${AccessLogs.Arn}/archive/*'
+            Condition:
+              StringEquals: {'aws:SourceAccount': !Ref 'AWS::AccountId'}
+  Archive:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    DependsOn: AccessLogsPolicy
+    Properties:
+      LoggingConfiguration:
+        DestinationBucketName: !Ref AccessLogs
+        LogFilePrefix: archive/
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: 'aws:kms', KMSMasterKeyID: !GetAtt ArchiveKey.Arn}
+            BucketKeyEnabled: true
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: experiment-expiry
+            Status: Enabled
+            ExpirationDate: '2027-01-31T00:00:00Z'
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+          - Id: experiment-cleanup
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+            ExpiredObjectDeleteMarker: true
+      Tags:
+        - {Key: Project, Value: dat432}
+        - {Key: Purpose, Value: managed-evaluation-archive}
+  ArchivePolicy:
+    Type: AWS::S3::BucketPolicy
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Bucket: !Ref Archive
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt Archive.Arn, !Sub '${Archive.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': 'false'}}
+          - Sid: OnlyTheMaintainerAndTheEchoEvaluator
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt Archive.Arn, !Sub '${Archive.Arn}/*']
+            Condition:
+              ArnNotLike:
+                'aws:PrincipalArn': [!Ref ReaderRoleArn, !Ref EchoRoleArn]
+Outputs:
+  ArchiveBucket: {Value: !Ref Archive}
+  AccessLogsBucket: {Value: !Ref AccessLogs}
+  ArchiveKeyArn: {Value: !GetAtt ArchiveKey.Arn}

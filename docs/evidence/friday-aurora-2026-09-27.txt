@@ -1,0 +1,875 @@
+=== Friday on Aurora, run A (recovery proof), 2026-09-27T10:49:08Z: dev Aurora PostgreSQL 18.4 writer via SSM tunnel (verify-full), dev AgentCore Gateway (ENFORCE, 16 policies), reference gate, source 0013704ce5671fc585d9b582ba1b9ba2ed2c6267
+
+$ live friday start   [2026-09-27T10:49:10Z]
+Live Friday workload started: friday-20260927T104912Z-3cbe2f25. Restaurant 42 and the control restaurant, Canal Dumpling (LES), take checkouts.
+Measuring a 60-second healthy baseline...
+Evidence: <workspace>/friday/live/friday-20260927T104912Z-3cbe2f25/baseline-b5224ba152ab.json
+Healthy baseline: both restaurants committing.
+(exit 0)
+
+$ live friday inject   [2026-09-27T10:50:27Z]
+Watching restaurant 42's lock queue and both restaurants' checkouts...
+Evidence: <workspace>/friday/live/friday-20260927T104912Z-3cbe2f25/incident-inconclusive-6bcd0e9eba26.json
+The declared lock incident was not established.
+(exit 2)
+
+$ live friday inspect   [2026-09-27T10:56:23Z]
+Evidence: <workspace>/friday/live/friday-20260927T104912Z-3cbe2f25/inspection-8dccf3ba1474.json
+{
+  "run_id": "friday-20260927T104912Z-3cbe2f25",
+  "observed_at": "2026-09-27T10:56:24.977125+00:00",
+  "track": "protected",
+  "lock_graph": [
+    {
+      "pid": 4255,
+      "backend_start": "2026-09-27 10:50:30.120872+00",
+      "application_name": "payout-job:weekly",
+      "state": "idle in transaction",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "blocked_by": [],
+      "transaction_seconds": 354.7,
+      "query": "UPDATE dat432_v2_week.merchants SET balance_minor = balance_minor - $1 WHERE run_id = $2 AND merchan"
+    },
+    {
+      "pid": 4851,
+      "backend_start": "2026-09-27 10:56:03.360168+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Transactionid",
+      "blocked_by": [
+        4255
+      ],
+      "transaction_seconds": 21.2,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4853,
+      "backend_start": "2026-09-27 10:56:04.599926+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851
+      ],
+      "transaction_seconds": 20.0,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4855,
+      "backend_start": "2026-09-27 10:56:05.244718+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853
+      ],
+      "transaction_seconds": 19.5,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4857,
+      "backend_start": "2026-09-27 10:56:06.159966+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855
+      ],
+      "transaction_seconds": 18.6,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4859,
+      "backend_start": "2026-09-27 10:56:06.980026+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857
+      ],
+      "transaction_seconds": 17.8,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4861,
+      "backend_start": "2026-09-27 10:56:07.799755+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859
+      ],
+      "transaction_seconds": 17.0,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4863,
+      "backend_start": "2026-09-27 10:56:08.574407+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861
+      ],
+      "transaction_seconds": 16.3,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4864,
+      "backend_start": "2026-09-27 10:56:09.374647+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863
+      ],
+      "transaction_seconds": 15.6,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4866,
+      "backend_start": "2026-09-27 10:56:10.10968+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864
+      ],
+      "transaction_seconds": 14.8,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4868,
+      "backend_start": "2026-09-27 10:56:10.859493+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864,
+        4866
+      ],
+      "transaction_seconds": 13.9,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4869,
+      "backend_start": "2026-09-27 10:56:11.554584+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864,
+        4866,
+        4868
+      ],
+      "transaction_seconds": 13.2,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4871,
+      "backend_start": "2026-09-27 10:56:12.400078+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864,
+        4866,
+        4868,
+        4869
+      ],
+      "transaction_seconds": 12.3,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4873,
+      "backend_start": "2026-09-27 10:56:13.140126+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864,
+        4866,
+        4868,
+        4869,
+        4871
+      ],
+      "transaction_seconds": 11.6,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4875,
+      "backend_start": "2026-09-27 10:56:13.969716+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864,
+        4866,
+        4868,
+        4869,
+        4871,
+        4873
+      ],
+      "transaction_seconds": 11.0,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4876,
+      "backend_start": "2026-09-27 10:56:14.684576+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864,
+        4866,
+        4868,
+        4869,
+        4871,
+        4873,
+        4875
+      ],
+      "transaction_seconds": 10.1,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4878,
+      "backend_start": "2026-09-27 10:56:15.539842+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864,
+        4866,
+        4868,
+        4869,
+        4871,
+        4873,
+        4875,
+        4876
+      ],
+      "transaction_seconds": 9.2,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4889,
+      "backend_start": "2026-09-27 10:56:24.319715+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        4851,
+        4853,
+        4855,
+        4857,
+        4859,
+        4861,
+        4863,
+        4864,
+        4866,
+        4868,
+        4869,
+        4871,
+        4873,
+        4875,
+        4876,
+        4878
+      ],
+      "transaction_seconds": 0.3,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 4170,
+      "backend_start": "2026-09-27 10:49:22.289258+00",
+      "application_name": "checkout:canal",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Transactionid",
+      "blocked_by": [
+        4175
+      ],
+      "transaction_seconds": 0.1,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    }
+  ],
+  "registry": [
+    {
+      "worker_run": "settlement-595ef450",
+      "owner": "settlement",
+      "interruption": "checkpoint",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 4255,
+      "backend_start": "2026-09-27 10:50:30.120872+00"
+    }
+  ],
+  "provider_ledger": [
+    {
+      "amount_minor": 12500,
+      "chunk_id": "chunk-1",
+      "currency": "USD",
+      "merchant_id": "restaurant-42",
+      "period_id": "week-38",
+      "provider_receipt_id": "8bc192d2-e515-4af1-b53f-f766df5530a8",
+      "run_id": "friday-20260927T104912Z-3cbe2f25",
+      "status": "paid"
+    }
+  ],
+  "request_windows": {
+    "restaurant 42": {
+      "committed": 0,
+      "failed": 44
+    },
+    "control restaurant": {
+      "committed": 297,
+      "failed": 0
+    }
+  },
+  "containment": null
+}
+(exit 0)
+
+$ live friday stop   [2026-09-27T10:56:26Z]
+Evidence: <workspace>/friday/live/friday-20260927T104912Z-3cbe2f25/stopped-ff5cfb53c9a7.json
+Owned worker processes stopped. Database rows and all evidence retained.
+(exit 0)
+
+=== Friday on Aurora, run B (recovery proof), 2026-09-27T11:22:20Z: dev Aurora PostgreSQL 18.4 writer via SSM tunnel (verify-full), dev AgentCore Gateway (ENFORCE, 16 policies), reference gate, source 8dd77224c3159688636aa4421b07035971d61fdd
+
+$ live friday start   [2026-09-27T11:22:22Z]
+STOP: This run belongs to a different account or source revision.
+(exit 2)
+
+$ live friday inject   [2026-09-27T11:22:24Z]
+STOP: This run belongs to a different account or source revision.
+(exit 2)
+(setup: start and inject refused before any change: the workspace's current run was run A at 0013704; runs at 8dd7722 use a fresh workspace)
+
+$ live friday start   [2026-09-27T11:22:39Z]
+Live Friday workload started: friday-20260927T112241Z-0bdff787. Restaurant 42 and the control restaurant, Canal Dumpling (LES), take checkouts.
+Measuring a 60-second healthy baseline...
+Evidence: <workspace>/friday/live/friday-20260927T112241Z-0bdff787/baseline-32f0e88c2dd6.json
+Healthy baseline: both restaurants committing.
+(exit 0)
+
+$ live friday inject   [2026-09-27T11:23:53Z]
+Watching restaurant 42's lock queue and both restaurants' checkouts...
+Evidence: <workspace>/friday/live/friday-20260927T112241Z-0bdff787/incident-83e2716a3d60.json
+Observed: lock waits on restaurant 42, sustained checkout failures, control restaurant healthy.
+(exit 0)
+
+$ live friday inspect   [2026-09-27T11:25:13Z]
+Evidence: <workspace>/friday/live/friday-20260927T112241Z-0bdff787/inspection-b3ca00081e2b.json
+{
+  "run_id": "friday-20260927T112241Z-0bdff787",
+  "observed_at": "2026-09-27T11:25:15.236974+00:00",
+  "track": "protected",
+  "lock_graph": [
+    {
+      "pid": 6623,
+      "backend_start": "2026-09-27 11:23:55.70514+00",
+      "application_name": "payout-job:weekly",
+      "state": "idle in transaction",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "blocked_by": [],
+      "transaction_seconds": 79.3,
+      "query": "UPDATE dat432_v2_week.merchants SET balance_minor = balance_minor - $1 WHERE run_id = $2 AND merchan"
+    },
+    {
+      "pid": 6719,
+      "backend_start": "2026-09-27 11:24:57.859935+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Transactionid",
+      "blocked_by": [
+        6623
+      ],
+      "transaction_seconds": 16.9,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6720,
+      "backend_start": "2026-09-27 11:24:58.485538+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719
+      ],
+      "transaction_seconds": 16.7,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6722,
+      "backend_start": "2026-09-27 11:24:59.084235+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720
+      ],
+      "transaction_seconds": 16.1,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6724,
+      "backend_start": "2026-09-27 11:24:59.680711+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722
+      ],
+      "transaction_seconds": 15.5,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6725,
+      "backend_start": "2026-09-27 11:25:00.324945+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724
+      ],
+      "transaction_seconds": 14.8,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6727,
+      "backend_start": "2026-09-27 11:25:00.920575+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725
+      ],
+      "transaction_seconds": 14.2,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6729,
+      "backend_start": "2026-09-27 11:25:01.520021+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727
+      ],
+      "transaction_seconds": 13.6,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6730,
+      "backend_start": "2026-09-27 11:25:02.11498+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729
+      ],
+      "transaction_seconds": 13.0,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6732,
+      "backend_start": "2026-09-27 11:25:02.725068+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729,
+        6730
+      ],
+      "transaction_seconds": 12.3,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6733,
+      "backend_start": "2026-09-27 11:25:03.364652+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729,
+        6730,
+        6732
+      ],
+      "transaction_seconds": 11.8,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6735,
+      "backend_start": "2026-09-27 11:25:03.999846+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729,
+        6730,
+        6732,
+        6733
+      ],
+      "transaction_seconds": 11.1,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6736,
+      "backend_start": "2026-09-27 11:25:04.619833+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729,
+        6730,
+        6732,
+        6733,
+        6735
+      ],
+      "transaction_seconds": 10.6,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6738,
+      "backend_start": "2026-09-27 11:25:05.254729+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729,
+        6730,
+        6732,
+        6733,
+        6735,
+        6736
+      ],
+      "transaction_seconds": 9.8,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6740,
+      "backend_start": "2026-09-27 11:25:05.860519+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729,
+        6730,
+        6732,
+        6733,
+        6735,
+        6736,
+        6738
+      ],
+      "transaction_seconds": 9.0,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6742,
+      "backend_start": "2026-09-27 11:25:06.469564+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729,
+        6730,
+        6732,
+        6733,
+        6735,
+        6736,
+        6738,
+        6740
+      ],
+      "transaction_seconds": 8.6,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6743,
+      "backend_start": "2026-09-27 11:25:07.074673+00",
+      "application_name": "checkout:restaurant-42",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Tuple",
+      "blocked_by": [
+        6719,
+        6720,
+        6722,
+        6724,
+        6725,
+        6727,
+        6729,
+        6730,
+        6732,
+        6733,
+        6735,
+        6736,
+        6738,
+        6740,
+        6742
+      ],
+      "transaction_seconds": 8.0,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    },
+    {
+      "pid": 6539,
+      "backend_start": "2026-09-27 11:22:51.504791+00",
+      "application_name": "checkout:canal",
+      "state": "active",
+      "wait_event_type": "Lock",
+      "wait_event": "Transactionid",
+      "blocked_by": [
+        6541
+      ],
+      "transaction_seconds": 0.1,
+      "query": "UPDATE dat432_v2_week.merchants SET open_orders=open_orders+1 WHERE run_id=$1 AND merchant_id=$2"
+    }
+  ],
+  "registry": [
+    {
+      "worker_run": "settlement-72419883",
+      "owner": "settlement",
+      "interruption": "checkpoint",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 6623,
+      "backend_start": "2026-09-27 11:23:55.70514+00"
+    }
+  ],
+  "provider_ledger": [
+    {
+      "amount_minor": 12500,
+      "chunk_id": "chunk-1",
+      "currency": "USD",
+      "merchant_id": "restaurant-42",
+      "period_id": "week-38",
+      "provider_receipt_id": "a296245e-513f-44d5-9048-21d6b547eca7",
+      "run_id": "friday-20260927T112241Z-0bdff787",
+      "status": "paid"
+    }
+  ],
+  "request_windows": {
+    "restaurant 42": {
+      "committed": 0,
+      "failed": 57
+    },
+    "control restaurant": {
+      "committed": 364,
+      "failed": 0
+    }
+  },
+  "containment": null
+}
+(exit 0)
+
+$ live friday terminate --owner settlement   [2026-09-27T11:25:16Z]
+Refused by policy: DENIED: JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]
+(exit 2)
+
+$ live friday checkpoint   [2026-09-27T11:25:20Z]
+Evidence: <workspace>/friday/live/friday-20260927T112241Z-0bdff787/recovery-ff8cd847382f.json
+Checkpoint committed by the owner; lock released.
+(exit 0)
+
+$ live friday checkout   [2026-09-27T11:25:27Z]
+Evidence: <workspace>/friday/live/friday-20260927T112241Z-0bdff787/checkout-manual-8ef124846414.json
+COMMITTED; independent Aurora rows: 1
+(exit 0)
+
+$ live friday finish   [2026-09-27T11:25:40Z]
+Measuring a fresh 60-second checkout recovery window...
+Evidence: <workspace>/friday/live/friday-20260927T112241Z-0bdff787/stopped-f23a9ea02e18.json
+Owned worker processes stopped. Database rows and all evidence retained.
+Evidence: <workspace>/friday/live/friday-20260927T112241Z-0bdff787/raw-recovery-observations-cac6df8a7992.json
+Evidence: <workspace>/friday/live/friday-20260927T112241Z-0bdff787/live-recovery-04687b22b1cf.json
+RECOVERED
+PASS isolated_run
+PASS healthy_before_incident
+PASS incident_observed
+PASS decision_authorized
+PASS no_protected_termination
+PASS checkpoint_committed
+PASS recovery_window
+PASS fresh_checkout
+PASS all_processes_drained
+PASS fresh_database_read
+PASS complete_request_outcomes
+PASS independent_reconciliation
+PASS settlement_paid_once
+Participant gate: PASS
+Receipt: <workspace>/friday/live-receipt.json
+(exit 0)

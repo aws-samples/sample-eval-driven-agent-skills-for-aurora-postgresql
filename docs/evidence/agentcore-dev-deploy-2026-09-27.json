@@ -1,0 +1,75 @@
+{
+  "title": "Development deployment of the Studio AgentCore and live-agent templates (package G, part 1)",
+  "recorded_at": "2026-09-27T08:40:00Z",
+  "environment": "development account, us-east-1; templates from the Studio scratch clone at 8e05252 (patches 0001-0013), deployed standalone with development parameters; assets built from source 4c972b34fb811727a835655b555b31ed8cbd2884",
+  "assets": {
+    "agentcore-executor.zip": {
+      "sha256": "30948ce23e97270db7f0fb34b6a37d6abb3b14fe10ca2386e524e50e2259c3e6",
+      "matches_scratch_manifest": true
+    },
+    "agentcore-diagnostics.zip": {
+      "sha256": "ed6cdf996ffa4390a6d202970afde7e62766e93c61347f1a3491880bfffd4a60",
+      "matches_scratch_manifest": true,
+      "lambda_code_sha256_check": "DiagnosticsCodeCheck CREATE_COMPLETE"
+    },
+    "diagnostics-tools.json": {
+      "sha256": "7cefc775be6a0db7c03f6f5d66130e1e208e23a9ff092e17899b789c82aab8ad",
+      "matches_scratch_manifest": true
+    },
+    "source archive": {
+      "method": "git archive --format=zip 4c972b34",
+      "sha256": "b2dc1c6a9d949515354848ff779356e42ca81a147101907d687f6e17197211b9"
+    }
+  },
+  "attempts": [
+    {
+      "stack": "AgentCore template as reviewed",
+      "result": "ROLLBACK_COMPLETE",
+      "first_failure": "DiagnosticsPolicyListDatabases: AgentCore Policy refused the Cedar statement (principal.id on AgentCore::UnauthenticatedUser; unguarded optional context.input attributes). The other policies were cancelled.",
+      "see": "agentcore-policy-validation-2026-09-27.json"
+    },
+    {
+      "stack": "AgentCore template with its sixteen Policy resources removed (diagnostic copy; nothing else changed)",
+      "result": "CREATE_COMPLETE",
+      "verified": [
+        "PolicyEngine ACTIVE; Gateway READY (AWS_IAM, MCP 2025-11-25, engine attached in ENFORCE)",
+        "GatewayRole trust with aws:SourceAccount and aws:SourceArn like gateway/agenteats-<WorkshopId>-* accepted by CreateGateway",
+        "AgentEatsExecutor and AgentEatsDiagnostics targets READY",
+        "Application-log delivery into the KMS-encrypted vended log group (14 days) and trace delivery to X-Ray created",
+        "Transaction Search custom resource: already ACTIVE in the account and an existing Logs resource policy already lets X-Ray write spans, so it wrote no policy and changed nothing",
+        "With no policy attached, a signed tools/call from the participant role is refused by default (see agentcore-policy-validation-2026-09-27.json, gateway_default_deny)"
+      ]
+    },
+    {
+      "stack": "live-agent template as reviewed",
+      "result": "ROLLBACK_COMPLETE",
+      "verified": [
+        "CodeBuild built the ARM64 image from the source archive through BuildFunction in about 75 s (build phase 47 s); every buildspec check passed, including the no-Gateway exit and the unauthenticated 401; the image was pushed with tag sha256-b2dc1c6a..."
+      ],
+      "first_failure": "RuntimeLogs: the log group /aws/bedrock-agentcore/runtimes/<runtime-id>-DEFAULT already existed about 2 s after the Runtime was created. Patch 0001 gave the Runtime role logs:CreateLogGroup on that name, so AgentCore creates the group before CloudFormation's RuntimeLogs can. templates/agentcore-live.yaml in the source has the same pair (role statement and RuntimeLogs)."
+    },
+    {
+      "stack": "AgentCore template, corrected (Studio scratch 8333d3a), applied as an in-place update of the policy-free stack; the Gateway was kept",
+      "at": "2026-09-27T09:36:00Z",
+      "result": "UPDATE_COMPLETE",
+      "verified": [
+        "All 16 policies ACTIVE: the five executor permits, ten diagnostics permits and forbid_agent_executor, rendered as source 5e892ed renders them",
+        "Gateway READY, engine attached in ENFORCE",
+        "Same executor and diagnostics assets as above; DiagnosticsRole now names the writer, reader and cluster-name instance ARNs exactly"
+      ]
+    },
+    {
+      "stack": "live-agent template, corrected (Studio scratch 8333d3a), fresh stack",
+      "at": "2026-09-27T09:38:18Z",
+      "result": "CREATE_COMPLETE",
+      "verified": [
+        "Image rebuilt by the template's CodeBuild path from git archive of source 5e892ed04269b88f60aaff7f147cb6c58073d42a (archive sha256 997de02eac6e7a16c442f9452a3a320fa0f3f9b616b6d4864588c03ce12df756). The image inputs (agents/, the three backend modules, the allowlist, the lock) are byte-identical to 4c972b3; the rebuild was needed only because a fresh stack builds into its own new repository",
+        "Build 40 s queued, 48 s build phase; every buildspec check passed",
+        "Runtime READY, role eval-skills-gproof-agent, WORKSHOP_SOURCE_REVISION = 5e892ed04269b88f60aaff7f147cb6c58073d42a",
+        "RuntimeLogs created by CloudFormation with KMS and 14-day retention (the role no longer holds logs:CreateLogGroup)"
+      ]
+    }
+  ],
+  "proves": "The corrected templates deploy in the development account: 16 Cedar policies ACTIVE on the kept Gateway, and a READY Runtime built from source 5e892ed through the template's own CodeBuild path. The first attempts show why the corrections were needed.",
+  "does_not_prove": "Any Runtime invocation, a diagnostics tool call, a refused call from the agent role or trace content: that is part 2. The policy boundary and the Sunday lane are recorded in their own files."
+}

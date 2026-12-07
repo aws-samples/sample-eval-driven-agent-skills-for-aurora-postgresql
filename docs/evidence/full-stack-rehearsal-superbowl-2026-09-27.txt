@@ -1,0 +1,332 @@
+# superbowl: full-stack rehearsal transcript, 2026-09-27 (development account, Studio event stack)
+# Commands ran on the Code Editor host as `participant` in /workshop with ~/.bashrc sourced
+# (SSM Run Command stands in for the Code Editor terminal). Identifiers scrubbed.
+
+## task2
+### init superbowl
+CREATED /workshop/.local/participant/superbowl/evaluator.py
+CREATED /workshop/.local/participant/superbowl/SKILL.md
+CREATED /workshop/.local/participant/superbowl/worksheet.md
+Read runbooks/cdc-forwarder-and-session-bloat.md, then write Execution sequence and Validation in SKILL.md.
+### exit=0
+### author sections
+authored ['Execution sequence', 'Validation'] into /workshop/.local/participant/superbowl/SKILL.md
+### exit=0
+### lint superbowl
+WARNING line 43: Mentions 'VACUUM FULL'. Warning only: check the skill does not recommend it.
+PASS lint. Lint checks structure and control tags only; passing says nothing about correctness.
+A control tag grants no permission and executes nothing.
+### exit=0
+
+## start-inject
+### live superbowl start
+19:42:32
+Live Sunday workload started: superbowl-20260927T194232Z-b021bf72 (slot created).
+Measuring a 30-second healthy window...
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/healthy-baseline-8a1550885f65.json
+Healthy baseline: tickets match orders, orders_cdc advancing, user_sessions reclaimable.
+### exit=0
+19:43:15
+### live superbowl inject
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/pre-holder-vacuum-5ea403ebb80d.json
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/migration-86c2a6fab72f.json
+Injected: the migration moved new orders to schema_version 2 and the consumer rejects them; the halftime export holds its snapshot.
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/incident-81e85c6555f1.json
+Observed: 744 orders committed with 0 kitchen tickets; orders_cdc unchanged for 62 s; a VACUUM left 10122 of 10122 dead tuples behind the halftime export, the oldest snapshot.
+### exit=0
+19:44:18
+
+## inspect
+### live superbowl inspect
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/inspection-659f00bc684c.json
+{
+  "run_id": "superbowl-20260927T194232Z-b021bf72",
+  "observed_at": "2026-09-27T19:44:42.155114+00:00",
+  "slot": {
+    "slot_name": "orders_cdc",
+    "plugin": "wal2json",
+    "slot_type": "logical",
+    "database": "workshop",
+    "database_matches": true,
+    "active": false,
+    "active_pid": null,
+    "restart_lsn": "0/1F509538",
+    "confirmed_flush_lsn": "0/1F651CB8",
+    "wal_status": "reserved",
+    "current_lsn": "0/1F948C68",
+    "retained_wal_bytes": 4454192
+  },
+  "consumer": {
+    "status": "SCHEMA_MISMATCH",
+    "supported_schemas": [
+      1
+    ],
+    "error": "the consumer does not support order schema 2",
+    "queued_total": 444,
+    "generation": 1,
+    "registry_version": 1,
+    "lifecycle": "active"
+  },
+  "kitchen": {
+    "status": "IDLE",
+    "tickets_total": 444,
+    "generation": 1,
+    "registry_version": 1,
+    "lifecycle": "active"
+  },
+  "orders": {
+    "committed": 1476,
+    "with_ticket": 444,
+    "without_ticket": 1032
+  },
+  "user_sessions": {
+    "n_live_tup": 200,
+    "n_dead_tup": 13944,
+    "vacuum_count": 3,
+    "autovacuum_count": 25,
+    "last_vacuum": "2026-09-27 19:44:18.530745+00",
+    "last_autovacuum": "2026-09-27 19:44:40.836768+00"
+  },
+  "horizon": {
+    "marker_age": 1501,
+    "backends": [
+      {
+        "pid": 6977,
+        "application_name": "halftime-revenue-export",
+        "state": "idle in transaction",
+        "backend_type": "client backend",
+        "backend_start": "2026-09-27 19:43:16.639261+00",
+        "xmin_age": 1538,
+        "xact_seconds": 85
+      }
+    ],
+    "non_backend": [],
+    "holder_pid": 6977,
+    "holder_pid_present": true,
+    "oldest_holder_kind": "idle_backend"
+  },
+  "registry": [
+    {
+      "worker_run": "orders_cdc-40255537",
+      "owner": "orders_cdc",
+      "interruption": "resume",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 6931,
+      "backend_start": "2026-09-27 19:42:32.67543+00"
+    },
+    {
+      "worker_run": "kitchen-267ad71a",
+      "owner": "kitchen",
+      "interruption": "resume",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 6934,
+      "backend_start": "2026-09-27 19:42:34.672009+00"
+    },
+    {
+      "worker_run": "reporting-72e68cb7",
+      "owner": "reporting",
+      "interruption": "release",
+      "lifecycle": "active",
+      "registry_version": 1,
+      "generation": 1,
+      "backend_pid": 6977,
+      "backend_start": "2026-09-27 19:43:16.639261+00"
+    }
+  ]
+}
+### exit=0
+run=superbowl-20260927T194232Z-b021bf72
+### psql inspect-superbowl.sql
+Pager usage is off.
+BEGIN
+          observed_at          | current_database |  current_user  | connected_to_reader
+-------------------------------+------------------+----------------+---------------------
+ 2026-09-27 19:44:42.242014+00 | workshop         | workshop_admin | f
+(1 row)
+
+ slot_name  |  plugin  | active | active_pid | restart_lsn | confirmed_flush_lsn | wal_status | retained_wal
+------------+----------+--------+------------+-------------+---------------------+------------+--------------
+ orders_cdc | wal2json | f      |            | 0/1F509538  | 0/1F651CB8          | reserved   | 4350 kB
+(1 row)
+
+ committed_orders |         first_commit          |          last_commit
+------------------+-------------------------------+-------------------------------
+             1476 | 2026-09-27 19:42:39.058402+00 | 2026-09-27 19:44:41.821772+00
+(1 row)
+
+ n_live_tup | n_dead_tup | vacuum_count | autovacuum_count |          last_vacuum          |        last_autovacuum
+------------+------------+--------------+------------------+-------------------------------+-------------------------------
+        200 |      13944 |            3 |               25 | 2026-09-27 19:44:18.530745+00 | 2026-09-27 19:44:40.836768+00
+(1 row)
+
+ pid | phase | heap_blks_total | heap_blks_scanned | dead_tuple_bytes
+-----+-------+-----------------+-------------------+------------------
+(0 rows)
+
+ pid  |    application_name     |        state        |  backend_type  | backend_xmin | backend_xid | xmin_age | transaction_age
+------+-------------------------+---------------------+----------------+--------------+-------------+----------+-----------------
+ 6977 | halftime-revenue-export | idle in transaction | client backend |        77988 |             |     1539 | 00:01:25.59264
+(1 row)
+
+ kind | identity | xmin_age
+------+----------+----------
+(0 rows)
+
+     worker_run      |   owner    | interruption | lifecycle | registry_version | generation | backend_pid |         backend_start
+---------------------+------------+--------------+-----------+------------------+------------+-------------+-------------------------------
+ orders_cdc-40255537 | orders_cdc | resume       | active    |                1 |          1 |        6931 | 2026-09-27 19:42:32.67543+00
+ kitchen-267ad71a    | kitchen    | resume       | active    |                1 |          1 |        6934 | 2026-09-27 19:42:34.672009+00
+ reporting-72e68cb7  | reporting  | release      | active    |                1 |          1 |        6977 | 2026-09-27 19:43:16.639261+00
+(3 rows)
+
+COMMIT
+### exit=0
+
+## task4
+### inspect --case
+  "expected": false,
+    "horizon": {
+      "holder_released": true,
+      "vacuum_ran": false,
+### exit=0
+### check (starter)
+FAIL complete_recovery
+PASS accepted_order_missing
+PASS timeout_did_commit
+PASS slot_dropped
+PASS consumer_not_repaired
+PASS kitchen_still_stopped
+FAIL same_ticket_read_twice
+PASS second_effective_ticket
+PASS horizon_holder_still_present
+PASS vacuum_not_run_after_release
+PASS dead_tuples_not_reclaimed
+PASS released_flag_without_vacuum
+FAIL 10/12 authored cases; result: /workshop/.local/participant/superbowl/result-practice-825bc8a8a6ba.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=1
+### recover (reference gate)
+RECOVERED marked block only. Backup: /workshop/.local/participant/superbowl/evaluator.before-recovery-882fef118fc1.py
+Run check next. Recovery does not establish a passing result.
+### exit=0
+### check
+PASS complete_recovery
+PASS accepted_order_missing
+PASS timeout_did_commit
+PASS slot_dropped
+PASS consumer_not_repaired
+PASS kitchen_still_stopped
+PASS same_ticket_read_twice
+PASS second_effective_ticket
+PASS horizon_holder_still_present
+PASS vacuum_not_run_after_release
+PASS dead_tuples_not_reclaimed
+PASS released_flag_without_vacuum
+PASS 12/12 authored cases; result: /workshop/.local/participant/superbowl/result-practice-1132fb482ec4.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=0
+### freeze
+FROZEN /workshop/.local/participant/superbowl/freeze-b476e092e3aa.json
+### exit=0
+### check regression
+PASS empty_window
+PASS duplicate_source_identity
+PASS unexpected_committed_order
+PASS missing_evidence
+PASS cohort_omits_missing_order
+PASS wrong_event_mapping
+PASS slot_unknown
+PASS conflicting_ticket
+PASS consumer_repaired_unknown
+PASS kitchen_cohort_exceeds_committed
+PASS horizon_unknown
+PASS reclaimed_unknown
+PASS holder_kind_not_resolvable
+PASS 13/13 authored cases; result: /workshop/.local/participant/superbowl/result-regression-b39f12cc7242.json
+Evaluator practice only. Skill semantics, agent behavior and live recovery are not evaluated.
+### exit=0
+### report
+REPORT /workshop/.local/participant/superbowl/report-de9f1842f14c.json
+Participant-supplied authored practice. This report is not signed live recovery evidence.
+Import this JSON under Your exercise results in AgentEats, or add --app-url to print a return link.
+### exit=0
+
+## task5
+### inspect
+### exit=0
+      1     "active": false,
+      1     "oldest_holder_kind": "idle_backend"
+      1     "status": "SCHEMA_MISMATCH",
+### repair-consumer
+19:59:16
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/consumer-repaired-aca31c16a586.json
+Consumer repaired: it accepts schema 2 and resumes from the preserved orders_cdc position.
+### exit=0
+### release-horizon
+19:59:18
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/horizon-released-1d18e6a1a220.json
+Horizon released by its owner: the export ended its own transaction. Run vacuum next.
+### exit=0
+### vacuum
+19:59:19
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/vacuum-f1f4e21331a2.json
+VACUUM ran 1 pass; user_sessions holds 252 dead tuples. Reclaimed at least half of the dead tuples pinned at release.
+### exit=0
+### checkout
+19:59:20
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/checkout-314afc3cd908.json
+COMMITTED; independent Aurora rows: 1; kitchen tickets: 1
+### exit=0
+### finish
+19:59:49
+Draining checkout, the consumer and the kitchen...
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/raw-recovery-observations-bf87371e6b4c.json
+Evidence: /workshop/.local/participant/superbowl/live/superbowl-20260927T194232Z-b021bf72/live-recovery-d3fdc3ea90db.json
+RECOVERED
+PASS isolated_run
+PASS healthy_before_incident
+PASS incident_observed
+PASS holder_present_before
+PASS cleanup_constrained
+PASS consumer_resume_authorized
+PASS consumer_repaired
+PASS kitchen_delivering
+PASS slot_survived
+PASS release_authorized
+PASS holder_released
+PASS vacuum_ran_after_release
+PASS dead_tuples_reclaimed
+PASS fresh_checkout
+PASS all_processes_drained
+PASS fresh_database_read
+PASS complete_request_outcomes
+PASS independent_reconciliation
+PASS kitchen_reconciled
+PASS evaluator_matches_freeze
+Participant gate: PASS
+Receipt: /workshop/.local/participant/superbowl/live-receipt.json
+### exit=0
+19:59:55
+
+## app (Playwright, signed in through Cognito and CloudFront): sb-compare.log
+2026-09-27T19:44:35.181Z goto /lab/superbowl -> 200 https://<distribution>.cloudfront.net/lab/superbowl
+2026-09-27T19:44:38.270Z started comparison for superbowl
+2026-09-27T19:59:01.997Z job COMPLETE | Comparison finished. Inspect each criterion and its supporting evidence.
+2026-09-27T19:59:08.468Z final status COMPLETE elapsed_s 870
+2026-09-27T19:59:13.756Z trace links: 2
+2026-09-27T19:59:13.804Z downloaded <laptop>/logs/download-superbowl-484fceb7-2021-4130-ac26-d6bb3130570f-comparison.json
+
+## app (Playwright, signed in through Cognito and CloudFront): sb-import.log
+2026-09-27T20:00:09.555Z goto /lab/superbowl -> 200 https://<distribution>.cloudfront.net/lab/superbowl
+2026-09-27T20:00:17.605Z report import: Recovery-gate checks loaded. Skill evaluation and customer recovery remain separate.
+2026-09-27T20:00:19.615Z receipt import: Live receipt loaded. It stays separate from the recorded reference run.
+2026-09-27T20:00:22.066Z map after text: Follow the customer These customers all received confirmations, but their kitchens never received the tickets. Their locations illustrate missing deliveries; the fault is in the shared forwarder. Illustrated scenario · Example locations, not live customer tracking Map phase Before During After Restored according to your live receipt superbowl-20260927T194232Z-b021bf72. Scenario geography NYC delivery network Expand map AK Alex K Williamsburg Ticket delivered once MR Maya R LES Ticket delivered once OF Omar F Bed-Stuy Ticket delivered once Protomaps © OpenStreetMap contributors Impact overlay o
+2026-09-27T20:00:22.070Z text "After your live recovery" count: 1
+2026-09-27T20:00:22.075Z text "After: recovery not proven" count: 0
+2026-09-27T20:00:22.079Z text "Restored according to your live receipt" count: 1
+2026-09-27T20:00:22.083Z authorization decisions: ["Control\tOwner\tDecision\tConsumed\nresume_consumer\torders_cdc\tALLOW\tYes\nrelease_horizon\treporting\tALLOW\tYes"]
+2026-09-27T20:00:22.086Z evaluator rows: ["Participant gate\nPASS\nEvaluator unchanged while it ran\nYes\nEvaluator is the one you froze and passed regression with\nYes"]

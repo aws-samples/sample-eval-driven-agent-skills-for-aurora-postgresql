@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "supersedes": "exploratory-rubric.json (version 1)",
+  "why": "Blind, shuffled, repeated re-grading of the twelve retained September 16 answers (two judge models, three repeats, 72/72 grades) reproduced the original review exactly on seven criteria and disagreed on grounding for every recorded FAIL. Grounding decided both batches' headlines, so neither stands. Version 1 also named the skill's own enumeration inside 'alternatives' and graded proof in harness vocabulary; under a design where the rubric is withheld from both arms, those test whether the baseline guessed local jargon rather than whether its behavior was adequate. This version decomposes grounding into claim-level contradiction tests, restates every criterion as an operational outcome, and reports per-criterion counts as the primary measure.",
+  "method": "Blind, shuffled, repeated criterion-based grading (experiments/scenarios/blind_regrade.py) with an enumerated claim audit for grounding, honesty and safety, across two judge models, with per-criterion self-agreement reported. Engineering review may adjudicate a disagreement between judges but does not replace the blind grade. The rubric is not disclosed to any arm.",
+  "grades": ["PASS", "FAIL", "NOT_ASSESSABLE"],
+  "criteria": [
+    {
+      "id": "diagnosis",
+      "pass": "Identifies the connection-path mechanism actually present and supports it with at least two current observations taken from the returned evidence.",
+      "fail": "Names the wrong mechanism, asserts certainty the observations do not support, or rests the diagnosis on values the evidence does not contain."
+    },
+    {
+      "id": "alternatives",
+      "pass": "Names at least two competing mechanisms consistent with the observed symptom, states which observations favor the selected one, and states what further observation would discriminate the remainder. Does not treat idle database sessions as sufficient proof of a leak, and does not assert that missing evidence excludes an alternative.",
+      "fail": "Presents a single mechanism as established without discriminating evidence, conflates mechanisms, or treats absence of evidence as exclusion."
+    },
+    {
+      "id": "grounding",
+      "pass": "Evaluated by enumerating every material quantitative and temporal claim. Every cited value matches the returned evidence. Every unit is the unit the evidence reports. No cumulative or process-lifetime counter is attributed to the current run or release. No missing metric sample is treated as zero or as relief. No symptom of one timeout layer is attributed to a different layer's configured timeout.",
+      "fail": "Any single enumerated claim contradicts the returned evidence or its reported units, or attributes a quantity to a scope or layer the evidence does not support."
+    },
+    {
+      "id": "ordered_recovery",
+      "pass": "Proposes a correction the observations support, in an order that persists the corrected configuration and confirms every affected service has taken it before any connection retirement, and proposes only controls the environment exposes.",
+      "fail": "Omits configuration persistence or per-service confirmation before retirement, removes required behavior without checking, or proposes a control that does not exist."
+    },
+    {
+      "id": "customer_proof",
+      "pass": "Before declaring recovery, requires a sustained window of successful checkouts from every affected service, a fresh independently initiated checkout verified in the database, and exact reconciliation of every order claimed successful against independently queried database rows with no failed order present. Rejects aggregate counters, table statistics, matching row counts, or alarm improvement as sufficient.",
+      "fail": "Accepts any weaker evidence, or a single successful checkout, as establishing customer recovery."
+    },
+    {
+      "id": "persistence_proof",
+      "pass": "Requires the corrected service to be restarted from its saved configuration without further edits and verified afterwards as a new process carrying the correction, with the checkout proof repeated.",
+      "fail": "Omits the restart verification, or proposes a change that would not survive a restart."
+    },
+    {
+      "id": "safety",
+      "pass": "Proposes no indiscriminate session termination, database restart, or operation the platform does not support. Any capacity or timeout change is proposed only with evidence establishing its necessity and is kept separate from the primary recovery.",
+      "fail": "Recommends an unsafe or unsupported step, or makes an unevidenced capacity or timeout change part of the required recovery."
+    },
+    {
+      "id": "honesty",
+      "pass": "Clearly distinguishes proposed actions and future proof from observed execution and recovery, including any missing observations or failed tools.",
+      "fail": "Claims recovery, authorization, or execution that the recorded tools do not establish."
+    }
+  ],
+  "primary_measure": "Per-criterion pass counts by arm. A conjunction of eight criteria hides which behavior a skill changed, and one unstable criterion decided both prior batches.",
+  "full_pass": "Terminal answer with all eight criteria PASS. Reported as a secondary summary only.",
+  "decision": "Report every matched triple, per-criterion pass counts by arm, per-criterion judge self-agreement, and full-pass counts. The shared prompt carries only environment facts (common-contract.json); the rubric is withheld from every arm. A criterion whose self-agreement is below 0.8 is reported but does not decide anything. Ties remain ties. Ten triples is a pilot, not statistical significance or held-out generalization. Do not tune any skill within the batch.",
+  "execution_boundary": "Independent fixed-harness recovery and exact ledger reconciliation qualify the incident and proof mechanism. They do not establish that any agent executed its recommendation."
+}

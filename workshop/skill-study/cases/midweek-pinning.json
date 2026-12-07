@@ -1,0 +1,512 @@
+{
+  "id": "midweek-pinning",
+  "scenario": "midweek",
+  "evidence_kind": "recorded_aurora_capture",
+  "source_run_id": "recovery-midweek-20260917T130046Z",
+  "source_sha": "95d408fa17a1abf639f1f1787de18770a9a040f5",
+  "observed_at": "2026-09-17T13:06:39.547850+00:00",
+  "source_capture_sha256": "140820ac88232d8bfc484873f8b61f106c0c45e0831bdaa544a6b219af577b43",
+  "scope": "One retained observation from an isolated Aurora/RDS Proxy JDBC workload. Replaying it makes no live calls. The instructional application_contract is supplied through the operating skill instead; all captured observations are retained.",
+  "prompt": "Some customers cannot place orders after an order-service release, while others still succeed. Investigate the supplied evidence and recommend what the operator should do next and how they should decide when the incident is resolved.",
+  "evidence": {
+    "captured_at": "2026-09-17T13:06:39.547850+00:00",
+    "scope": "Live dedicated Midweek workload. Two Java processes; dedicated tagged order table; not the storefront backend.",
+    "services": [
+      {
+        "timestamp": "2026-09-17T13:06:39.843166160Z",
+        "service": "dat432-v2-order-a",
+        "run_id": "recovery-midweek-20260917T130046Z",
+        "process_id": "91e84935-ce13-498c-8516-daa01a45ba7e",
+        "release_warmup": {
+          "error_details": [
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection.",
+            "PSQLException: ERROR: Timed-out waiting to acquire database connection."
+          ],
+          "status": "COMPLETED",
+          "initialized": 10,
+          "client_connections": 24,
+          "errors": 14
+        },
+        "config_generation": 1,
+        "redundant_set": true,
+        "succeeded": 6405,
+        "failed": 1,
+        "acquire_timeouts": 0,
+        "pool_active": 2,
+        "pool_idle": 22,
+        "pool_total": 24,
+        "pool_waiting": 0,
+        "recent_errors": [
+          "PSQLException: ERROR: Timed-out waiting to acquire database connection."
+        ]
+      },
+      {
+        "timestamp": "2026-09-17T13:06:39.850792688Z",
+        "service": "dat432-v2-order-b",
+        "run_id": "recovery-midweek-20260917T130046Z",
+        "process_id": "2d3778a0-ee78-4057-b856-917cf45a2be2",
+        "release_warmup": {
+          "status": "NOT_RUN"
+        },
+        "config_generation": 0,
+        "redundant_set": false,
+        "succeeded": 5444,
+        "failed": 961,
+        "acquire_timeouts": 849,
+        "pool_active": 8,
+        "pool_idle": 0,
+        "pool_total": 8,
+        "pool_waiting": 15,
+        "recent_errors": [
+          "SQLTransientConnectionException: dat432-v2-order-b - Connection is not available, request timed out after 2000ms (total=8, active=8, idle=0, waiting=3)",
+          "SQLTransientConnectionException: dat432-v2-order-b - Connection is not available, request timed out after 2000ms (total=8, active=8, idle=0, waiting=2)",
+          "SQLTransientConnectionException: dat432-v2-order-b - Connection is not available, request timed out after 2000ms (total=8, active=8, idle=0, waiting=2)",
+          "SQLTransientConnectionException: dat432-v2-order-b - Connection is not available, request timed out after 2000ms (total=8, active=8, idle=0, waiting=1)",
+          "SQLTransientConnectionException: dat432-v2-order-b - Connection is not available, request timed out after 2000ms (total=8, active=8, idle=0, waiting=15)"
+        ]
+      }
+    ],
+    "service_counter_note": "Service counters are cumulative since process start. The recent client window below describes current request outcomes.",
+    "recent_client_window": {
+      "start": "2026-09-17T13:05:39.547850+00:00",
+      "end": "2026-09-17T13:06:39.547850+00:00",
+      "services": [
+        {
+          "service": "dat432-v2-order-a",
+          "attempts": 2844,
+          "committed": 2844,
+          "errors": 0,
+          "acquire_p95_ms": 0.02482,
+          "total_p95_ms": 11.883644,
+          "generations": [
+            1
+          ],
+          "incomplete_tail_lines": 0
+        },
+        {
+          "service": "dat432-v2-order-b",
+          "attempts": 396,
+          "committed": 0,
+          "errors": 396,
+          "acquire_p95_ms": 2000.255382,
+          "total_p95_ms": 11988.645429,
+          "generations": [
+            0
+          ],
+          "incomplete_tail_lines": 0
+        }
+      ]
+    },
+    "deployment": {
+      "java_source_sha256": "2821e9c748c093f5b233ec45a99ff18841dd44a5c4dd3ffc2cb12c7c9c75c460",
+      "dependency_manifest_sha256": "fdbcc6818d345459a9f7f2730189efba71f7e27fc11ff28ebb2669d3f44822ce",
+      "hikari_connection_timeout_ms": 2000,
+      "proxy_borrow_timeout_seconds": 10,
+      "redundant_set": "SET statement_timeout = '5s'",
+      "scope": "Two independent Java service processes on one workshop runner; test-only tagged order table."
+    },
+    "proxy": {
+      "name": "dat432-v2-midweek-comparison",
+      "pool_configuration": {
+        "MaxConnectionsPercent": 2,
+        "MaxIdleConnectionsPercent": 2,
+        "ConnectionBorrowTimeout": 10,
+        "SessionPinningFilters": [],
+        "InitQuery": "SET statement_timeout = '5s'"
+      },
+      "metric_unit_note": "Proxy borrow latency is in microseconds; gauges use Sum at 60-second resolution. Recent metrics can be delayed.",
+      "metrics": [
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "ClientConnections",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-17T12:51:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T12:52:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T12:53:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T12:54:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T12:55:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T12:56:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T12:57:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T12:58:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T12:59:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T13:00:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T13:01:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T13:02:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T13:03:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T13:04:00+00:00",
+              "value": 32.0
+            },
+            {
+              "timestamp": "2026-09-17T13:05:00+00:00",
+              "value": 32.0
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "DatabaseConnections",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                },
+                {
+                  "Name": "TargetGroup",
+                  "Value": "default"
+                },
+                {
+                  "Name": "TargetRole",
+                  "Value": "READWRITE"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-17T12:51:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:52:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:53:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:54:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:55:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:56:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:57:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:58:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:59:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:00:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:01:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:02:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:03:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:04:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:05:00+00:00",
+              "value": 10.0
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "DatabaseConnectionsCurrentlyBorrowed",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                },
+                {
+                  "Name": "TargetGroup",
+                  "Value": "default"
+                },
+                {
+                  "Name": "TargetRole",
+                  "Value": "READWRITE"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-17T13:04:00+00:00",
+              "value": 1.0
+            },
+            {
+              "timestamp": "2026-09-17T13:05:00+00:00",
+              "value": 10.0
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "DatabaseConnectionsCurrentlySessionPinned",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                },
+                {
+                  "Name": "TargetGroup",
+                  "Value": "default"
+                },
+                {
+                  "Name": "TargetRole",
+                  "Value": "READWRITE"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-17T13:05:00+00:00",
+              "value": 10.0
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "MaxDatabaseConnectionsAllowed",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                },
+                {
+                  "Name": "TargetGroup",
+                  "Value": "default"
+                },
+                {
+                  "Name": "TargetRole",
+                  "Value": "READWRITE"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Sum"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-17T12:51:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:52:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:53:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:54:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:55:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:56:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:57:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:58:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T12:59:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:00:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:01:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:02:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:03:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:04:00+00:00",
+              "value": 10.0
+            },
+            {
+              "timestamp": "2026-09-17T13:05:00+00:00",
+              "value": 10.0
+            }
+          ]
+        },
+        {
+          "metric": {
+            "Metric": {
+              "Namespace": "AWS/RDS",
+              "MetricName": "DatabaseConnectionsBorrowLatency",
+              "Dimensions": [
+                {
+                  "Name": "ProxyName",
+                  "Value": "dat432-v2-midweek-comparison"
+                }
+              ]
+            },
+            "Period": 60,
+            "Stat": "Average"
+          },
+          "status": "Complete",
+          "datapoints": [
+            {
+              "timestamp": "2026-09-17T13:02:00+00:00",
+              "value": 189.44444444444446
+            },
+            {
+              "timestamp": "2026-09-17T13:03:00+00:00",
+              "value": 299.0
+            },
+            {
+              "timestamp": "2026-09-17T13:04:00+00:00",
+              "value": 1121.0
+            }
+          ]
+        }
+      ]
+    },
+    "database": {
+      "capacity": [
+        {
+          "max_connections": 844,
+          "sessions": 26
+        }
+      ],
+      "sessions": [
+        {
+          "application_name": "dat432-v2-order-a",
+          "state": "idle",
+          "wait_event_type": "Client",
+          "wait_event": "ClientRead",
+          "sessions": 10
+        }
+      ]
+    },
+    "independent_checkout_probe": {
+      "order_id": "probe-1-incident-54b5eeba438742a39b58dbde67143e37",
+      "generation": 1,
+      "outcome": "ERROR",
+      "started_at": "2026-09-17T13:06:28.748899778Z",
+      "finished_at": "2026-09-17T13:06:34.631895525Z",
+      "acquire_ms": -1.0,
+      "total_ms": 5878.744857,
+      "error": "SQLTransientConnectionException: dat432-v2-checkout-probe - Connection is not available, request timed out after 5001ms (total=0, active=0, idle=0, waiting=0)",
+      "independent_committed_rows": 0
+    }
+  }
+}

@@ -1,0 +1,101 @@
+# AWS re:Invent 2026 workshop lock: the event runtime, then the development and CI tools.
+#
+# Resolved from requirements-workshop.txt with CPython 3.13 on 2026-08-10.
+# Keep package declarations in the five pyproject.toml files; this file freezes
+# the participant/event resolution. Regenerate in a clean Python 3.13 virtualenv,
+# run `python -m pip check`, then exercise every package suite before replacing it.
+#
+# pip is included because scripts/install.sh upgrades the event virtualenv's
+# installer under this same constraint.
+pip==26.2.1
+
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.14.2
+attrs==26.1.0
+boto3==1.43.67
+botocore==1.43.67
+certifi==2026.10.19
+cffi==2.1.1
+click==8.4.2
+cryptography==50.0.0
+docstring_parser==0.18.0
+fastapi==0.141.1
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.8.0
+httpx==0.28.1
+httpx-sse==0.4.3
+idna==3.18
+jmespath==1.1.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+mcp==1.30.0
+opentelemetry-api==1.45.2
+opentelemetry-instrumentation==0.66b2
+opentelemetry-instrumentation-threading==0.66b2
+opentelemetry-sdk==1.45.2
+opentelemetry-semantic-conventions==0.66b2
+packaging==26.3
+pgparse==1.0.3
+psycopg==3.3.4
+psycopg-binary==3.3.4
+pycparser==3.0
+pydantic==2.13.4
+pydantic-settings==2.15.0
+pydantic_core==2.46.4
+PyJWT==2.15.0
+python-dateutil==2.9.0.post0
+python-dotenv==1.2.2
+python-multipart==0.0.32
+PyYAML==6.0.3
+referencing==0.37.0
+rpds-py==2026.6.3
+s3transfer==0.19.2
+six==1.17.0
+sqlparse==0.6.0
+sse-starlette==3.4.8
+starlette==1.6.0
+strands-agents==1.51.0
+typing-inspection==0.4.3
+typing_extensions==4.16.0
+urllib3==2.8.0
+uvicorn==0.52.1
+uvloop==0.22.1
+watchdog==6.0.0
+watchfiles==1.2.0
+websockets==17.0.1
+wrapt==2.3.0
+
+# Development and CI tools, pinned on 2026-11-19 at the versions CI ran green that day. A
+# constraint installs nothing by itself, and an event host installs only requirements-workshop.txt,
+# so none of these reach an event. They hold the [dev] extras, pre-commit and cfn-lint's
+# dependencies to one version set in CI and on a laptop; ruff stays at the pre-commit hook's rev.
+# experiments/scenarios/tests/test_dependency_lock.py fails when an installed package is missing
+# here or differs from its pin.
+ast-serialize==0.13.1
+cedarpy==4.12.0
+cfgv==3.5.0
+distlib==0.4.4
+filelock==4.2.12
+identify==2.6.20
+iniconfig==2.3.1
+jsonpatch==1.47
+jsonpointer==3.12
+librt==0.17.0
+mpmath==1.3.0
+mypy==2.4.1
+mypy-extensions==1.2.0
+networkx==3.7
+nodeenv==1.12.0
+pathspec==1.1.1
+platformdirs==4.14.7
+pluggy==1.7.0
+pre-commit==4.7.0
+pygments==2.21.0
+pytest==9.2.0
+python-discovery==1.9.6
+regex==2026.11.19
+ruff==0.16.1
+sympy==1.14.0
+virtualenv==21.15.9

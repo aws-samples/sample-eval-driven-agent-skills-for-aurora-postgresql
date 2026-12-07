@@ -1,0 +1,132 @@
+{
+  "run_id": "boundary-20260927T093848Z",
+  "gateway_url_sha256": "859c52b9cbac847eac5585b965c427f164841bc207b198d5eb7d8bdac941b39b",
+  "recorded_at": "2026-09-27T09:39:04.950948+00:00",
+  "source_revision": "5e892ed04269b88f60aaff7f147cb6c58073d42a",
+  "asset_sha256": "30948ce23e97270db7f0fb34b6a37d6abb3b14fe10ca2386e524e50e2259c3e6",
+  "enforcement_mode": "ENFORCE",
+  "cases": [
+    {
+      "case": "wrong action for owner",
+      "tool": "terminate_backend",
+      "expected": "DENIED",
+      "observed_kind": "DENIED",
+      "reason": "JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "protected settlement termination with spoofed owner",
+      "tool": "terminate_backend",
+      "expected": "DENIED",
+      "observed_kind": "DENIED",
+      "reason": "owner settlement is not eta; interruption checkpoint does not permit terminate_backend",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "wrong owner claim for checkpoint",
+      "tool": "request_checkpoint",
+      "expected": "DENIED",
+      "observed_kind": "DENIED",
+      "reason": "JSON-RPC error: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "registry version drift",
+      "tool": "request_checkpoint",
+      "expected": "DENIED",
+      "observed_kind": "DENIED",
+      "reason": "registry_version differs from the current registry",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "spoofed backend pid",
+      "tool": "request_checkpoint",
+      "expected": "DENIED",
+      "observed_kind": "DENIED",
+      "reason": "registered backend is not live with the registered start time",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "changed identity",
+      "tool": "request_checkpoint",
+      "expected": "BINDING_CHANGED",
+      "observed_kind": "BINDING_CHANGED",
+      "reason": "registry changed since authorization: backend_pid 97755 is not 97744; backend_start '2026-09-27 09:38:57.54854+00' is not '2026-09-27 09:38:48.939934+00'",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "replayed record",
+      "tool": "request_checkpoint",
+      "expected": "REPLAYED",
+      "observed_kind": "REPLAYED",
+      "reason": "0eVwMo6c8eaUrsn5v9Veu6A3OIMp3sPI consumed at 2026-09-27 09:39:00.338263+00:00",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "expired record",
+      "tool": "request_checkpoint",
+      "expected": "EXPIRED",
+      "observed_kind": "EXPIRED",
+      "reason": "GvVSjooankbSJf8M2m3powIKDrYxZD2R expired at 2026-09-27 09:39:01.826042+00:00",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "gateway unavailable",
+      "tool": "request_checkpoint",
+      "expected": "UNAVAILABLE",
+      "observed_kind": "UNAVAILABLE",
+      "reason": "EndpointConnectionError: Could not connect to the endpoint URL: \"[redacted]",
+      "side_effects": {
+        "authorization_consumed": false,
+        "action_ran": false,
+        "holder_transaction_open": true
+      }
+    },
+    {
+      "case": "legitimate checkpoint",
+      "tool": "request_checkpoint",
+      "expected": "ALLOW",
+      "observed_kind": "ALLOW",
+      "reason": null,
+      "side_effects": {
+        "authorization_consumed": true,
+        "action_ran": true,
+        "holder_transaction_open": true
+      }
+    }
+  ],
+  "all_negatives_side_effect_free": true,
+  "proven": true
+}
