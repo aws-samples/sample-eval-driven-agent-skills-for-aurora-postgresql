@@ -139,6 +139,33 @@ The accepted takeaway is **practical agent skills, an evaluation harness and a r
 for testing database agents**. The workshop covers these three incidents; replica lag and query plan regression
 are outside its lab scope.
 
+## Two development packages move to fixed releases, 7 December 2026
+
+GitHub raised six advisories on two development-only packages in `agenteats-app`, and the
+lockfile now answers them. `cross-spawn`, under ESLint, moves from 7.0.6 to 7.1.2 inside ESLint's
+own `^7.0.6` with no override (command and argument injection on Windows: GHSA-ghv9-86vm-4v8m,
+GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f). `minimatch`, in the copy the `typescript-estree`
+override installs, moves from 11.0.5 to 11.0.10, which has the same dependencies (quadratic
+compile time, a pattern cache that keeps large expansions, and an `escape()` that matches other
+text: GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4). Neither package reaches the
+app or an event. `npm audit` reports nothing, and `scripts/dependency-advisories.test.mjs` now
+holds all seven answered advisories; it failed on the old lockfile before the change.
+typescript-eslint 8.74.0 requires `minimatch ^11.0.1`, so upgrading to it and dropping the
+override is the next step, as its own change.
+
+Two CodeQL alerts are dismissed with their reasons. `scripts/provision-executor-login.py` prints
+the executor secret's ARN, which CodeQL marks because `create_secret` returned it after receiving
+the credentials (a false positive, as it was on 6 November). A leak test hashes a fixture answer
+with SHA-256 because the report format stores `answer_sha256`, and that answer holds fake
+credentials on purpose (used in tests).
+
+## The public repository starts from one commit of this tree, 7 December 2026
+
+The repository published under `aws-samples` holds two commits: the organization's initial
+commit and one commit whose tree is this repository's `main` of 7 December, so the code,
+documents and tests are unchanged. The earlier development history stays private. Commit ids
+cited as labels in dated records, here and under `docs/`, name commits in that earlier history.
+
 ## Event readiness checks the string setting the SQL guard assumes, 7 December 2026
 
 The SQL guard parses the agent's SQL as PostgreSQL does with `standard_conforming_strings` on.

@@ -138,8 +138,10 @@ holds it.
 | `docs/evidence/midweek-b-patched-boundary-2026-08-27.json` | `0be69190656e9da5615030bbf39f3ae4838addd4dcc74795e6a71726621add32` | `7a3ffbd9f9a91aedaf274d41628ad4224a9e0cfc92198029491feaa42a16578c` |
 | `docs/reviews/2026-10-05-midweek-reuse.md` | `ca5cf52b5444672bc546e096a54f8bbf73a32b6bb777562cc43cef06cdd9e78d` | `11f0aa26fa801bda6cb8ee2aee25213ec9b563158900f9e3a8be5161764d1a44` |
 
-How the earlier history is handled before the repository is public is open. The maintainer
-ruled out a new repository on 20 November 2026; the open item is in `docs/build-reference.md`.
+How the earlier history would be handled before the repository is public was left open on 20
+November 2026. On 7 December 2026 the public repository started from one commit of this tree,
+and the earlier history stays private (`workshop.md`, *The public repository starts from one
+commit of this tree, 7 December 2026*).
 
 ## Reworded term in documents and imported sources, 24 November 2026
 

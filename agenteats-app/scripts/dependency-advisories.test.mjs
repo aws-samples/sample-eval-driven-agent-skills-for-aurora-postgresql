@@ -1,7 +1,7 @@
-// Advisories the app answers with an npm override, held here (the maintainer's version rules, 3
-// November 2026): no installed copy of the package may fall in the advisory's vulnerable range,
-// and every override names one exact version. Each entry records why an override was needed and
-// when it can go.
+// Advisories the app has answered, held here (the maintainer's version rules, 3 November 2026):
+// no installed copy of the package may fall in the advisory's vulnerable range, and every
+// override names one exact version. Each entry records how it was answered and when that answer
+// can go.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -9,6 +9,18 @@ import test from "node:test";
 const root = new URL("../", import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8"));
 const lock = JSON.parse(readFileSync(new URL("package-lock.json", root), "utf8"));
+
+const MINIMATCH_EXIT =
+  "Upgrading typescript-eslint to a release that requires minimatch 11.0.1 or later, then " +
+  "dropping the override. 8.74.0, the newest on 7 December 2026, requires ^11.0.1; that upgrade " +
+  "is its own change.";
+const MINIMATCH_DECEMBER =
+  "Development only, in the copy the typescript-estree override installs. The override moved " +
+  "from 11.0.5 to 11.0.10, the newest 11.0.x on 7 December 2026, which has the same dependencies.";
+const CROSS_SPAWN =
+  "Development only, under ESLint, and Windows only. ESLint 9.39.5 asks for ^7.0.6, so the " +
+  "lockfile takes 7.1.2, the newest 7.x on 7 December 2026, with no override.";
+const CROSS_SPAWN_EXIT = "None needed: the entry keeps a vulnerable copy from coming back.";
 
 /** Each advisory with the range GitHub lists as vulnerable: at least `from`, below `fixed`. */
 const ADVISORIES = [
@@ -21,7 +33,55 @@ const ADVISORIES = [
       "A glob denial of service in a development-only copy. typescript-eslint 8.72.1, the newest " +
       "on 6 November 2026, still requires ^10.2.2, so the override is scoped to " +
       "@typescript-eslint/typescript-estree. ESLint's own 3.x copy is outside the range.",
-    exit: "A typescript-eslint release that requires minimatch 11.0.1 or later; then drop it.",
+    exit: MINIMATCH_EXIT,
+  },
+  {
+    id: "GHSA-cf2h-pxjq-68xw",
+    name: "minimatch",
+    from: "11.0.0",
+    fixed: "11.0.7",
+    reason: `Quadratic compile time for long wildcard patterns. ${MINIMATCH_DECEMBER}`,
+    exit: MINIMATCH_EXIT,
+  },
+  {
+    id: "GHSA-hqmv-qgp3-jx75",
+    name: "minimatch",
+    from: "11.0.3",
+    fixed: "11.0.8",
+    reason: `A global pattern cache that keeps large expansions. ${MINIMATCH_DECEMBER}`,
+    exit: MINIMATCH_EXIT,
+  },
+  {
+    id: "GHSA-c859-jr93-m5j4",
+    name: "minimatch",
+    from: "7.4.0",
+    fixed: "11.0.8",
+    reason: `minimatch.escape() output that matches more or less than the literal. ${MINIMATCH_DECEMBER}`,
+    exit: MINIMATCH_EXIT,
+  },
+  {
+    id: "GHSA-ghv9-86vm-4v8m",
+    name: "cross-spawn",
+    from: "7.0.0",
+    fixed: "7.1.0",
+    reason: `Command injection when spawning batch files. ${CROSS_SPAWN}`,
+    exit: CROSS_SPAWN_EXIT,
+  },
+  {
+    id: "GHSA-m6qr-m48x-3xhh",
+    name: "cross-spawn",
+    from: "7.0.4",
+    fixed: "7.1.0",
+    reason: `Argument injection through backslashes before a double quote. ${CROSS_SPAWN}`,
+    exit: CROSS_SPAWN_EXIT,
+  },
+  {
+    id: "GHSA-w3gc-668g-rf8f",
+    name: "cross-spawn",
+    from: "7.0.0",
+    fixed: "7.1.1",
+    reason: `Command injection when the command is not a plain executable. ${CROSS_SPAWN}`,
+    exit: CROSS_SPAWN_EXIT,
   },
 ];
 
@@ -85,4 +145,27 @@ test("the range check catches the copy the advisory was raised on and nothing ou
   assert.ok(!vulnerable("11.0.1", minimatch));
   assert.ok(!vulnerable("11.0.5", minimatch));
   assert.ok(!vulnerable("3.1.5", minimatch));
+});
+
+test("the December ranges catch the copies they were raised on and pass the fixed ones", () => {
+  const exposed = (name, version) =>
+    ADVISORIES.filter((advisory) => advisory.name === name && vulnerable(version, advisory)).map(
+      ({ id }) => id,
+    );
+  assert.deepEqual(exposed("minimatch", "11.0.5"), [
+    "GHSA-cf2h-pxjq-68xw",
+    "GHSA-hqmv-qgp3-jx75",
+    "GHSA-c859-jr93-m5j4",
+  ]);
+  assert.deepEqual(exposed("minimatch", "11.0.7"), ["GHSA-hqmv-qgp3-jx75", "GHSA-c859-jr93-m5j4"]);
+  assert.deepEqual(exposed("minimatch", "11.0.8"), []);
+  assert.deepEqual(exposed("minimatch", "11.0.10"), []);
+  assert.deepEqual(exposed("minimatch", "3.1.5"), []);
+  assert.deepEqual(exposed("cross-spawn", "7.0.6"), [
+    "GHSA-ghv9-86vm-4v8m",
+    "GHSA-m6qr-m48x-3xhh",
+    "GHSA-w3gc-668g-rf8f",
+  ]);
+  assert.deepEqual(exposed("cross-spawn", "7.1.0"), ["GHSA-w3gc-668g-rf8f"]);
+  assert.deepEqual(exposed("cross-spawn", "7.1.2"), []);
 });

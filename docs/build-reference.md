@@ -2505,25 +2505,10 @@ lines under bash with stubbed `install` and `sha256sum`.
 
 Delete an item when a change closes it.
 
-- **How this repository's earlier history is handled before it is public is open (20 November
-  2026).** `docs/public-identity-audit.md` says that removing historical copies is a separate
-  history and publication operation. The maintainer ruled out a new repository for it on 20
-  November, so the question is what happens in this one, and its visibility does not change
-  until that is decided. A rehearsal that day established what any answer has to respect:
-  - The Studio pin names a source commit, and so do the templates' source revision, the
-    evaluator package's key and the facilitator guide's source link. If commit ids change, that
-    comes before the build an event runs on, or it means a repin and a test event.
-  - A commit that replaces earlier history is made from the exact tree
-    (`git commit-tree <revision>^{tree}`), not from a copy of the files. A copy drops
-    `.impeccable/design.json`, which is tracked here and matched by `.gitignore`.
-  - A maintainer can delete tags and workflow runs, but not pull-request refs, of which this
-    repository has six.
-  - Text that named a commit, a tag or a CI run to be read from the present history now cites
-    files and tests instead (the own-account page, the measurement evidence under
-    `docs/evidence/`, `docs/scenario-verification.md`, `docs/README.md` and
-    `docs/public-identity-audit.md`), so it stays true if one commit made from the same tree
-    replaces the history. No document or code comment tells a reader to run `git show` on a commit.
-    Commit ids cited as labels in dated records stay as they are.
+- **The `minimatch` override can go (Low).** typescript-eslint 8.74.0 requires `minimatch
+  ^11.0.1`, the exit `scripts/dependency-advisories.test.mjs` records for the override scoped to
+  `@typescript-eslint/typescript-estree` (now 11.0.10). Upgrading from 8.67.0 and dropping the
+  override is its own change, with the app's lint, type and test suites.
 
 - **A laptop's JDK and the CodeBuild image are not pinned (Low).** The event hosts and CI run one
   Corretto build (*Host image and JDK*), but `scripts/check-java-workloads.py` accepts any JDK 21
