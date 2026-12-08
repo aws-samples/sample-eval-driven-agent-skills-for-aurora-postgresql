@@ -5022,6 +5022,11 @@ public database access, policy bypasses, model swaps or claims of recovery.
   result as a `CallToolResult` repr). `outermost` now takes them from the nested span and
   `span_output` reads the repr's text blocks; the second test event that night showed each call's
   SQL and result on the deployed Runtime.
+  On the 8 December test event the live Trace showed rows named only "tool" and counted one more
+  call than the result card: the Gateway service's own span (`AgentCore.Gateway.InvokeTool`) matched
+  the spans query through its `execute_tool_latency_ms` attribute, names no tool in
+  `gen_ai.tool.name`, and can reach CloudWatch before the Runtime's spans. `parse_span` now skips it,
+  so every row is a Strands or MCP client span and names its tool.
 - **The coding coach steers; it does not fence.** Claude Code in the Code Editor terminal reads
   `workshop/coach/CLAUDE.md` as its guardrails and `workshop/coach/settings.json` as deny rules
   and manual mode (Claude Code 2.1.306 otherwise starts in auto mode, which runs commands without

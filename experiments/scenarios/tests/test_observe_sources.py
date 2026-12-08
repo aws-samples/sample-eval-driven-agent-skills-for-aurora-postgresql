@@ -134,6 +134,73 @@ def test_the_investigating_arms_spans_give_its_calls_and_their_delivery_lag(tmp_
     ]
 
 
+def call_chain(tool, ended, n=1):
+    """The three spans of one tool call on the deployed Runtime: Strands' ``execute_tool`` span,
+    the MCP client span inside it and the Gateway's server span inside that."""
+    nanos = int(ended.timestamp() * 1e9)
+    strands = span(tool, ended, {"sql": "SELECT 1"}) | {
+        "spanId": f"{n}1" * 8,
+        "parentSpanId": "f" * 16,
+    }
+    client = span(tool, ended, {}) | {
+        "name": f"mcp tools/call AgentEatsDiagnostics___{tool}",
+        "spanId": f"{n}2" * 8,
+        "parentSpanId": f"{n}1" * 8,
+    }
+    client["attributes"]["gen_ai.tool.name"] = f"AgentEatsDiagnostics___{tool}"
+    gateway = {
+        "traceId": "a" * 32,
+        "name": "AgentCore.Gateway.InvokeTool",
+        "kind": "SERVER",
+        "spanId": f"{n}3" * 8,
+        "parentSpanId": f"{n}2" * 8,
+        "startTimeUnixNano": str(nanos - 40_000_000),
+        "endTimeUnixNano": str(nanos - 5_000_000),
+        "status": {"code": "OK"},
+        "attributes": {
+            "session.id": SESSION,
+            "tool.name": f"AgentEatsDiagnostics___{tool}",
+            "execute_tool_latency_ms": 35,
+            "aws.local.operation": "AgentCore.Gateway.InvokeTool",
+        },
+    }
+    return strands, client, gateway
+
+
+def spans_read(*records):
+    received = NOW
+    logs = FakeLogs([row(record, received) for record in records])
+    return observe.read_spans(logs, SESSION, MOMENT - 300, MOMENT)
+
+
+def test_a_gateway_span_alone_is_never_a_row_without_a_tool_name():
+    _, _, gateway = call_chain("describe_db_proxy", NOW - timedelta(seconds=5))
+    calls = spans_read(gateway)["calls"]
+    assert [call["tool"] for call in calls] == []
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2), (2, 1, 0), (2, 0, 1), (1, 2, 0), (0, 2, 1)])
+def test_one_call_is_one_named_row_in_every_arrival_order(order):
+    chain = call_chain("describe_db_proxy", NOW - timedelta(seconds=5))
+    calls = spans_read(*(chain[i] for i in order))["calls"]
+    assert [call["tool"] for call in calls] == ["describe_db_proxy"]
+    assert calls[0]["arguments"] == "SELECT 1"
+
+
+def test_a_gateway_span_beside_its_runtime_span_without_the_client_span_is_not_a_second_row():
+    strands, _, gateway = call_chain("describe_db_proxy", NOW - timedelta(seconds=5))
+    calls = spans_read(gateway, strands)["calls"]
+    assert [call["tool"] for call in calls] == ["describe_db_proxy"]
+
+
+def test_every_row_of_a_run_names_its_tool():
+    first = call_chain("describe_db_proxy", NOW - timedelta(seconds=9))
+    second = call_chain("extract_proxy_metric", NOW - timedelta(seconds=4), n=2)
+    calls = spans_read(*first, *second[::-1])["calls"]
+    assert all(call["tool"] for call in calls)
+    assert len(calls) == 2
+
+
 def test_a_host_role_that_cannot_read_spans_still_shows_the_finished_arms(tmp_path):
     logs = FakeLogs(error=AccessDenied())
     running = job(rows=[ANSWERED, INVESTIGATING])

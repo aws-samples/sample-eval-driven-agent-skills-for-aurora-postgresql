@@ -1163,6 +1163,11 @@ SPANS_QUERY = (
     ' | filter @message like "execute_tool"'
     " | sort @timestamp desc | limit {limit}"
 )
+#: The Gateway service's own span of a tool call. The query matches it through its
+#: ``execute_tool_latency_ms`` attribute, but it names no tool in ``gen_ai.tool.name``, may reach
+#: CloudWatch before the Runtime's spans and records no arguments or result, so ``parse_span``
+#: skips it: the call's Strands and MCP client spans are its rows.
+GATEWAY_SPAN = "AgentCore.Gateway.InvokeTool"
 SPAN_SECONDS = 15
 SPAN_WAIT_SECONDS = 8
 INSIGHTS_SECONDS = 10
@@ -1428,7 +1433,8 @@ def span_status(span: dict[str, Any], attributes: dict[str, Any], output: str | 
 def parse_span(row: dict[str, Any]) -> dict[str, Any] | None:
     """One tool span from ``aws/spans``: its tool, a bounded argument summary, its result line
     and status, its end time and its delivery lag (when CloudWatch received it, less when the
-    span ended). ``span_id`` and ``parent_id`` let ``read_spans`` drop a span nested in
+    span ended), or None for a row that is not a tool call or for the Gateway's own span
+    (``GATEWAY_SPAN``). ``span_id`` and ``parent_id`` let ``read_spans`` drop a span nested in
     another tool span of the same call."""
     try:
         span = json.loads(row.get("@message", ""))
@@ -1437,6 +1443,8 @@ def parse_span(row: dict[str, Any]) -> dict[str, Any] | None:
         return None
     attributes = mapping(span.get("attributes"))
     name = str(span.get("name", ""))
+    if name == GATEWAY_SPAN:
+        return None
     tool = attributes.get("gen_ai.tool.name") or name.removeprefix("execute_tool ")
     if isinstance(tool, str):
         tool = tool.rsplit("___", 1)[-1]
@@ -1636,8 +1644,9 @@ AGENT_CALLS_SCHEMA = "agent-calls-v2"
 FEED_SPAN_SECONDS = 5
 #: Every call of one arm: the Runtime keeps at most 100 observations an arm.
 FEED_CALLS = 100
-#: The spans read for them. Each call is up to three tool spans (Strands' ``execute_tool`` span
-#: and the client spans inside it, which ``outermost`` folds into it), so a limit of
+#: The spans read for them. Each call is up to four spans (Strands' ``execute_tool`` span, the
+#: client span inside it, which ``outermost`` folds into it, and the Gateway's span, which
+#: ``parse_span`` skips), so a limit of
 #: ``FEED_CALLS`` spans would keep only the newest third of a long run's calls, and the count would
 #: fall as new calls push old spans out. Logs Insights allows up to 10,000.
 FEED_SPANS = FEED_CALLS * 4
