@@ -4600,6 +4600,10 @@ with its command, expected line, reason and sourced Go deeper, rendered from eac
 [psql toolkit](docs/psql-toolkit.md) lists every shortcut of the three labs' `psql` sessions,
 what it shows and the SQL it runs, rendered from `labs/psql-common.sql` and each lab's `psqlrc`
 by `scripts/render-psql-toolkit.py`. Its Studio copy is the appendix page `06-psql-toolkit`.
+A help line that names another shortcut shows the name as code: Workshop Studio reads `:name` in
+prose as a text directive, and on the 8 December test event Friday's `:rowlocks` line ("see
+:lockgraph") printed "Unknown directive" on that page. `test_psql_toolkit_page.py` fails on a
+colon followed by a letter outside code; the Studio page follows at the next repin.
 
 The [integration inventory](docs/scenario-integration.md) explains each agent,
 tool and table, and records the contributed work's provenance: the investigation agent,

@@ -41,6 +41,8 @@ JOIN_PREFIX = re.compile(r"(LEFT|RIGHT|INNER|CROSS|FULL)$")
 SET_LINE = re.compile(r"^\s*\\set (\w+) '(.*)'$", re.MULTILINE)
 HELP_ENTRY = re.compile(r"\('([^']+)', '((?:[^']|'')*)'\)")
 OPTION = re.compile(r"-c (\w+)=(\S+?)(?: \"|\"|\s|$)")
+# A help line that names another shortcut (":lockgraph"); Studio would read it as a directive.
+SHORTCUT_REFERENCE = re.compile(r"(?<![:\\`]):([A-Za-z]\w*)")
 UNITS = {"s": "seconds", "min": "minutes"}
 
 
@@ -321,13 +323,22 @@ def _sql_section(shortcuts: Sequence[Shortcut], header: str, studio: bool) -> li
     return [f'::::expand{{header="🔍 Deep dive: {header}"}}', *blocks, "::::"]
 
 
+def shows_cell(shows: str) -> str:
+    """The help line as a table cell, each shortcut it names as code.
+
+    Workshop Studio reads ``:name`` in prose as a text directive and prints "Unknown directive"
+    in its place; inside a code span it is plain text, as it is in the shortcut column.
+    """
+    return SHORTCUT_REFERENCE.sub(r"`:\1`", shows)
+
+
 def _table(shortcuts: Sequence[Shortcut], with_scope: bool) -> str:
     head = "| Shortcut | What it shows |" + (" Defined in |" if with_scope else "")
     rule = "|---|---|" + ("---|" if with_scope else "")
     rows = []
     for item in shortcuts:
         scope = f" {'every lab' if item.shared else 'this lab'} |" if with_scope else ""
-        rows.append(f"| `{item.name}` | {item.shows} |{scope}")
+        rows.append(f"| `{item.name}` | {shows_cell(item.shows)} |{scope}")
     return "\n".join([head, rule, *rows])
 
 

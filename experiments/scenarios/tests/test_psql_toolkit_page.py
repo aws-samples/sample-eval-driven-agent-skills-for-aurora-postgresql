@@ -32,6 +32,18 @@ def rc_text(lab) -> str:
     return (REPO / "labs" / lab.folder / "psqlrc").read_text(encoding="utf-8")
 
 
+def cell_text(row: str) -> str:
+    """A table row's What it shows cell as the help line reads, without its code marks."""
+    return row.strip("|").split("|")[1].strip().replace("`", "")
+
+
+def prose(page: str) -> str:
+    """The page without its code blocks, code spans and container directive lines."""
+    text = re.sub(r"^```.*?^```", "", page, flags=re.MULTILINE | re.DOTALL)
+    text = re.sub(r"`[^`\n]*`", "", text)
+    return "\n".join(line for line in text.splitlines() if not re.match(r"\s*:{3,}", line))
+
+
 def pages() -> dict[str, str]:
     labs, options = toolkit.load(REPO), toolkit.session_options(REPO)
     return {
@@ -56,7 +68,12 @@ def test_every_shortcut_is_on_the_page_with_its_line_and_sql(kind):
         assert sorted(listed) == sorted([":help", *(f":{n}" for n in sql)]), lab.folder
         for name, shows in toolkit.help_entries(text):
             if name.startswith(":"):
-                assert f"| `{name}` | {shows} |" in page, (lab.folder, name)
+                cells = [
+                    cell_text(line)
+                    for line in page.splitlines()
+                    if line.startswith(f"| `{name}` | ")
+                ]
+                assert shows in cells, (lab.folder, name)
         for name, statement in sql.items():
             assert toolkit.format_sql(statement) in page, (lab.folder, name)
 
@@ -134,6 +151,12 @@ def test_the_studio_page_is_an_appendix_page():
     assert toolkit.NOT_DURING in page
     assert not re.search(r"\]\((?!/)", page), "Studio resolves relative links against its content"
     assert page.count("\n::::\n") == page.count("::::expand{")
+
+
+@pytest.mark.parametrize("kind", ["source", "studio"])
+def test_no_shortcut_name_outside_code(kind):
+    """Studio reads ``:name`` in prose as a text directive and prints "Unknown directive"."""
+    assert not re.findall(r"(?<![:\\]):[A-Za-z][\w-]*", prose(pages()[kind]))
 
 
 @pytest.mark.parametrize("kind", ["source", "studio"])

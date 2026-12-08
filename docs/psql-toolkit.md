@@ -207,7 +207,7 @@ above.
 | `:tables` | Live and dead tuples and vacuum counts for the lab tables | this lab |
 | `:statements` | Top 10 statements by total time (needs pg_stat_statements) | every lab |
 | `:lockgraph` | The lock graph: waiting checkouts and whom they wait for, plus the two owners | this lab |
-| `:rowlocks` | Locks on the weekend.merchants table. The wait on a transaction ID is not listed here: see :lockgraph | this lab |
+| `:rowlocks` | Locks on the weekend.merchants table. The wait on a transaction ID is not listed here: see `:lockgraph` | this lab |
 | `:owners` | The worker registry, matched to each backend by pid and start time | this lab |
 | `:checkouts` | Committed checkouts per restaurant for this run | this lab |
 | `:payouts` | What the payout job owes against what it has recorded complete | this lab |
