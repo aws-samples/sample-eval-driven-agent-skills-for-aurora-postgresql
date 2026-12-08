@@ -1163,11 +1163,6 @@ SPANS_QUERY = (
     ' | filter @message like "execute_tool"'
     " | sort @timestamp desc | limit {limit}"
 )
-#: The Gateway service's own span of a tool call. The query matches it through its
-#: ``execute_tool_latency_ms`` attribute, but it names no tool in ``gen_ai.tool.name``, may reach
-#: CloudWatch before the Runtime's spans and records no arguments or result, so ``parse_span``
-#: skips it: the call's Strands and MCP client spans are its rows.
-GATEWAY_SPAN = "AgentCore.Gateway.InvokeTool"
 SPAN_SECONDS = 15
 SPAN_WAIT_SECONDS = 8
 INSIGHTS_SECONDS = 10
@@ -1433,8 +1428,11 @@ def span_status(span: dict[str, Any], attributes: dict[str, Any], output: str | 
 def parse_span(row: dict[str, Any]) -> dict[str, Any] | None:
     """One tool span from ``aws/spans``: its tool, a bounded argument summary, its result line
     and status, its end time and its delivery lag (when CloudWatch received it, less when the
-    span ended), or None for a row that is not a tool call or for the Gateway's own span
-    (``GATEWAY_SPAN``). ``span_id`` and ``parent_id`` let ``read_spans`` drop a span nested in
+    span ended), or None for a row that names no tool: the Gateway service's own
+    ``AgentCore.Gateway.InvokeTool`` span matches the query through its ``execute_tool_latency_ms``
+    attribute, can reach CloudWatch before the Runtime's spans, and has no ``gen_ai.tool.name``.
+    A call is then the Strands or MCP client span that names it, never a nameless row.
+    ``span_id`` and ``parent_id`` let ``read_spans`` drop a span nested in
     another tool span of the same call."""
     try:
         span = json.loads(row.get("@message", ""))
@@ -1443,15 +1441,16 @@ def parse_span(row: dict[str, Any]) -> dict[str, Any] | None:
         return None
     attributes = mapping(span.get("attributes"))
     name = str(span.get("name", ""))
-    if name == GATEWAY_SPAN:
-        return None
     tool = attributes.get("gen_ai.tool.name") or name.removeprefix("execute_tool ")
     if isinstance(tool, str):
         tool = tool.rsplit("___", 1)[-1]
     received = insights_time(row.get("@ingestionTime"))
     output = span_output(attributes)
+    tool = matching(tool, TOOL)
+    if tool is None:
+        return None
     return {
-        "tool": matching(tool, TOOL),
+        "tool": tool,
         "arguments": argument_summary(attributes.get("gen_ai.tool.call.arguments")),
         "result": None if output is None else result_line(output),
         "status": span_status(span, attributes, output),

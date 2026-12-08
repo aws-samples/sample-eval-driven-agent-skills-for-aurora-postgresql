@@ -173,7 +173,7 @@ def spans_read(*records):
     return observe.read_spans(logs, SESSION, MOMENT - 300, MOMENT)
 
 
-def test_a_gateway_span_alone_is_never_a_row_without_a_tool_name():
+def test_a_gateway_span_alone_gives_no_row():
     _, _, gateway = call_chain("describe_db_proxy", NOW - timedelta(seconds=5))
     calls = spans_read(gateway)["calls"]
     assert [call["tool"] for call in calls] == []
@@ -181,19 +181,35 @@ def test_a_gateway_span_alone_is_never_a_row_without_a_tool_name():
 
 @pytest.mark.parametrize("order", [(0, 1, 2), (2, 1, 0), (2, 0, 1), (1, 2, 0), (0, 2, 1)])
 def test_one_call_is_one_named_row_in_every_arrival_order(order):
+    """A guard: it passes with or without the fix."""
     chain = call_chain("describe_db_proxy", NOW - timedelta(seconds=5))
     calls = spans_read(*(chain[i] for i in order))["calls"]
     assert [call["tool"] for call in calls] == ["describe_db_proxy"]
     assert calls[0]["arguments"] == "SELECT 1"
 
 
-def test_a_gateway_span_beside_its_runtime_span_without_the_client_span_is_not_a_second_row():
+def test_a_gateway_span_beside_its_runtime_span_without_the_client_span_gives_one_row():
     strands, _, gateway = call_chain("describe_db_proxy", NOW - timedelta(seconds=5))
     calls = spans_read(gateway, strands)["calls"]
     assert [call["tool"] for call in calls] == ["describe_db_proxy"]
 
 
+def test_a_renamed_gateway_span_gives_no_nameless_row():
+    _, _, gateway = call_chain("describe_db_proxy", NOW - timedelta(seconds=5))
+    gateway["name"] = "AgentCore.Gateway.Other"
+    assert spans_read(gateway)["calls"] == []
+
+
+def test_a_strands_span_with_a_bad_name_leaves_its_client_span_to_name_the_call():
+    strands, client, _ = call_chain("describe_db_proxy", NOW - timedelta(seconds=5))
+    strands["name"] = "execute_tool Not A Tool"
+    del strands["attributes"]["gen_ai.tool.name"]
+    calls = spans_read(strands, client)["calls"]
+    assert [call["tool"] for call in calls] == ["describe_db_proxy"]
+
+
 def test_every_row_of_a_run_names_its_tool():
+    """A guard: it passes with or without the fix."""
     first = call_chain("describe_db_proxy", NOW - timedelta(seconds=9))
     second = call_chain("extract_proxy_metric", NOW - timedelta(seconds=4), n=2)
     calls = spans_read(*first, *second[::-1])["calls"]

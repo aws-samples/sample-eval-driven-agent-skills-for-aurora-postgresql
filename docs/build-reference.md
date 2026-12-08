@@ -1273,10 +1273,11 @@ read `aws/spans` (Studio `5f99447`, published: an ancestor of Studio `55208cb`);
 refused, live calls read 'unavailable on this host'. Span delivery lag was measured once (see the
 Click-through labs item). `render` says "unavailable on this host" for any source the host cannot
 read, never a guess. `read_spans` drops a tool span nested in another tool span of the same call
-(`outermost`: a client span inside Strands' `execute_tool` span), the Gateway service's own span
-(`AgentCore.Gateway.InvokeTool`, which names no tool in `gen_ai.tool.name` and can reach
-CloudWatch before the Runtime's spans, so `parse_span` skips it and a row is never nameless or a
-second row for one call) and the Runtime adapter's own
+(`outermost`: a client span inside Strands' `execute_tool` span), any span that names no tool
+(`parse_span` returns None for it; the Gateway service's own `AgentCore.Gateway.InvokeTool` span
+is one, and it can reach CloudWatch before the Runtime's spans, so a row is never nameless or a
+second row for one call; delivery lag is now measured from the Strands and MCP client spans, not
+the Gateway span that arrived first, so it reads longer than before) and the Runtime adapter's own
 `describe_target` read before the agent starts (`RUNTIME_OWN_TOOLS`; the model never has that
 tool), and each call carries a one-line
 `result` (`result_line`, from `gen_ai.tool.call.result`) and a `status`.
@@ -2507,13 +2508,6 @@ lines under bash with stubbed `install` and `sha256sum`.
 ## Open items
 
 Delete an item when a change closes it.
-
-- **A finished Trace can still show a live-only row (Low).** `pairedCalls` pairs a live span with
-  an observation by tool and one-line result, and keeps a live span no observation claims, so a
-  span whose result line differs from the report's adds a row beside the report's call and the
-  Trace's count exceeds the result card's. Gateway spans no longer cause this (they are skipped
-  in `parse_span`), and no cause has been measured since. If a finished Trace shows a row that
-  repeats a call, read both lists' result lines for that tool.
 
 - **The `minimatch` override can go (Low).** typescript-eslint 8.74.0 requires `minimatch
   ^11.0.1`, the exit `scripts/dependency-advisories.test.mjs` records for the override scoped to
