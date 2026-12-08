@@ -5025,8 +5025,10 @@ public database access, policy bypasses, model swaps or claims of recovery.
   On the 8 December test event the live Trace showed rows named only "tool" and counted one more
   call than the result card: the Gateway service's own span (`AgentCore.Gateway.InvokeTool`) matched
   the spans query through its `execute_tool_latency_ms` attribute, names no tool in
-  `gen_ai.tool.name`, and can reach CloudWatch before the Runtime's spans. `parse_span` now skips it,
-  so every row is a Strands or MCP client span and names its tool.
+  `gen_ai.tool.name`, and can reach CloudWatch before the Runtime's spans. `parse_span` now drops
+  any span that names no tool (one that fails `TOOL` after the `___` split), the Gateway span being
+  the case seen on that event, so every row is a Strands or MCP client span and names its tool.
+  Delivery lag is now measured from the Strands and MCP client spans.
 - **The coding coach steers; it does not fence.** Claude Code in the Code Editor terminal reads
   `workshop/coach/CLAUDE.md` as its guardrails and `workshop/coach/settings.json` as deny rules
   and manual mode (Claude Code 2.1.306 otherwise starts in auto mode, which runs commands without
