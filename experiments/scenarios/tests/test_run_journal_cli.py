@@ -408,6 +408,31 @@ def test_start_over_archives_the_lab_and_creates_fresh_files(tmp_path):
     assert "SKILL.md" in {written["path"] for written in record["files"]}
 
 
+def test_start_over_frees_the_slot_of_a_run_whose_workers_died(tmp_path):
+    """``live sunday stop`` cannot reach an archived run, so its slot record must not stay in use."""
+    import superbowl_runtime
+
+    cli(tmp_path, "init", "superbowl")
+    seed_run(tmp_path, "03-super-bowl-sunday", workers=False)
+    live = tmp_path / "03-super-bowl-sunday" / "live"
+    record = {"database": "workshop", "state": "IN_USE", "last_run": "superbowl-old"}
+    (live / superbowl_runtime.SLOT_LEDGER).write_text(json.dumps(record))
+    assert cli(tmp_path, "start-over", "superbowl").returncode == 0
+    kept = json.loads((live / superbowl_runtime.SLOT_LEDGER).read_text())
+    assert kept == {**record, "state": superbowl_runtime.SLOT_ARCHIVED}
+    (archive,) = (tmp_path / ".archive").iterdir()
+    assert json.loads((archive / "live" / superbowl_runtime.SLOT_LEDGER).read_text()) == record
+    slot = {
+        "plugin": "wal2json",
+        "database_matches": True,
+        "wal_status": "reserved",
+        "active_pid": None,
+        "confirmed_flush_lsn": "0/2000",
+        "restart_lsn": "0/1800",
+    }
+    assert superbowl_runtime.slot_plan(slot, kept, "workshop") == "reuse"
+
+
 def test_start_over_keeps_sunday_s_slot_record_so_the_next_run_reuses_the_slot(tmp_path):
     """The orders_cdc slot outlives the participant's work; its record must too, or the next
     Start traffic finds a slot it did not create and refuses (14 October 2026 test event)."""

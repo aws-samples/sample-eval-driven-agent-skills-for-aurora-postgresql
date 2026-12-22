@@ -38,7 +38,13 @@ def _stage(state: dict[str, Any], stage: str) -> dict[str, Any]:
 
 
 def begin(state: dict[str, Any], stage: str, at: str, *, limit_seconds: int | None = None) -> None:
-    """Record that ``stage`` began at ``at``; a stage that waits has its time limit."""
+    """Record that ``stage`` began at ``at``; a stage that waits has its time limit.
+
+    The first stage after an outcome is a retry, which starts a record of its own: stages are
+    found by name, so an earlier attempt's would take the retry's readings and its outcome.
+    """
+    if _record(state)["outcome"] is not None:
+        del state[KEY]
     record = _record(state)
     record["stages"].append(
         {

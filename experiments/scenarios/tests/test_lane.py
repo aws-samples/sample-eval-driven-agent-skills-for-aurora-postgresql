@@ -1091,13 +1091,28 @@ def test_stop_refuses_a_process_whose_arguments_changed(tmp_path, monkeypatch, l
     assert signals == [] and "checkout" in run.state["pids"]
 
 
-def test_stop_refuses_a_reused_pid_with_the_same_arguments(tmp_path, monkeypatch, linux):
+@pytest.mark.parametrize("arguments", [[b"worker.properties"], [b"/usr/bin/other"]])
+def test_stop_forgets_a_worker_whose_pid_was_reused_and_never_signals_it(
+    tmp_path, monkeypatch, linux, arguments
+):
+    """Another start time proves the worker is gone (a host restart reuses low pids). Kept, it
+    would make every later ``stop`` fail, and Sunday's slot would never be released."""
     run = fresh_run(tmp_path)
     run.begin()
-    signals = owned(run, monkeypatch, arguments=[b"worker.properties"], birth="999")
-    with pytest.raises(ValueError, match="PID identity changed"):
-        run.stop_worker("checkout")
-    assert signals == []
+    signals = owned(run, monkeypatch, arguments=arguments, birth="999")
+    assert lane.stop_workers(run) == []
+    assert signals == [] and run.state["pids"] == {}
+
+
+def test_stop_refuses_a_worker_recorded_without_a_start_time_whose_pid_runs_something_else(
+    tmp_path, monkeypatch, linux
+):
+    run = fresh_run(tmp_path)
+    run.begin()
+    signals = owned(run, monkeypatch, arguments=[b"/usr/bin/other"], birth="999")
+    run.state["pids"]["checkout"]["birth"] = None
+    assert lane.stop_workers(run) == ["checkout"]
+    assert signals == [] and "checkout" in run.state["pids"]
 
 
 def test_stop_signals_the_owned_process_group_and_forgets_it(tmp_path, monkeypatch, linux):

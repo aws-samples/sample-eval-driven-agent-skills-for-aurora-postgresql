@@ -79,3 +79,22 @@ def test_abandon_keeps_a_decision_already_made_and_ignores_a_run_without_a_recor
     empty: dict = {}
     progress.abandon(empty, "2026-10-08T10:03:00+00:00")
     assert empty == {}
+
+
+@pytest.mark.parametrize("outcome", ["abandoned", "not established"])
+def test_a_retry_starts_a_record_of_its_own(outcome):
+    state: dict = {}
+    progress.begin(state, "delivering", "2026-10-08T10:00:00+00:00")
+    if outcome == "abandoned":
+        progress.abandon(state, "2026-10-08T10:00:05+00:00")
+    else:
+        progress.conclude(state, "delivering", "2026-10-08T10:00:05+00:00", established=False)
+    progress.begin(state, "delivering", "2026-10-08T10:05:00+00:00")
+    record = state[progress.KEY]
+    assert record["outcome"] is None, "a retry in progress is not a failed start"
+    assert [stage["started_at"] for stage in record["stages"]] == ["2026-10-08T10:05:00+00:00"]
+    progress.finish(state, "delivering", "2026-10-08T10:05:01+00:00")
+    progress.begin(state, "symptoms", "2026-10-08T10:05:01+00:00")
+    progress.conclude(state, "symptoms", "2026-10-08T10:06:00+00:00", established=True)
+    assert [stage["id"] for stage in record["stages"]] == ["delivering", "symptoms"]
+    assert all(stage["finished_at"] for stage in record["stages"])

@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "workshop/exercises"))
 import gate as practice  # noqa: E402
 import lane  # noqa: E402
+import superbowl_evidence as runtime_evidence  # noqa: E402
 import superbowl_runtime as runtime  # noqa: E402
 import week_host  # noqa: E402
 from policy_gateway import PolicyRefused  # noqa: E402
@@ -50,6 +51,14 @@ RELEASED = {
 def test_an_absent_slot_is_created():
     assert runtime.slot_plan(None, None, "workshop") == "create"
     assert runtime.slot_plan(None, {**RELEASED, "state": "IN_USE"}, "workshop") == "create"
+
+
+def test_the_slot_of_a_run_archived_with_no_worker_left_is_reused():
+    archived = {**RELEASED, "state": "ARCHIVED", "confirmed_flush_lsn": "0/1000"}
+    assert runtime.slot_plan(slot_row(), archived, "workshop") == "reuse"
+    for row in (slot_row(active_pid=4242), slot_row(wal_status="lost")):
+        with pytest.raises(ValueError):
+            runtime.slot_plan(row, archived, "workshop")
 
 
 def test_the_lanes_own_finished_slot_is_reused():
@@ -724,9 +733,17 @@ def stopped(*orders, status="SCHEMA_MISMATCH"):
     }
 
 
+HEALTHY_BASELINE = {
+    "orders": 300,
+    "tickets": 300,
+    "slot_advanced_bytes": 4096,
+    "vacuum": {"n_dead_tup": 0, "vacuum_count_before": 0, "vacuum_count_after": 1},
+}
+
+
 def ready_to_inject(run, monkeypatch, consumer_before="ADVANCED", stop=None, orders=None):
     """Stand in for the database and the owners around ``inject``."""
-    run.state.update(incident=None, started_at=runtime.now())
+    run.state.update(incident=None, started_at=runtime.now(), baseline=HEALTHY_BASELINE)
     (run.folder / "consumer-state.json").write_text(json.dumps({"status": consumer_before}))
     orders = orders if orders is not None else [migrated_order()]
     monkeypatch.setattr(runtime.observe, "vacuum_pass", lambda c: {"n_dead_tup": 0})
@@ -773,6 +790,16 @@ def test_inject_refuses_a_run_whose_healthy_window_failed(run, monkeypatch):
         "vacuum": {"n_dead_tup": 3, "vacuum_count_before": 0, "vacuum_count_after": 1},
     }
     with pytest.raises(week_host.LaneRefused, match=r"healthy traffic check failed.*start again"):
+        run.inject(False)
+    assert not run._observer.statements, "no migration ran"
+    assert not launched.calls and run.state["incident"] is None
+
+
+def test_inject_refuses_a_run_whose_healthy_window_never_finished(run, monkeypatch):
+    """Finish reads the baseline, so this incident could never have a receipt."""
+    launched = ready_to_inject(run, monkeypatch)
+    del run.state["baseline"]
+    with pytest.raises(week_host.LaneRefused, match=r"never finished.*start again"):
         run.inject(False)
     assert not run._observer.statements, "no migration ran"
     assert not launched.calls and run.state["incident"] is None
@@ -1108,6 +1135,31 @@ def test_the_probe_waits_while_the_backlog_drains_and_stops_at_its_ticket(run, m
     assert wait["cap_seconds"] == 600 - RESERVED
 
 
+@pytest.mark.parametrize("stopped_in", ["ticket wait", "row lookup"])
+def test_an_interrupted_checkout_still_records_its_committed_order(run, monkeypatch, stopped_in):
+    """Unrecorded, the committed row reads as an order nobody placed and Finish never proves the
+    run."""
+    probing(run, monkeypatch)
+
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    if stopped_in == "ticket wait":
+        monkeypatch.setattr(run, "_await_ticket", interrupt)
+    else:
+        monkeypatch.setattr(runtime.week_host, "writer_connection", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        run.checkout()
+    (order,) = [p[1] for sql, p in run._observer.statements if sql.startswith("INSERT")]
+    (probe,) = json.loads((run.folder / "state.json").read_text())["probes"]
+    assert (probe["order_id"], probe["outcome"], probe["tickets"]) == (order, "COMMITTED", None)
+    assert probe["database_rows"] == (1 if stopped_in == "ticket wait" else None)
+    events = [{"type": "checkout", "order_id": "o1", "outcome": "COMMITTED"}]
+    rows = [{"order_id": "o1"}, {"order_id": order}]
+    observed = {"events": events, "probes": [probe], "database_rows": rows}
+    assert runtime_evidence._reconciled(observed)[0] is True
+
+
 #: The participant's time to type ``finish`` after ``checkout`` returns, fixed by review D-1.
 OPERATOR_MARGIN = 60
 #: What a capped wait leaves: finish's time, the operator's margin and one sample interval.
@@ -1376,7 +1428,9 @@ def test_each_sunday_verb_can_start_until_its_stated_deadline(run, verb, needs, 
 
 
 def test_inject_refuses_when_too_little_lifetime_remains(run, monkeypatch):
-    run.state.update(incident=None, started_at="2026-01-01T00:00:00+00:00")
+    run.state.update(
+        incident=None, started_at="2026-01-01T00:00:00+00:00", baseline=HEALTHY_BASELINE
+    )
     with pytest.raises(ValueError, match="lifetime"):
         run.inject(False)
     assert run._observer.statements == []

@@ -913,7 +913,17 @@ class FridayRun(lane.LaneRun):
         return probe
 
     def checkout(self) -> int:
-        """One tagged checkout at Red Hook Wings, after observing whether the lock is released."""
+        """One tagged checkout at Red Hook Wings, after observing whether the lock is released.
+
+        Raises:
+            LaneRefused: A Sunday run is live. Friday's order would enter the stream Sunday's
+                consumer reads, which stops for good on an order from another run.
+        """
+        if lane.running_workers(self.workspace, "superbowl")[1]:
+            raise week_host.LaneRefused(
+                "A Sunday run is live, and a Friday order would stop its consumer. Finish or stop "
+                "Sunday first; nothing was sent."
+            )
         if self.state.get("incident_established"):
             self.observe_release()
         probe = self.probe_checkout()

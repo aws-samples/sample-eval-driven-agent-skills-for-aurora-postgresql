@@ -43,6 +43,7 @@ from lane import (
     require_expected_run,
     require_frozen,
     save,
+    stop_on_sigterm,
     stop_workers,
     utc_stamp,
     write_receipt,
@@ -139,6 +140,9 @@ PROBE_RESERVED_SECONDS = FINISH_SECONDS + FINISH_MARGIN_SECONDS + PROBE_SAMPLE_S
 #: so a slow drain ends as a recorded result rather than an unknown command.
 APP_TICKET_WAIT_SECONDS = 480
 SLOT_LEDGER = "orders-cdc-slot.json"
+#: The ledger's state once ``start-over`` moved a run that never released the slot, and none of
+#: whose workers still ran (``scripts/workshop.py`` writes it). ``stop`` can no longer reach it.
+SLOT_ARCHIVED = "ARCHIVED"
 ORDERS = "weekend.checkout_orders"
 #: The order schema before and after the 19:35 migration. Sunday's checkout leaves
 #: ``schema_version`` to the column default, so the migration is a change of default.
@@ -239,6 +243,9 @@ def _ledger_problem(row: dict, ledger: dict | None, database: str) -> str | None
     """Why the slot is not the one this lane released, judged against the lane's record."""
     if not ledger or ledger.get("database") != database:
         return f"An orders_cdc slot this live run did not create exists. {OWNER_DECIDES}"
+    if ledger.get("state") == SLOT_ARCHIVED:
+        # Its run was moved by start-over with no worker left, so no release position was read.
+        return None
     if ledger.get("state") != "RELEASED":
         return (
             f"The last live run on orders_cdc ({ledger.get('last_run')}) has not finished. "
@@ -264,7 +271,8 @@ def slot_plan(row: dict | None, ledger: dict | None, database: str) -> str:
     Returns:
         ``create`` when the slot is absent; ``reuse`` when it is this lane's inactive
         wal2json slot in this database, its WAL is intact, the lane's last run on it has
-        finished, and it sits exactly at the position that run released it at.
+        finished, and it sits exactly at the position that run released it at. A last run that
+        ``start-over`` archived with no worker left recorded no position to compare.
 
     Raises:
         ValueError: Any other state; nothing was changed.
@@ -833,7 +841,12 @@ class SundayRun(LaneRun):
                 "repeat."
             )
         baseline = self.state.get("baseline")
-        if baseline is not None and not baseline_healthy(baseline):
+        if baseline is None:
+            raise week_host.LaneRefused(
+                "This run's healthy traffic check never finished, so its recovery could not be "
+                "proven. Stop it and start again."
+            )
+        if not baseline_healthy(baseline):
             raise week_host.LaneRefused(
                 "This run's healthy traffic check failed. Stop it and start again."
             )
@@ -1375,34 +1388,45 @@ class SundayRun(LaneRun):
             "merchant_id) VALUES (%s, %s, %s, %s)",
             (run_id, order, event, CHECKOUT["merchant_id"]),
         )
-        committed_at = now()
-        with week_host.writer_connection(f"{OBSERVER}-lookup") as lookup:
-            rows = lookup.execute(
-                "SELECT count(*) AS n FROM weekend.checkout_orders "
-                "WHERE run_id = %s AND order_id = %s",
-                (run_id, order),
-            ).fetchone()["n"]
-        wait = self._await_ticket(order)
-        tickets = int(wait["samples"][-1]["probe_ticketed"])
         probe = {
             "order_id": order,
             "event_id": event,
-            "at": committed_at,
-            "finished_at": now(),
+            "at": now(),
+            "finished_at": None,
             "outcome": "COMMITTED",
-            "database_rows": rows,
-            "tickets": tickets,
-            "wait": wait,
+            "database_rows": None,
+            "tickets": None,
+            "wait": None,
             "incident_phase": "during"
             if self.state.get("incident", {}).get("established")
             else "before",
         }
-        self.state["probes"].append(probe)
         if self.customer_request_id:
             probe["customer_request_id"] = self.customer_request_id
-        self.persist()
-        self.record("checkout", probe)
+        # The order is committed: a wait that is stopped (Ctrl-C, SIGTERM, a lost connection) still
+        # records it, or Finish would count a row nobody placed and never prove the run.
+        with stop_on_sigterm():
+            try:
+                self._observe_probe(probe)
+            finally:
+                probe["finished_at"] = now()
+                self.state["probes"].append(probe)
+                self.persist()
+                self.record("checkout", probe)
+        rows, tickets = probe["database_rows"], probe["tickets"]
         print(f"COMMITTED; independent Aurora rows: {rows}; kitchen tickets: {tickets}", flush=True)
+
+    def _observe_probe(self, probe: dict) -> None:
+        """Fill in the probe's independent row count, then its ticket, as each is observed."""
+        order = probe["order_id"]
+        with week_host.writer_connection(f"{OBSERVER}-lookup") as lookup:
+            probe["database_rows"] = lookup.execute(
+                "SELECT count(*) AS n FROM weekend.checkout_orders "
+                "WHERE run_id = %s AND order_id = %s",
+                (self.state["run_id"], order),
+            ).fetchone()["n"]
+        probe["wait"] = self._await_ticket(order)
+        probe["tickets"] = int(probe["wait"]["samples"][-1]["probe_ticketed"])
 
     # --- finish and stop -----------------------------------------------------------
 

@@ -19,7 +19,7 @@ Its start record has four stages: `delivering`, `migration`, `export` and `sympt
 `wal2json` plugin, launched the consumer, the kitchen and a session service, and started a
 checkout worker that leaves `schema_version` to the column default:
 
-Source: `workshop/live/superbowl_runtime.py` lines 591-591
+Source: `workshop/live/superbowl_runtime.py` lines 599-599
 
 ```python
             sql = "SELECT lsn::text AS lsn FROM pg_create_logical_replication_slot(%s, 'wal2json')"
@@ -28,7 +28,7 @@ Source: `workshop/live/superbowl_runtime.py` lines 591-591
 **The migration.** The first fault is one statement. New orders get `schema_version` 2 because the
 column default changes from 1 to 2:
 
-Source: `workshop/live/superbowl_runtime.py` lines 143-146
+Source: `workshop/live/superbowl_runtime.py` lines 147-150
 
 ```python
 #: The order schema before and after the 19:35 migration. Sunday's checkout leaves
@@ -40,7 +40,7 @@ SCHEMA_DEFAULT_SQL = f"ALTER TABLE {ORDERS} ALTER COLUMN schema_version SET DEFA
 The lane runs it under a short lock timeout, because `SET DEFAULT` takes an `ACCESS EXCLUSIVE` lock
 on the shared order table and an unbounded wait would queue every checkout behind it:
 
-Source: `workshop/live/superbowl_runtime.py` lines 368-372
+Source: `workshop/live/superbowl_runtime.py` lines 376-380
 
 ```python
     try:
@@ -220,7 +220,7 @@ section 2 describes, and none repeats once it has acted.
 **Repair the consumer** (`repair-consumer`) needs an established incident and a consumer that has
 not resumed yet, then asks the Gateway for a `resume_consumer` record:
 
-Source: `workshop/live/superbowl_runtime.py` lines 1076-1080
+Source: `workshop/live/superbowl_runtime.py` lines 1089-1093
 
 ```python
     def repair_consumer(self) -> None:
@@ -260,7 +260,7 @@ transaction holding back VACUUM, and asks for an authorization only when that ho
 idle-in-transaction backend registered to the export in this run, matched by pid and
 `backend_start`:
 
-Source: `workshop/live/superbowl_runtime.py` lines 330-341
+Source: `workshop/live/superbowl_runtime.py` lines 338-349
 
 ```python
     kind = holder_kind(oldest)
@@ -306,7 +306,7 @@ the export.
 one pass and stops; after one it repeats for up to 30 seconds until at most half the dead tuples
 counted at the release remain:
 
-Source: `workshop/live/superbowl_runtime.py` lines 1300-1303
+Source: `workshop/live/superbowl_runtime.py` lines 1313-1316
 
 ```python
         release = self.state.get("release") or {}

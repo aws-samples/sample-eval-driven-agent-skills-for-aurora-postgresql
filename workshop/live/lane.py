@@ -940,7 +940,7 @@ class LaneRun:
         """
         self.state["finishing_at"] = utc_stamp()
         self.persist()
-        with _stop_on_sigterm():
+        with stop_on_sigterm():
             try:
                 yield
             except BaseException:
@@ -1123,8 +1123,8 @@ class LaneRun:
         """Stop one owned worker's process group and forget it; never an unrelated process.
 
         Raises:
-            ValueError: The pid now belongs to a process without the worker's identity
-                argument or with a different start time; nothing was signalled.
+            ValueError: The pid has the recorded start time but not the worker's identity
+                argument, or no start time was recorded; nothing was signalled.
             TimeoutError: The worker did not exit within ``DRAIN_SECONDS``; no forced
                 kill was sent.
         """
@@ -1137,11 +1137,13 @@ class LaneRun:
         """Send SIGTERM to one owned worker's process group; keep it in ``state["pids"]``.
 
         Returns:
-            The pid to wait for, or ``None`` when the worker is unknown or already gone.
+            The pid to wait for, or ``None`` when the worker is unknown or already gone: its pid
+            is free, or the kernel gave it to a process with another start time (likely after a
+            host restart). That process is never signalled.
 
         Raises:
-            ValueError: The pid now belongs to a process without the worker's identity
-                argument or with a different start time; nothing was signalled.
+            ValueError: The pid has the recorded start time but not the worker's identity
+                argument, or no start time was recorded; nothing was signalled.
         """
         worker = self.state["pids"].get(name)
         if not worker:
@@ -1151,6 +1153,8 @@ class LaneRun:
         pid = worker["pid"]
         arguments = process_arguments(pid)
         if not arguments:
+            return None
+        if worker["birth"] is not None and process_birth(pid) != worker["birth"]:
             return None
         if not _same_process(worker, pid, arguments):
             raise ValueError("PID identity changed; refusing to stop an unrelated process")
@@ -1167,7 +1171,7 @@ class LaneRun:
 
 
 @contextmanager
-def _stop_on_sigterm() -> Iterator[None]:
+def stop_on_sigterm() -> Iterator[None]:
     """Turn SIGTERM into ``SystemExit(143)`` so a ``finally`` or ``except`` clause runs.
 
     Only the main thread can install a handler; elsewhere the signal keeps its default. The

@@ -477,6 +477,21 @@ def init_command(args: argparse.Namespace, folder: Path) -> int:
     return 0
 
 
+def archive_slot_use(ledger: Path) -> None:
+    """Say in Sunday's slot record that its unfinished run was archived with no worker left.
+
+    A run whose workers died (a host restart, the lifetime's end) never released the slot, and
+    ``live sunday stop`` cannot reach a run that has moved. Without this every later start would
+    refuse the slot as still in use.
+    """
+    record = json.loads(ledger.read_text())
+    if record.get("state") != "IN_USE":
+        return
+    temporary = ledger.with_name(f".{ledger.name}.{uuid4().hex[:8]}")
+    temporary.write_text(json.dumps({**record, "state": "ARCHIVED"}, indent=2) + "\n")
+    temporary.replace(ledger)
+
+
 def start_over_command(args: argparse.Namespace, folder: Path) -> int:
     """Move the lab's work to ``my-work/.archive/<NN-lab>-<UTC>-<id>/``, then create fresh files.
 
@@ -511,6 +526,8 @@ def start_over_command(args: argparse.Namespace, folder: Path) -> int:
             for child in sorted(entry.iterdir()):
                 if child.name in DATABASE_RECORDS:
                     shutil.copy2(child, target / "live" / child.name)
+                    if state != "unknown":
+                        archive_slot_use(child)
                 elif child.name not in LOCK_FILES:
                     child.rename(target / "live" / child.name)
         else:

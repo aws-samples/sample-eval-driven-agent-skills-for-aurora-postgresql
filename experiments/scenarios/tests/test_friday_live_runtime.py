@@ -1390,3 +1390,13 @@ def test_start_incident_records_the_blocker_then_the_lock_queue(tmp_path, quiet,
     assert [stage["id"] for stage in record["stages"]] == ["healthy", "blocker", "symptoms"]
     assert record["outcome"] == "established"
     pin("friday", record)
+
+
+def test_checkout_refuses_while_sunday_is_live(tmp_path, monkeypatch):
+    """Both labs write one order table; Sunday's consumer stops for good on Friday's order."""
+    run = bare_run(tmp_path)
+    run.probe_checkout = lambda: pytest.fail("an order was sent")
+    monkeypatch.setattr(lane, "running_workers", lambda workspace, lab: ("run", ["consumer"]))
+    with pytest.raises(week_host.LaneRefused, match="Sunday run is live"):
+        run.checkout()
+    assert not run.state["probes"]
