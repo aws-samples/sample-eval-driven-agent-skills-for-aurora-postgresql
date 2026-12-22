@@ -151,9 +151,9 @@ the reset's use of its resend rule. None has run on an event; the app, the lanes
 
 - **Save my grades could not work in the app.** Its form asks for the comparison list with
   `?include=<comparison ID>`, and the relay answered 404 to any query, so the form read "The list
-  of your comparisons could not be read". Both halves date from 22 November and are in the golden
-  build's source (`630382a6`); the served route shows the 404, and no event run recorded trying the
-  form. The browser suites replace the relay, so they passed. The relay now takes that one query, with a well-formed ID, on that one route.
+  of your comparisons could not be read". Both halves date from 22 November and are in the source the
+  re:Invent event ran (`052ba4f9`) and in every build since; the served route shows the 404, and no
+  event run recorded trying the form. The browser suites replace the relay, so they passed. The relay now takes that one query, with a well-formed ID, on that one route.
 - **Live runs.** Start over after Sunday's workers died no longer leaves the replication slot
   refused for good; while any worker still runs, the slot stays in use. An interrupted Sunday checkout records its committed order, so Finish does not
   count it as unexpected. A retried Start incident starts its own progress record. Start incident
