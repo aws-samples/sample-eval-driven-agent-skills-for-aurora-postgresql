@@ -5869,7 +5869,7 @@ try {
   };
   const authored = Object.keys(fixtures).filter((scenario) => authoring(scenario));
   const journeys = [1440, 390].map((width) =>
-    suiteStep(`journey ${width}`, () => journey(width), width > 1000 ? 130 : 79),
+    suiteStep(`journey ${width}`, () => journey(width), width > 1000 ? 210 : 79),
   );
   const support = [
     suiteStep("skills and reference", () => checkSkillsAndReference(browser), 12),

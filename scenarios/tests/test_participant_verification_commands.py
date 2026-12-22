@@ -165,7 +165,7 @@ def test_ci_python_job_materializes_the_repository_virtualenv_contract():
     assert "python -m venv .venv" in python_job
     assert ".venv/bin/python -m pip install" in python_job
     assert ".venv/bin/python -m pip check" in python_job
-    assert "../.venv/bin/python -m pytest -q" in python_job
+    assert ".venv/bin/python scripts/run-tests.py" in python_job
 
 
 def test_retained_operator_docs_and_checkpoint_loader_print_the_same_pytest_targets():
