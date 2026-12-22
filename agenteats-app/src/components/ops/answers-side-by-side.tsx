@@ -13,10 +13,13 @@ import { cardById } from "@/lib/workshop/lab-cards";
 import { useLabWork } from "@/lib/workshop/lab-work-context";
 import {
   armTrace,
+  comparisonIdOf,
   gradeParams,
   gradingBlockedReason,
   type SkillComparison,
 } from "@/lib/workshop/skill-comparison";
+import { FORM_HELD } from "@/lib/workshop/plan-judgement";
+import { saveJudgement, useGradesHeld } from "@/lib/workshop/use-plan-judgement";
 import { useGradingTarget } from "@/lib/workshop/use-grading-target";
 import { useGuessCommitted } from "@/lib/workshop/use-diagnosis";
 import { useModal } from "@/lib/workshop/use-modal";
@@ -35,6 +38,7 @@ function Answer({
   report,
   criterion,
   marked,
+  held,
 }: {
   title: string;
   arm: string;
@@ -43,6 +47,8 @@ function Answer({
   criterion: string;
   /** The guess is committed, so the reviewers' quoted sentences may be marked. */
   marked: boolean;
+  /** The participant has not judged the plans in Evaluate, so no grade shows here either. */
+  held: boolean;
 }) {
   const trace = armTrace(report, row);
   const grades = reviewerGrades(row, criterion);
@@ -53,7 +59,12 @@ function Answer({
     <section aria-label={title} data-answer={arm} className="min-w-0 rounded-card bg-tile p-4">
       <h3 className="text-base font-semibold">{title}</h3>
       <p className="mt-1 text-sm text-ink-2">
-        Reviewers on <code>{criterion}</code>: {grades.length ? grades.join(", ") : "not recorded"}
+        Reviewers on <code>{criterion}</code>:{" "}
+        {held
+          ? "open once you judge the plans in Evaluate"
+          : grades.length
+            ? grades.join(", ")
+            : "not recorded"}
       </p>
       <div
         tabIndex={0}
@@ -111,6 +122,7 @@ export function AnswersSideBySide({
   const target = useGradingTarget(lab, shownReport, open && !comparisonRunning);
   const { report, note } = target;
   const pair = shownPair(report, comparisonRunning);
+  const held = useGradesHeld(lab, report, comparisonRunning);
   const criterion = EVAL_LESSON[lab].criterion;
   const line = frozenLine(work.learning, lab, report);
   const blocked = target.blocked ?? (pair ? gradingBlockedReason(pair) : null);
@@ -158,7 +170,8 @@ export function AnswersSideBySide({
               row={pair.baseline}
               report={report}
               criterion={criterion}
-              marked={committed}
+              marked={committed && !held}
+              held={held}
             />
             <Answer
               title="With skill"
@@ -166,7 +179,8 @@ export function AnswersSideBySide({
               row={pair.skill}
               report={report}
               criterion={criterion}
-              marked={committed}
+              marked={committed && !held}
+              held={held}
             />
           </div>
           {blocked ? (
@@ -182,6 +196,21 @@ export function AnswersSideBySide({
                   Try again
                 </button>
               ) : null}
+            </p>
+          ) : held ? (
+            <p data-grade-held role="status" className="mt-3 rounded-card bg-tile p-3 text-sm">
+              {FORM_HELD}
+              <button
+                type="button"
+                data-grade-skip
+                className={`${ACTION} ml-3`}
+                onClick={() => {
+                  const id = comparisonIdOf(report, null);
+                  if (id) saveJudgement(lab, id, "skipped");
+                }}
+              >
+                Skip to the results
+              </button>
             </p>
           ) : (
             <GradeAnswersForm

@@ -38,6 +38,7 @@ import type { MechanismView } from "@/lib/workshop/mechanism";
 import { taskPanel, type EvaluateView, type TaskPanel } from "@/lib/workshop/task-panel";
 import { useEvaluateView } from "@/lib/workshop/evaluate-view";
 import { EvaluateViewSwitch } from "./evaluate-view-switch";
+import { useGradesHeld } from "@/lib/workshop/use-plan-judgement";
 import { ComparisonPanelContext } from "@/lib/workshop/comparison-panel";
 import { useMechanism } from "@/lib/workshop/use-mechanism";
 import { useSignals } from "@/lib/workshop/use-signals";
@@ -1236,12 +1237,14 @@ export function WeekNotebook({ id, requested }: { id: WeekId; requested?: StepId
     incident: observed,
     receipt: receiptState.confirmed,
   });
+  const comparisonHeld = useGradesHeld(id, liveReport, comparisonRunning);
   const results = stepResults({
     lab: id,
     states,
     skillLint: loaded.lintPassed,
     currentRun,
     comparison: liveReport,
+    comparisonHeld,
     fastTrack: fastTrackCredit({
       tracked: fast.evidence.tracked,
       ended: fast.fastTracked,
@@ -1402,6 +1405,7 @@ export function WeekNotebook({ id, requested }: { id: WeekId; requested?: StepId
       trace: remembered === "trace",
       switcher,
       reveal: () => chooseEvaluateView("changes"),
+      readTrace: () => chooseEvaluateView("trace"),
       consoleEnabled: gate.workspaceFiles,
     }),
     [changesSlot, remembered, switcher, chooseEvaluateView, gate.workspaceFiles, fastShown],

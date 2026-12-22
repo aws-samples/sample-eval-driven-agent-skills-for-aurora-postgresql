@@ -1375,7 +1375,28 @@ null after `stop` or once the workers expire. `docs/evaluation-metrics.md` defin
 count for participants. `scripts/render-evaluation-metrics.py` renders it from the three rubrics,
 and `experiments/scenarios/tests/test_evaluation_metrics.py` fails when it is stale.
 
-Evaluate's right column holds only its steps; the comparison's result is the left panel's. While a
+**Judge the investigation** (22 December 2026, design in
+`docs/superpowers/specs/2026-12-22-judge-the-investigation-design.md`). Once both runs of a pair
+have answered, What your skill changed opens on `InvestigationView`: each run's calls on one clock,
+by area (`investigation-timeline.ts`, from the report's own observation times; a new tool shows
+under Other tools), and the numbered steps of each answer's own repair section (`repair-plan.ts`;
+an answer with none says so). A step shown short ends in "[…]", as does a section with more after its steps, and **Show every step in full** and
+**Read the full answers** open the rest. Every caption is a count or a time from the
+run, never what an agent understood. Below the step's other cards, so
+nothing the participant is editing moves when a comparison ends, `PlanJudgement` asks for a grade on the repair
+order (`procedure`) of each plan, then **Compare with the reviewers**, or **Skip to the results**.
+Until one is pressed `gradesHeld` keeps every grade off Evaluate: the table and strip, the
+headline, the progress bar's result, Run's row, Scorecards (a graded run says Graded), the Trace's checks and marks, and Both
+answers, side by side, which offers no grade form meanwhile. It holds a comparison with two answers,
+or one still running; a pair without two answers shows its results at once, and opening a
+downloaded file counts as skipping. The
+judgement is kept in this browser by comparison (`agenteats-plan-judgement:<lab>`), is
+forgotten by Start over, and is not a lab record: **Save my grades** in Prove recovery is. The
+replay starts by itself once, never under reduced motion. `test:e2e:walk` (`checkInvestigation`)
+and `judgePlans` in `scenario-story-acceptance.mjs`, which every suite uses to open the results,
+hold this.
+
+Evaluate's right column holds its steps and that question; the comparison's result is the left panel's. While a
 comparison runs, the panel turns to the Trace by itself (back to the table once it ends, unless
 the participant chose a view meanwhile), whose lanes show each tool call as it reaches CloudWatch
 (`use-agent-calls.ts` polls through `createPoller` every two seconds while Evaluate is open; the
@@ -1387,7 +1408,8 @@ calls take the SQL of the live calls (`pairedCalls`) and a live call no observat
 marked, so the count never falls when the answer arrives; the route reads `FEED_SPANS`, four
 spans a call). Between calls the Trace says how long the
 agent has been thinking and after which call (`thinkingLine`), and a host that cannot read the spans says so
-(`unavailableNote`). Once it finishes, What your skill changed opens on the result's sentence, how
+(`unavailableNote`). Once it finishes and the plans are judged, What your skill changed shows, under the two
+investigations, the result's sentence, how
 many checks flipped, the check strip and the table (a chip grid that repeated the checks was
 removed on 8 November 2026; the strip the maintainer approved on 14 November shows all seven at
 once, because the table shows two before scrolling). The strip (`CheckStrip`, `checkStrip` in
@@ -2512,8 +2534,14 @@ Delete an item when a change closes it.
 - **Found by the 22 December 2026 code review, not fixed.**
   - **For the maintainer to decide.** The seven vendored diagnostic tools reach the model with only
     their names as descriptions, in both runs of every comparison: `apg_investigation_agent.py`
-    joins each docstring with `+`, which Python does not keep as a docstring. Restoring them changes
-    what the agent reads, so it needs a fresh event.
+    joins each docstring with `+`, which Python does not keep as a docstring. The maintainer
+    approved restoring them (22 December 2026) as a change of its own, in a build of its own,
+    because it changes what the agent reads before every call and one event must show both runs
+    and 7 of 7 with it alone. The fix: give each tool a real docstring, with `_TARGET_ARGS_DOC`
+    indented as deep as the other arguments (it is four spaces short, so `database_identifier`
+    and `region` would still lose their descriptions); a test that no catalog description is a
+    bare tool or parameter name; then PROVENANCE.json, the diagnostics ZIP, its catalog and the
+    template's tool schema.
   - The vendored `execute_read_only_db_query` refuses a valid read that starts with a comment or a
     parenthesis, after both guards allowed it (Low; not seen in the recorded runs).
   - The SQL allow list refuses a read whose string literal holds `--` (Low; it fails closed).

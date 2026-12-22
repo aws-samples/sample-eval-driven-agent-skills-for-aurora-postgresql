@@ -1140,12 +1140,61 @@ async function readMapPhases(map, incident, after) {
   await map.getByText(lead.story, { exact: true }).waitFor();
 }
 
+/** The grade form in Both answers. Once the plans were judged it is open, and stays so; a
+ * participant who never judged them (`judged: false`) finds it closed with its reason, and Skip to
+ * the results opens it there. */
+export async function openGradeForm(page, { judged = true } = {}) {
+  const form = page.locator('[data-form="grade-answers"]');
+  if (!judged) await page.locator("[data-answers] [data-grade-skip]").click();
+  await form.waitFor();
+  return form;
+}
+
+/** What would tell the participant a grade: none is on the page until they judge both plans. */
+const GRADE_SURFACES =
+  "[data-comparison-result], [data-check-strip], [data-delta-row] td:not([data-pending]), [data-check-chip], [data-trace-chosen], [data-trace-mark], [data-scorecards]";
+
+/** Evaluate's own question once both runs have answered: no grade shows, both plans do, and then
+ * Compare with the reviewers (or Skip to the results) opens the results. A comparison already
+ * judged is left as it is. */
+export async function judgePlans(page, { skip = false, timeout = 30_000 } = {}) {
+  const card = page.locator("[data-plan-judgement]");
+  await card.waitFor({ state: "attached", timeout });
+  if ((await card.getAttribute("data-plan-judgement")) === "open") return;
+  assert.equal(await page.locator(GRADE_SURFACES).count(), 0, "no grade before the judgement");
+  // Nor a count in words: the progress bar's result, Run's row or a line for screen readers.
+  const said = await page.locator("main").evaluate((node) => node.textContent);
+  assert.doesNotMatch(
+    said,
+    /\d of 7 (with skill|checks)|\d with, \d without|flipped to Pass with your skill/,
+    "no score in words before the judgement",
+  );
+  if (skip) await card.locator("[data-plan-skip]").click();
+  else {
+    await card.locator("[data-plan-compare]").click();
+    await card.getByText("Grade both plans first.", { exact: true }).waitFor();
+    assert.equal(await page.locator(GRADE_SURFACES).count(), 0, "nor when a grade is missing");
+    for (const [arm, grade] of [
+      ["baseline", "Partial"],
+      ["skill", "Pass"],
+    ])
+      await card
+        .locator(`[data-plan-grade="${arm}"]`)
+        .getByRole("radio", { name: grade, exact: true })
+        .click();
+    await card.locator("[data-plan-compare]").click();
+    await card.getByText("On repair order", { exact: true }).waitFor();
+  }
+  await page.locator('[data-plan-judgement="open"]').waitFor({ state: "attached" });
+}
+
 /** What your skill changed, once a comparison has finished: the result's sentence, the count of
  * the `flips` that flipped to Pass, and the one table of the seven checks. In the Trace, choosing
  * a check marks the sentences the reviewers quoted for it in both answers. Scorecards open under
  * the table. */
 export async function checkSkillInAgent(page, flips) {
   const pane = page.locator("[data-customer-pane]");
+  await judgePlans(page);
   await pane.getByRole("radio", { name: "What your skill changed", exact: true }).click();
   const result = pane.locator("[data-comparison-result]");
   await result.waitFor({ timeout: 30_000 });

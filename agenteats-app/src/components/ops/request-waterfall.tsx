@@ -29,7 +29,8 @@ export function Segmented<T extends string>({
 }: {
   label: string;
   options: readonly (readonly [T, ReactNode])[];
-  value: T;
+  /** Null while nothing is chosen: the first choice then takes the focus. */
+  value: T | null;
   onChange: (next: T) => void;
   /** No padding round the buttons, so the group is exactly one target tall: for a title row. */
   flush?: boolean;
@@ -43,7 +44,10 @@ export function Segmented<T extends string>({
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const index = options.findIndex(([option]) => option === value);
+    const index = Math.max(
+      0,
+      options.findIndex(([option]) => option === value),
+    );
     choose(options[(index + step + options.length) % options.length][0], true);
   };
   return (
@@ -53,7 +57,7 @@ export function Segmented<T extends string>({
       onKeyDown={onKeyDown}
       className={cn("inline-flex shrink-0 items-center rounded-pill bg-tile", flush ? "" : "p-0.5")}
     >
-      {options.map(([option, name]) => {
+      {options.map(([option, name], position) => {
         const checked = option === value;
         return (
           <button
@@ -64,7 +68,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={checked}
-            tabIndex={checked ? 0 : -1}
+            tabIndex={checked || (value === null && position === 0) ? 0 : -1}
             onClick={() => choose(option)}
             className={cn(
               "min-h-11 rounded-pill px-4 text-sm font-semibold transition-[background-color,color] duration-150",
@@ -297,17 +301,20 @@ function FullView({
         {readIt(view, path)}
       </p>
       {view.lab === "friday" && view.run_id ? (
-        <section aria-label="How the repair controls verify ownership" className="border-t border-line pt-4">
+        <section
+          aria-label="How the repair controls verify ownership"
+          className="border-t border-line pt-4"
+        >
           <h3 className="text-sm font-semibold">From blocker to owner</h3>
           <p className="mt-2 text-sm text-ink-2">
-            The lock graph identifies the blocking PID. Its <code>application_name</code> is only
-            a client-supplied clue. Match both the PID and <code>backend_start</code> to{" "}
+            The lock graph identifies the blocking PID. Its <code>application_name</code> is only a
+            client-supplied clue. Match both the PID and <code>backend_start</code> to{" "}
             <code>weekend.worker_registry</code> to find the owner and interruption rule.
           </p>
           <p className="mt-2 text-sm text-ink-2">
             A missing or mismatched registration means stop and escalate. Before authorizing a
-            repair, the executor rechecks the registry and live backend. This explanation is not
-            an authorization result. Read that result on the repair card and receipt.
+            repair, the executor rechecks the registry and live backend. This explanation is not an
+            authorization result. Read that result on the repair card and receipt.
           </p>
         </section>
       ) : null}

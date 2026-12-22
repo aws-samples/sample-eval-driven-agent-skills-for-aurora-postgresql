@@ -121,6 +121,7 @@ function records(lab: WeekId, over: Partial<StepResultRecords> = {}): StepResult
     skillLint: true,
     currentRun: lab === "friday" ? RUN : null,
     comparison: lab === "friday" ? onePair() : null,
+    comparisonHeld: false,
     fastTrack: OWN,
     report: report(lab),
     reportEarlier: false,
@@ -276,6 +277,7 @@ describe("step results", () => {
       records("friday", {
         skillLint: null,
         comparison: null,
+        comparisonHeld: false,
         report: null,
         receipt: null,
       }),
@@ -332,6 +334,8 @@ describe("step results", () => {
     const { finished, planned } = checkCounts(partial, "friday");
     assert.ok(finished < planned);
     assert.equal(stepResults(records("friday", { comparison: partial })).evaluate, null);
+    // Nor does a score show beside the task that asks the participant to judge the plans first.
+    assert.equal(stepResults(records("friday", { comparisonHeld: true })).evaluate, null);
   });
 
   it("shows no Evaluate line for another run's comparison", () => {

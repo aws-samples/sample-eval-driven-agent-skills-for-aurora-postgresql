@@ -14,7 +14,10 @@ import {
   assertFactRoom,
   checkAxe,
   checkSkillInAgent,
+  judgePlans,
+  openGradeForm,
   openHelp,
+  openHelpFold,
   openStep,
   readFactRoom,
 } from "./scenario-story-acceptance.mjs";
@@ -313,7 +316,7 @@ async function fill(page, lab, id, card) {
  * answer, and saving runs the compare. */
 async function gradeAnswers(page, card) {
   await card.locator('[data-card-run="grade-answers"]').click();
-  const form = page.locator('[data-form="grade-answers"]');
+  const form = await openGradeForm(page);
   for (const [arm, legend] of [
     ["baseline", "Without skill"],
     ["skill", "With skill"],
@@ -1786,6 +1789,7 @@ async function checkPageHolds(page, where) {
     await page.waitForTimeout(300);
     await measure(view);
     if (where.task === "evaluate" && view === EVALUATE_VIEWS[0]) {
+      await judgePlans(page);
       assert.equal(await scorecards.count(), 1, `${where.lab}: the scorecards are shown`);
       await scorecards.locator("summary").click();
       await page.waitForTimeout(300);
@@ -1940,6 +1944,20 @@ async function checkPhoneFirstCards(lab) {
       ACTIONABLE,
     );
     assert.ok(top < 844, `${where}: the first card starts at y ${Math.round(top)}`);
+    // The example holds still only once it has been on screen, which the page learns from an
+    // observer a frame or more later: put it there and wait for one before the turn.
+    await example.scrollIntoViewIfNeeded();
+    await example.evaluate(
+      (node) =>
+        new Promise((seen) => {
+          const watch = new IntersectionObserver((entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            watch.disconnect();
+            requestAnimationFrame(() => requestAnimationFrame(seen));
+          });
+          watch.observe(node);
+        }),
+    );
     await resizeTo(page, 844, 390);
     assert.equal(await example.evaluate((node) => node.open), false, `${where}: stays folded`);
     await resizeTo(page, 390, 844);
@@ -2700,6 +2718,7 @@ async function checkQuoteGate(lab, { quoteLength = null, width = 1440, height = 
     pairs: 1,
   });
   await page.getByRole("radio", { name: "What your skill changed", exact: true }).click();
+  await judgePlans(page, { skip: true });
   const result = page.locator("[data-comparison-result]");
   await result.waitFor({ timeout: STEP_MS });
   await page.locator("[data-flipped-quote-waiting]").waitFor({ timeout: STEP_MS });
@@ -2789,6 +2808,91 @@ async function checkQuoteGate(lab, { quoteLength = null, width = 1440, height = 
   await context.close();
 }
 
+/** Evaluate's question once both runs have answered: both runs' calls on one clock and the repair
+ * each one planned, with no grade on the page, then the reviewers' results. The replay runs once by
+ * itself where motion is allowed and never under reduced motion; the slider sets the moment from
+ * the keyboard; a reload keeps the judgement; both answers side by side hold the grade back too. */
+async function checkInvestigation(lab) {
+  const { context, page, relay } = await openLab(lab, { step: "evaluate" });
+  // A live incident, as a participant has: a reload then reopens this run's own comparison.
+  relay.host.live = "incident";
+  const path = "/agenteats/agent/comparisons";
+  const [artifacts] = relay.answer("GET", `/agenteats/workspace/${lab}/eval-artifacts`, null);
+  const [started] = relay.answer("POST", path, {
+    request_id: randomUUID(),
+    scenario: lab,
+    skill: artifacts.files["SKILL.md"].text,
+    pairs: 1,
+  });
+  const investigation = page.locator("[data-investigation]");
+  await investigation.waitFor({ timeout: STEP_MS });
+  const [{ report }] = relay.answer("GET", `${path}/${started.id}`, null);
+  const play = page.locator("[data-investigation-play]");
+  await page.waitForTimeout(1_200);
+  assert.equal(await play.innerText(), "Replay", `${lab}: nothing moves under reduced motion`);
+  // Every call of both runs is drawn once: the numbers on the dots add up to the report's.
+  const drawn = await page
+    .locator("[data-call-dot]")
+    .evaluateAll((dots) => dots.reduce((sum, dot) => sum + Number(dot.dataset.callDot), 0));
+  assert.equal(
+    drawn,
+    report.rows.reduce((sum, row) => sum + row.invocation.observations.length, 0),
+    `${lab}: every call is drawn`,
+  );
+  for (const row of report.rows) {
+    const steps = await page.locator(`[data-repair-plan="${row.arm}"] li`).allInnerTexts();
+    assert.ok(steps.length > 0, `${lab} ${row.arm}: the plan shows its steps`);
+  }
+  // The Trace holds the same line: both answers and no grade.
+  await investigation.locator("[data-plans-answers]").click();
+  const trace = page.locator('[data-trace-view="after"]');
+  await trace.locator("[data-grades-held]").waitFor({ timeout: STEP_MS });
+  assert.equal(await trace.locator("[data-trace-answer]").count(), 2, `${lab}: both answers`);
+  assert.equal(await trace.locator("[data-check-chip], [data-trace-mark]").count(), 0, `${lab}`);
+  await page.getByRole("radio", { name: "What your skill changed", exact: true }).click();
+  await investigation.waitFor();
+  const slider = investigation.getByRole("slider");
+  await slider.focus();
+  await page.keyboard.press("Home");
+  assert.match(
+    await page.locator("[data-investigation-moment]").innerText(),
+    /^Without skill: 0 calls, still reading\. With skill: 0 calls, still reading\.$/,
+    `${lab}: the start of both runs`,
+  );
+  await page.keyboard.press("End");
+  assert.match(
+    await slider.getAttribute("aria-valuetext"),
+    /Without skill: \d+ calls, answered at .+ With skill: \d+ calls, answered at /,
+    `${lab}: the end of both runs, spoken`,
+  );
+  await checkAxe(page, `${lab} investigation, before the judgement`);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openHelpFold(await openHelp(page, "evaluate"), "trace");
+  await page.locator('[data-task-help="evaluate"] [data-open="answers"]').click();
+  const side = page.locator('[data-answers] [data-answer="baseline"]');
+  await side.getByText("open once you judge the plans in Evaluate").waitFor({ timeout: STEP_MS });
+  await page.locator("[data-answers] [data-grade-held]").waitFor({ timeout: STEP_MS });
+  assert.equal(await page.locator('[data-form="grade-answers"]').count(), 0, `${lab}: no form`);
+  assert.equal(await page.locator("[data-answers] mark").count(), 0, `${lab}: no quote marked`);
+  await page.getByRole("button", { name: "Close both answers" }).click();
+  await page.reload();
+  await judgePlans(page);
+  await page.locator("[data-comparison-result]").waitFor({ timeout: STEP_MS });
+  await page.reload();
+  await page.locator('[data-plan-judgement="open"]').waitFor({ state: "attached" });
+  await page.locator("[data-comparison-result]").waitFor({ timeout: STEP_MS });
+  assert.equal(await investigation.count(), 1, `${lab}: the calls and plans stay above the result`);
+  // A new page with motion allowed and nothing judged: the replay starts by itself and ends.
+  await page.evaluate((key) => localStorage.removeItem(key), `agenteats-plan-judgement:${lab}`);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await play.getByText("Pause", { exact: true }).waitFor({ timeout: STEP_MS });
+  // Judged during the replay, the results open and the replay still runs to its end.
+  await judgePlans(page, { skip: true });
+  await play.getByText("Replay", { exact: true }).waitFor({ timeout: STEP_MS });
+  await context.close();
+}
+
 /** A guess already stored in this browser opens the quote with no further step. */
 async function checkSeededGuess(lab) {
   const { context, page, relay } = await openLab(lab, {
@@ -2803,6 +2907,7 @@ async function checkSeededGuess(lab) {
     pairs: 1,
   });
   await page.getByRole("radio", { name: "What your skill changed", exact: true }).click();
+  await judgePlans(page, { skip: true });
   await page.locator("[data-flipped-quote]").waitFor({ state: "visible", timeout: STEP_MS });
   assert.equal(
     await page.locator("[data-flipped-quote-waiting]").count(),
@@ -2943,6 +3048,7 @@ async function checkGuessGate(lab, commit = "blur") {
     pairs: 1,
   });
   await page.getByRole("radio", { name: "What your skill changed", exact: true }).click();
+  await judgePlans(page, { skip: true });
   await page.locator("[data-comparison-result]").waitFor({ timeout: STEP_MS });
   await page.locator("[data-flipped-quote-waiting]").waitFor({ timeout: STEP_MS });
   // Every reviewer quote and reason of the served report.
@@ -3002,6 +3108,7 @@ async function checkGuessGate(lab, commit = "blur") {
   assert.equal(await count("[data-trace-chosen]"), 0, `${where}: no chosen check`);
   assert.equal(await count("[data-trace-answer] mark"), 0, `${where}: no mark on an answer`);
   await page.getByRole("radio", { name: "What your skill changed", exact: true }).click();
+  await judgePlans(page, { skip: true });
   // Three words typed, the box not left: nothing is committed yet.
   const box = page.getByPlaceholder(/in your own words/i);
   if (commit === "option") {
@@ -3037,6 +3144,7 @@ async function checkGuessTyping(lab, commit) {
     pairs: 1,
   });
   await page.getByRole("radio", { name: "What your skill changed", exact: true }).click();
+  await judgePlans(page, { skip: true });
   await page.locator("[data-flipped-quote-waiting]").waitFor({ timeout: STEP_MS });
   const box = page.getByPlaceholder(/in your own words/i);
   await box.click();
@@ -3419,6 +3527,7 @@ try {
       suiteStep(`guess typing ${lab}`, () => checkGuessTyping(lab, commit), 14),
     ),
     ...ALL.map((lab) => suiteStep(`seeded guess ${lab}`, () => checkSeededGuess(lab), 3)),
+    ...ALL.map((lab) => suiteStep(`investigation ${lab}`, () => checkInvestigation(lab), 22)),
     suiteStep("save failure details", checkSaveFailureDetails),
     ...["enter", "option"].map((commit) =>
       suiteStep(`guess gate midweek, ${commit}`, () => checkGuessGate("midweek", commit)),

@@ -139,6 +139,23 @@ The accepted takeaway is **practical agent skills, an evaluation harness and a r
 for testing database agents**. The workshop covers these three incidents; replica lag and query plan regression
 are outside its lab scope.
 
+## Evaluate asks for a judgement first, 22 December 2026
+
+Two re:Invent attendees shaped this: one found the level right but the background thin, the other
+found the workshop gamified and wanted parts to use at work. Evaluate used to open on the
+reviewers' score. Now it opens on what both agents checked, call by call, and the repair each one
+planned, and asks **Would you run these plans at 2 a.m.?** The reviewers' results open after the
+participant grades both plans, or skips. Under the question, **New to this?**, **At work** and
+**Real or staged** say what a newcomer needs, what to keep from a run on their own incidents, and
+which parts of the lab are staged. The maintainer approved the design from a mockup, and the rule
+behind it: the left surface holds what you look at, the right one what you do next.
+
+Tried on 106 distinct retained answers of at least 500 characters: the page showed the plan of 102
+and said it found none in 4. An independent review and the browser suites found nine faults in the first
+version, fixed before it landed: among them a score left in the progress bar, warnings cut from a
+step without a mark, and a question that pushed the grader exercise down the page. No event has run it. The guide's Evaluate steps and
+screenshots describe the earlier screen and change with the next Studio build.
+
 ## The tests run in parts, 22 December 2026
 
 No check was removed, sampled or shortened. `scripts/run-tests.py` runs every Python test file, in

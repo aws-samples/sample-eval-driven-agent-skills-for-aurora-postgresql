@@ -51,6 +51,8 @@ export type StepResultRecords = {
   currentRun: string | null | undefined;
   /** The comparison this page holds; it counts only when it was recorded for `currentRun`. */
   comparison: SkillComparison | null;
+  /** The participant has not judged the comparison's two plans, so its counts wait. */
+  comparisonHeld: boolean;
   /** What a fast track of `currentRun` did, from its records (`fastTrackCredit`): its one run
    * of the agent, and which files are its copies of the workshop's solutions. */
   fastTrack: FastTrackCredit;
@@ -99,12 +101,13 @@ function ownOrSolution(solution: boolean | null, own: () => StepResult | null) {
 }
 
 function evaluateLine(records: StepResultRecords): StepResult | null {
-  const { comparison, currentRun, lab, fastTrack } = records;
+  const { comparison, comparisonHeld, currentRun, lab, fastTrack } = records;
   // This run's own comparison comes first; an earlier run's counts are never shown.
   if (!comparison || !currentRun || comparison.live?.lane_run_id !== currentRun)
     return fastTrackLine(fastTrack);
   const { finished, planned, skill, baseline, total } = checkCounts(comparison, lab);
-  return finished < planned || total === 0
+  // No score shows beside the task that asks the participant to judge first.
+  return comparisonHeld || finished < planned || total === 0
     ? null
     : plain(
         `${skill} of ${total} with skill, ${baseline} without`,

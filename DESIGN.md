@@ -500,6 +500,16 @@ their column (titles and grades are set tight), so the strip fits its panel from
 window and, on a narrower panel, scrolls sideways inside its own box with no word cut. It adds
 no sentence of its own.
 
+### Two investigations on one clock
+
+Evaluate's timeline (`investigation-view.tsx`) draws one row per area either run read and one for
+writing the answer, two lines to a row. The run without the skill is `ink-3` and the run with it
+`ink`: neither is a state colour, because neither run is right or wrong here. A dot is a call, a
+numbered dot several too close to draw apart, and a dot outlined in the fail tone holds a call that
+was refused or failed. The counts beside each row say the same in words. The replay moves one
+hairline through the runs in 8 seconds, once by itself and then on request; under reduced motion it
+rests on the last moment.
+
 ### Trace call rows
 
 Evaluate's Trace lists each run's tool calls as one row each (`CallRow` in `trace-view.tsx`): a

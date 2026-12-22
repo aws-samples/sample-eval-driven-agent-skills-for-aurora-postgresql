@@ -16,6 +16,7 @@ import {
   assertFactRoom,
   checkAxe,
   checkSkillInAgent,
+  openGradeForm,
   closeHelp,
   openHelp,
   openHelpFold,
@@ -114,9 +115,9 @@ async function checkRunningTable(page) {
     "investigating",
   );
   const restraint = table.locator('[data-delta-row="restraint"]');
-  assert.equal(await restraint.locator("td").first().innerText(), "Partial");
-  assert.equal(await restraint.locator("[data-pending]").count(), 2, "With skill and Change wait");
-  assert.equal(await table.locator("[data-check-lesson]").count(), 7, "lessons follow a result");
+  assert.match(await restraint.locator("td").first().innerText(), /Graded$/, "no grade yet");
+  assert.equal(await restraint.locator("[data-pending]").count(), 3, "every result waits");
+  assert.equal(await table.locator("[data-check-lesson]").count(), 0, "lessons follow a result");
   assert.equal(await table.locator("[data-significance]").count(), 0);
   assert.equal(await table.getAttribute("data-delta-table"), "running");
 }
@@ -1906,7 +1907,7 @@ await openStep(page, "prove");
     .first();
   const asShown = (await proof.locator("span").last().innerText()).trim();
   assert.match(asShown, /^Proof: \S/, "the Proof line as shown, without its markers");
-  const form = page.locator('[data-form="grade-answers"]');
+  const form = await openGradeForm(page, { judged: false });
   const group = form.getByRole("group", { name: "With skill: your grade" });
   await group.getByRole("combobox").selectOption("PASS");
   await group.getByRole("textbox").first().fill(asShown);
@@ -2258,6 +2259,15 @@ for (const text of await page.locator("[data-card-result]").allInnerTexts())
     await page.route("**/api/workshop/**", pick.route);
     await page.route("**/api/map-archive", (intercepted) => intercepted.abort());
     await page.addInitScript((id) => localStorage.setItem("agenteats-live-run:midweek", id), saved);
+    // The plans of all three were judged in Evaluate, so only the rule decides about the form.
+    await page.addInitScript(
+      (ids) =>
+        localStorage.setItem(
+          "agenteats-plan-judgement:midweek",
+          JSON.stringify(Object.fromEntries(ids.map((id) => [id, "skipped"]))),
+        ),
+      [earlier, newer, another],
+    );
     await setup(page);
     const asked = [];
     page.on("request", (request) => {
@@ -2427,7 +2437,9 @@ for (const text of await page.locator("[data-card-result]").allInnerTexts())
     pick.files["SKILL.md"] = `${original}\nEdited while the answers were open.\n`;
     try {
       await form.locator("[data-grade-save]").click();
-      await blockedWith(page, /different SKILL\.md than your saved one/).waitFor({ timeout: 15_000 });
+      await blockedWith(page, /different SKILL\.md than your saved one/).waitFor({
+        timeout: 15_000,
+      });
       assert.deepEqual(writes, [], "no grade was saved and no command ran");
     } finally {
       pick.files["SKILL.md"] = original;

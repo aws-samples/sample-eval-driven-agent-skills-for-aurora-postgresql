@@ -157,7 +157,12 @@ skill, so its facts may explain the lab's own mechanism, but state no option and
 sound right. Tests hold each surface to its rule (`did-you-know.test.ts`, `answer-leaks.ts`). The
 card holds the height of its tallest fact, and the page makes no extra request for it.
 
-Once the participant has committed to a guess (picked an option, or finished a sentence) and the comparison is complete, Evaluate quotes the reviewers on one check that flipped to Pass
+When the comparison ends, Evaluate first shows both investigations and the repair each one planned,
+with no grade. The participant grades the repair order of each plan, then selects **Compare with the
+reviewers**, or **Skip to the results**. The answer stays in this browser and is not the lab's
+record of their grades, which is **Save my grades** in Prove recovery.
+
+Once the participant has also committed to a guess (picked an option, or finished a sentence), Evaluate quotes the reviewers on one check that flipped to Pass
 with the skill, beside the result, with the check's name and **Show why**, which opens that
 check's **Why?** panel. Nothing shows when no check flipped. Before the guess, no reviewer quote or reason shows anywhere on Evaluate. In Write skill, the step being
 picked shows live in Your SKILL.md, in 14 px text, and the card does not repeat it. The line **Add

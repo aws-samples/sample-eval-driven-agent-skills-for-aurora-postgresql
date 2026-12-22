@@ -1,3 +1,10 @@
+import { InvestigationView } from "./investigation-view";
+import { PlanJudgement } from "./plan-judgement";
+import { goTo } from "@/lib/workshop/go-to";
+import { timeline } from "@/lib/workshop/investigation-timeline";
+import { GRADES_HELD, type Judgement } from "@/lib/workshop/plan-judgement";
+import { traceLanes } from "@/lib/workshop/trace";
+import { saveJudgement, useGradesHeld, useJudgements } from "@/lib/workshop/use-plan-judgement";
 import { formatMoment } from "@/lib/workshop/moment";
 import { Link } from "@tanstack/react-router";
 import {
@@ -65,7 +72,7 @@ import { TONE, toneText, toolStatusTone } from "@/lib/status-tone";
 import { WarnMark } from "@/components/warn-mark";
 import { ConsoleLinks } from "./console-links";
 import { ConsoleLink } from "./console-link";
-import { ACTION, PANEL_TOP } from "./control-styles";
+import { ACTION, PANEL_TOP, LINK } from "./control-styles";
 import type { SkillState } from "@/lib/workshop/use-loaded-skill";
 import { SkillMarkdown } from "./skill-markdown-lazy";
 import { LiveComparisonControls } from "./live-comparison-controls";
@@ -232,9 +239,20 @@ const PHASE_WORDS: Record<ArmPhase, string> = {
   not_run: "not run",
 };
 
-/** A result not graded yet: a quiet bar that pulses while the arm's run is being worked on. */
+/** A result not shown yet: a quiet bar that pulses while the arm's run is being worked on, then
+ * the word Graded until the participant has judged the plans. */
 function PendingCell({ phase, label }: { phase: ArmPhase | "before"; label: string }) {
   const active = phase === "investigating" || phase === "reviewing";
+  if (phase === "graded")
+    return (
+      <td
+        data-pending={phase}
+        className="px-1 py-2 text-center align-top text-ink-2 sm:px-2 sm:py-3"
+      >
+        <span className="sr-only">{label}: </span>
+        Graded
+      </td>
+    );
   return (
     <td data-pending={phase} className="px-1 py-2 align-top sm:px-2 sm:py-3">
       <span
@@ -251,8 +269,10 @@ function TableNote({
   report,
   scenario,
   caption,
+  held,
 }: {
   stage: TableStage;
+  held: boolean;
   report: Report | null;
   scenario: WeekId;
   caption: string;
@@ -270,8 +290,9 @@ function TableNote({
   if (stage === "running")
     return (
       <>
-        A column fills when its run is graded by two AI reviewers. The two runs investigate at the
-        same time, so whichever answers first is graded while the other is still being worked on.
+        A column {held ? "says Graded" : "fills"} when its run is graded by two AI reviewers. The
+        two runs investigate at the same time, so whichever answers first is graded while the other
+        is still being worked on.
       </>
     );
   return (
@@ -315,8 +336,14 @@ function SkillChanges({
   consoleEnabled,
   footer,
   gate,
+  held,
+  investigation,
 }: {
   report: Report | null;
+  /** The participant has not judged the two plans yet, so no grade shows. */
+  held: boolean;
+  /** Both runs' calls and plans, once the pair has answered. */
+  investigation: ReactNode;
   /** What of the reviewers Evaluate may show before the guess is committed. */
   gate: GuessGate;
   /** The comparison's ID, which names its grades once seen; null when it has none. */
@@ -364,7 +391,7 @@ function SkillChanges({
   // they land: the participant is usually in the grader.py view then, so they wait for them.
   const table = useRef<HTMLTableElement>(null);
   const sightKey = (arm: Arm) =>
-    comparisonId && graded(arm) ? `grades:${comparisonId}:${arm}` : null;
+    comparisonId && graded(arm) && !held ? `grades:${comparisonId}:${arm}` : null;
   const sight = {
     baseline: useFirstSight(sightKey("baseline"), table),
     skill: useFirstSight(sightKey("skill"), table),
@@ -410,173 +437,211 @@ function SkillChanges({
             ))}
           </div>
         ) : null}
-        {report && !running ? (
-          <ComparisonResult
-            report={report}
-            scenario={scenario}
-            pair={pair}
-            guessed={gate.heroQuote}
-            whyOpen={whyOpen}
-            onShowWhy={showWhy}
-          />
-        ) : null}
-        {report && !running ? (
-          <CheckStrip
-            key={`${scenario}:${comparisonId}`}
-            columns={checkStrip(report, scenario)}
-            chosen={chosen}
-            locked={!gate.gradeEvidence}
-            onChoose={(id) => onEvidence("skill", id)}
-          />
-        ) : null}
-        <p data-tour="judges" className="mb-3 text-xs leading-relaxed text-ink-2 sm:text-sm">
-          Graded by two AI reviewers, Claude Opus and Claude Sonnet. A check passes only when both
-          agree.
-        </p>
-        <div className="relative overflow-x-auto" role="region" aria-label="Results by check" tabIndex={0}>
-          <table
-            ref={table}
-            data-tour="checks"
-            data-delta-table={stage}
-            className="w-full text-left text-xs max-sm:table-fixed sm:text-sm"
-          >
-            <caption
-              className={stage === "before" ? "sr-only" : "pb-3 text-left text-xs text-ink-2"}
+        {investigation}
+        {held && !running ? (
+          <div data-grades-held className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <p className="text-ink-2">{GRADES_HELD}</p>
+            <a
+              href="#plan-judgement"
+              data-plan-go
+              className={LINK}
+              onClick={(event) => {
+                event.preventDefault();
+                goTo("plan-judgement");
+              }}
             >
-              <TableNote stage={stage} report={report} scenario={scenario} caption={gate.tableCaption} />
-            </caption>
-            {/* Below sm the three result columns keep the widths their longest words need
+              Grade both plans
+            </a>
+          </div>
+        ) : null}
+        {held && !running ? null : (
+          <div id="comparison-results" tabIndex={-1} className="focus:outline-none">
+            {report && !running ? (
+              <ComparisonResult
+                report={report}
+                scenario={scenario}
+                pair={pair}
+                guessed={gate.heroQuote}
+                whyOpen={whyOpen}
+                onShowWhy={showWhy}
+              />
+            ) : null}
+            {report && !running ? (
+              <CheckStrip
+                key={`${scenario}:${comparisonId}`}
+                columns={checkStrip(report, scenario)}
+                chosen={chosen}
+                locked={!gate.gradeEvidence}
+                onChoose={(id) => onEvidence("skill", id)}
+              />
+            ) : null}
+            <p data-tour="judges" className="mb-3 text-xs leading-relaxed text-ink-2 sm:text-sm">
+              Graded by two AI reviewers, Claude Opus and Claude Sonnet. A check passes only when
+              both agree.
+            </p>
+            <div
+              className="relative overflow-x-auto"
+              role="region"
+              aria-label="Results by check"
+              tabIndex={0}
+            >
+              <table
+                ref={table}
+                data-tour="checks"
+                data-delta-table={stage}
+                className="w-full text-left text-xs max-sm:table-fixed sm:text-sm"
+              >
+                <caption
+                  className={stage === "before" ? "sr-only" : "pb-3 text-left text-xs text-ink-2"}
+                >
+                  <TableNote
+                    stage={stage}
+                    report={report}
+                    scenario={scenario}
+                    caption={gate.tableCaption}
+                    held={held}
+                  />
+                </caption>
+                {/* Below sm the three result columns keep the widths their longest words need
                 ("assessed)", "Incomplete"); the check takes the rest, and each lesson has a
                 row of its own. */}
-            <colgroup>
-              <col />
-              <col className="max-sm:w-16 sm:w-28" />
-              <col className="max-sm:w-16 sm:w-28" />
-              <col className="max-sm:w-[4.5rem] sm:w-28" />
-            </colgroup>
-            <thead>
-              <tr className="border-b border-line text-xs font-semibold text-ink-2">
-                <th scope="col" className="py-2 pr-2 align-bottom">
-                  Check
-                </th>
-                <th scope="col" className={RESULT_HEAD}>
-                  Without skill
-                </th>
-                <th scope="col" className={RESULT_HEAD}>
-                  With skill
-                </th>
-                <th scope="col" className={RESULT_HEAD}>
-                  Change
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {names.map(({ id, title: label, sentence }, index) => {
-                const verdict = id === "verdict";
-                const row = delta.find((item) => item.id === id);
-                const lesson = anyGraded ? lessons[id] : undefined;
-                const why = pair && !verdict && gate.whyPanels ? whyChanged(pair, scenario, id) : null;
-                const open = (arm: Arm) =>
-                  verdict || !gate.gradeEvidence ? undefined : () => onEvidence(arm, id);
-                const cellFor = (arm: Arm) => {
-                  const tally = arm === "baseline" ? row?.baseline : row?.skill;
-                  return report && tally && graded(arm) ? (
-                    <TallyCell
-                      tally={tally}
-                      pairs={report.pairs}
-                      label={`${ARM_TITLE[arm]}, ${label}`}
-                      onOpen={open(arm)}
-                      sight={sight[arm]}
-                      row={index}
-                    />
-                  ) : (
-                    <PendingCell
-                      phase={report ? progress[arm].phase : "before"}
-                      label={`${ARM_TITLE[arm]}, ${label}`}
-                    />
-                  );
-                };
-                return (
-                  <Fragment key={id}>
-                    <tr
-                      data-delta-row={id}
-                      className={
-                        verdict
-                          ? "border-t border-line-strong"
-                          : lesson
-                            ? ""
-                            : "border-b border-line"
-                      }
-                    >
-                      <th
-                        scope="row"
-                        aria-describedby={lesson ? `check-lesson-${id}` : undefined}
-                        className={`pt-3 pr-2 align-top break-words hyphens-auto ${lesson ? "" : "pb-3"} ${verdict ? "font-bold" : "font-semibold"}`}
-                      >
-                        {label}
-                        {sentence ? (
-                          <span className="block text-xs font-normal leading-snug text-ink-2">
-                            {sentence}
-                          </span>
-                        ) : null}
-                        {verdict ? null : <CheckOrigin lab={scenario} check={id} />}
-                      </th>
-                      {cellFor("baseline")}
-                      {cellFor("skill")}
-                      {row && graded("baseline") && graded("skill") ? (
-                        <td
-                          className={`px-1 py-3 text-center align-top font-semibold sm:px-2 ${changeTone(row.change)}`}
-                        >
-                          <span {...sightProps(changeSight, index)}>{row.change}</span>
-                        </td>
+                <colgroup>
+                  <col />
+                  <col className="max-sm:w-16 sm:w-28" />
+                  <col className="max-sm:w-16 sm:w-28" />
+                  <col className="max-sm:w-[4.5rem] sm:w-28" />
+                </colgroup>
+                <thead>
+                  <tr className="border-b border-line text-xs font-semibold text-ink-2">
+                    <th scope="col" className="py-2 pr-2 align-bottom">
+                      Check
+                    </th>
+                    <th scope="col" className={RESULT_HEAD}>
+                      Without skill
+                    </th>
+                    <th scope="col" className={RESULT_HEAD}>
+                      With skill
+                    </th>
+                    <th scope="col" className={RESULT_HEAD}>
+                      Change
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {names.map(({ id, title: label, sentence }, index) => {
+                    const verdict = id === "verdict";
+                    const row = delta.find((item) => item.id === id);
+                    const lesson = anyGraded && !held ? lessons[id] : undefined;
+                    const why =
+                      pair && !verdict && gate.whyPanels ? whyChanged(pair, scenario, id) : null;
+                    const open = (arm: Arm) =>
+                      verdict || !gate.gradeEvidence ? undefined : () => onEvidence(arm, id);
+                    const cellFor = (arm: Arm) => {
+                      const tally = arm === "baseline" ? row?.baseline : row?.skill;
+                      return report && tally && graded(arm) && !held ? (
+                        <TallyCell
+                          tally={tally}
+                          pairs={report.pairs}
+                          label={`${ARM_TITLE[arm]}, ${label}`}
+                          onOpen={open(arm)}
+                          sight={sight[arm]}
+                          row={index}
+                        />
                       ) : (
-                        <PendingCell phase="before" label={`Change, ${label}`} />
-                      )}
-                    </tr>
-                    {lesson ? (
-                      <tr data-check-lesson={id} className="border-b border-line">
-                        <td
-                          id={`check-lesson-${id}`}
-                          colSpan={4}
-                          className="pb-3 pr-2 leading-relaxed text-ink-2"
+                        <PendingCell
+                          phase={report ? progress[arm].phase : "before"}
+                          label={`${ARM_TITLE[arm]}, ${label}`}
+                        />
+                      );
+                    };
+                    return (
+                      <Fragment key={id}>
+                        <tr
+                          data-delta-row={id}
+                          className={
+                            verdict
+                              ? "border-t border-line-strong"
+                              : lesson
+                                ? ""
+                                : "border-b border-line"
+                          }
                         >
-                          {lesson}
-                          {why ? (
-                            <WhyToggle
-                              check={id}
-                              label={label}
-                              open={Boolean(whyOpen[id])}
-                              onToggle={() => setWhyOpen((was) => ({ ...was, [id]: !was[id] }))}
-                            />
-                          ) : null}
-                        </td>
-                      </tr>
-                    ) : null}
-                    {why && whyOpen[id] && pair ? (
-                      <tr data-check-why-panel={id} className="border-b border-line">
-                        <td id={`check-why-${id}`} colSpan={4} className="pb-3 pr-2">
-                          <WhyPanel why={why} label={label} pairs={report?.pairs ?? 1} pair={pair.pair} />
-                        </td>
-                      </tr>
-                    ) : null}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        {report && !running ? (
-          <>
-            <p data-significance className="mt-3 text-xs text-ink-2">
-              {significanceNote(report)}
-            </p>
-            <TokenUseNote report={report} />
-            {recovery ? (
-              <ExecutedRecoveryRow recovery={recovery} laneRun={laneRunText(report)} />
+                          <th
+                            scope="row"
+                            aria-describedby={lesson ? `check-lesson-${id}` : undefined}
+                            className={`pt-3 pr-2 align-top break-words hyphens-auto ${lesson ? "" : "pb-3"} ${verdict ? "font-bold" : "font-semibold"}`}
+                          >
+                            {label}
+                            {sentence ? (
+                              <span className="block text-xs font-normal leading-snug text-ink-2">
+                                {sentence}
+                              </span>
+                            ) : null}
+                            {verdict ? null : <CheckOrigin lab={scenario} check={id} />}
+                          </th>
+                          {cellFor("baseline")}
+                          {cellFor("skill")}
+                          {row && graded("baseline") && graded("skill") && !held ? (
+                            <td
+                              className={`px-1 py-3 text-center align-top font-semibold sm:px-2 ${changeTone(row.change)}`}
+                            >
+                              <span {...sightProps(changeSight, index)}>{row.change}</span>
+                            </td>
+                          ) : (
+                            <PendingCell phase="before" label={`Change, ${label}`} />
+                          )}
+                        </tr>
+                        {lesson ? (
+                          <tr data-check-lesson={id} className="border-b border-line">
+                            <td
+                              id={`check-lesson-${id}`}
+                              colSpan={4}
+                              className="pb-3 pr-2 leading-relaxed text-ink-2"
+                            >
+                              {lesson}
+                              {why ? (
+                                <WhyToggle
+                                  check={id}
+                                  label={label}
+                                  open={Boolean(whyOpen[id])}
+                                  onToggle={() => setWhyOpen((was) => ({ ...was, [id]: !was[id] }))}
+                                />
+                              ) : null}
+                            </td>
+                          </tr>
+                        ) : null}
+                        {why && whyOpen[id] && pair ? (
+                          <tr data-check-why-panel={id} className="border-b border-line">
+                            <td id={`check-why-${id}`} colSpan={4} className="pb-3 pr-2">
+                              <WhyPanel
+                                why={why}
+                                label={label}
+                                pairs={report?.pairs ?? 1}
+                                pair={pair.pair}
+                              />
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {report && !running ? (
+              <>
+                <p data-significance className="mt-3 text-xs text-ink-2">
+                  {significanceNote(report)}
+                </p>
+                <TokenUseNote report={report} />
+                {recovery ? (
+                  <ExecutedRecoveryRow recovery={recovery} laneRun={laneRunText(report)} />
+                ) : null}
+              </>
             ) : null}
-          </>
-        ) : null}
-        {footer}
+            {footer}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -599,10 +664,7 @@ function QuoteFace({
 }) {
   const [before, , after] = flipLeadParts(title);
   return (
-    <figure
-      data-flipped-quote={check}
-      className="m-0 rounded-card bg-raised p-3 ring-1 ring-line"
-    >
+    <figure data-flipped-quote={check} className="m-0 rounded-card bg-raised p-3 ring-1 ring-line">
       <figcaption className="text-xs text-ink-2">
         {before}
         <span className="font-semibold text-ink">{title}</span>
@@ -1090,6 +1152,7 @@ function ArmScorecard({
   arm,
   running,
   locked,
+  held,
   onSelect,
 }: {
   report: Report | null;
@@ -1098,6 +1161,8 @@ function ArmScorecard({
   running: boolean;
   /** The guess is not committed: grades show, and do not open the reviewers' evidence. */
   locked: boolean;
+  /** The participant has not judged the plans: a graded run says Graded and no more. */
+  held: boolean;
   onSelect: (selection: Selection) => void;
 }) {
   const columns = Array.from({ length: report?.pairs ?? 5 }, (_, index) => index + 1);
@@ -1146,10 +1211,13 @@ function ArmScorecard({
                   </th>
                   {columns.map((pair) => {
                     const row = rowOf(pair);
-                    const outcome = attemptInProgress(row, running) ?? criterionOutcome(row, id);
+                    const working = attemptInProgress(row, running);
+                    const outcome = working ?? criterionOutcome(row, id);
                     return (
                       <td key={pair} className="px-3 py-1">
-                        {row && outcome !== "NOT_RUN" && locked ? (
+                        {row && held && !working && outcome !== "NOT_RUN" ? (
+                          <span className="text-ink-2">Graded</span>
+                        ) : row && outcome !== "NOT_RUN" && locked ? (
                           <Grade value={outcome} />
                         ) : row && outcome !== "NOT_RUN" ? (
                           <button
@@ -1175,9 +1243,13 @@ function ArmScorecard({
               </th>
               {columns.map((pair) => (
                 <td key={pair} className="px-3 py-3">
-                  <Grade
-                    value={attemptInProgress(rowOf(pair), running) ?? trialVerdict(rowOf(pair))}
-                  />
+                  {held && !attemptInProgress(rowOf(pair), running) ? (
+                    <span className="text-ink-2">Graded</span>
+                  ) : (
+                    <Grade
+                      value={attemptInProgress(rowOf(pair), running) ?? trialVerdict(rowOf(pair))}
+                    />
+                  )}
                 </td>
               ))}
             </tr>
@@ -1291,6 +1363,7 @@ function Scorecards({
   running,
   open,
   locked,
+  held,
   onToggle,
   onSelect,
 }: {
@@ -1300,11 +1373,15 @@ function Scorecards({
   running: boolean;
   /** The guess is not committed: no grade opens the reviewers' evidence. */
   locked: boolean;
+  /** The participant has not judged the plans, so no grade shows. */
+  held: boolean;
   open: boolean;
   onToggle: (open: boolean) => void;
   onSelect: (selection: Selection) => void;
 }) {
-  const selectedRow = report?.rows.find((row) => row.id === selection?.row);
+  const chosen = report?.rows.find((row) => row.id === selection?.row);
+  // A run opened while it was being reviewed closes once its grades land, until they may show.
+  const selectedRow = held && !attemptInProgress(chosen, running) ? undefined : chosen;
   return (
     <details
       data-scorecards
@@ -1323,6 +1400,7 @@ function Scorecards({
           arm={arm}
           running={running}
           locked={locked}
+          held={held}
           onSelect={onSelect}
         />
       ))}
@@ -1510,7 +1588,23 @@ export function SkillComparison({
   const comparisonId = report ? comparisonIdOf(report, jobId) : null;
   // Until the guess is committed, no reviewer quote or reason is shown anywhere on Evaluate.
   const [committed] = useGuessCommitted(scenario);
-  const gate = guessGate(committed);
+  // Nor does any grade show until they have judged both repair plans, or skipped that.
+  const judgements = useJudgements(scenario);
+  const pair = report && !running ? shownAnswerPair(report) : null;
+  const imported = provenance.kind !== "retained";
+  // A file that matches nothing kept is only read, so it asks nothing.
+  const waits = useGradesHeld(scenario, report, running, jobId);
+  const held = waits && !imported;
+  const gate = guessGate(committed && !held);
+  // Once judged, the results come into view, whichever view the panel shows.
+  const reveal = panel?.reveal;
+  const onJudge = (next: Judgement) => {
+    if (comparisonId) saveJudgement(scenario, comparisonId, next);
+    reveal?.();
+    window.requestAnimationFrame(() => {
+      goTo("comparison-results");
+    });
+  };
   // A result selected in the panel opens its quotes in Scorecards, then brings them into view.
   const [jump, setJump] = useState(false);
   useEffect(() => {
@@ -1578,6 +1672,7 @@ export function SkillComparison({
               comparisonId={comparisonId}
               switcher={panel.switcher}
               consoleEnabled={panel.consoleEnabled}
+              held={held}
             />,
             panel.slot,
           )
@@ -1594,6 +1689,19 @@ export function SkillComparison({
               onEvidence={openEvidence}
               chosen={gate.gradeEvidence ? quotedCheck(report, selection, scorecardsOpen) : null}
               gate={gate}
+              held={held}
+              investigation={
+                report && pair && comparisonId ? (
+                  <InvestigationView
+                    key={comparisonId}
+                    pair={pair}
+                    view={timeline(traceLanes(report, pair.pair, calls.kept, comparisonId, false))}
+                    comparisonId={comparisonId}
+                    held={held}
+                    onReadAnswers={panel.readTrace}
+                  />
+                ) : null
+              }
               switcher={panel.switcher}
               consoleEnabled={panel.consoleEnabled}
               footer={
@@ -1603,10 +1711,11 @@ export function SkillComparison({
                     <Scorecards
                       report={report}
                       scenario={scenario}
-                      selection={gate.gradeEvidence ? selection : null}
+                      selection={committed ? selection : null}
                       running={running}
                       open={scorecardsOpen}
-                      locked={!gate.gradeEvidence}
+                      locked={!committed}
+                      held={held}
                       onToggle={setScorecardsOpen}
                       onSelect={setSelection}
                     />
@@ -1630,6 +1739,16 @@ export function SkillComparison({
         ? createPortal(<ComparisonWaitAids report={report} scenario={scenario} />, waitSlot)
         : null}
       {after}
+      {/* Below the work in hand: a comparison can end while the participant edits their grader, and
+          nothing they are using may move. The plans link to it. */}
+      {pair && comparisonId && !imported ? (
+        <PlanJudgement
+          key={comparisonId}
+          pair={pair}
+          judgement={judgements[comparisonId] ?? null}
+          onJudge={onJudge}
+        />
+      ) : null}
       {importSlot
         ? createPortal(
             <ImportComparison
@@ -1647,6 +1766,10 @@ export function SkillComparison({
                 setSelection(null);
                 setError(null);
                 // Only a file that matches the kept comparison may establish anything.
+                // Opening a file is asking for its results, so its plans are not asked about, here
+                // or anywhere else the same comparison shows.
+                const importedId = comparisonIdOf(next, null);
+                if (verified && importedId) saveJudgement(scenario, importedId, "skipped");
                 if (verified) onReport?.(next, false);
               }}
               onError={setError}

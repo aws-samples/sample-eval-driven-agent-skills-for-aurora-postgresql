@@ -7,6 +7,7 @@ import { callOrder, callShort, openRows, toggleRow } from "@/lib/workshop/call-r
 import { toolLabel } from "@/lib/workshop/tool-labels";
 import { clockText } from "@/lib/workshop/customer-incident";
 import { didYouKnow, traceFacts } from "@/lib/workshop/did-you-know";
+import { GRADES_HELD } from "@/lib/workshop/plan-judgement";
 import { guessGate, QUOTES_AFTER_GUESS } from "@/lib/workshop/guess-gate";
 import { useGuessCommitted } from "@/lib/workshop/use-diagnosis";
 import { DidYouKnowCard } from "./did-you-know-card";
@@ -420,8 +421,28 @@ function QuoteMark({ segment, chosen }: { segment: MarkSegment; chosen: boolean 
 
 /** One run's final answer, shown whole, every reviewer quote marked. */
 /** A run's stats: the checks count leads, in green when all passed and red when any missed. */
-function RunStatsCard({ arm, row, scenario }: { arm: Arm; row: Row; scenario: WeekId }) {
+function RunStatsCard({
+  arm,
+  row,
+  scenario,
+  held,
+}: {
+  arm: Arm;
+  row: Row;
+  scenario: WeekId;
+  held: boolean;
+}) {
   const stats = runStats(row, scenario);
+  if (held)
+    return (
+      <p
+        data-run-stats={arm}
+        className="rounded-xl border border-line-strong bg-raised p-3 text-sm"
+      >
+        <span className="block font-semibold">{ARM_TITLE[arm]}</span>
+        <span className="text-ink-2">{stats.rest}</span>
+      </p>
+    );
   const tone = TONE[stats.allPassed ? "proven" : "fail"];
   return (
     <p
@@ -441,10 +462,12 @@ function Answer({
   scenario,
   chosen,
   marked,
+  held,
 }: {
   row: Row;
   scenario: WeekId;
   chosen: string;
+  held: boolean;
   /** The guess is committed, so the reviewers' quoted sentences may be marked. */
   marked: boolean;
 }) {
@@ -462,7 +485,9 @@ function Answer({
     >
       <h4 id={`trace-answer-${row.arm}`} className="text-base font-semibold">
         {ARM_TITLE[row.arm]}{" "}
-        <span className="text-sm font-normal text-ink-2">{runStats(row, scenario).line}</span>
+        <span className="text-sm font-normal text-ink-2">
+          {held ? runStats(row, scenario).rest : runStats(row, scenario).line}
+        </span>
       </h4>
       {marked ? (
         <p className="text-xs text-ink-3">
@@ -585,15 +610,18 @@ function Answered({
   scenario,
   pair,
   lanes,
+  held,
 }: {
   report: SkillComparison;
+  /** The participant has not judged the plans yet: the answers and calls show, no grade does. */
+  held: boolean;
   scenario: WeekId;
   pair: AnswerPair;
   lanes: TraceLane[];
 }) {
   const changes = checkChanges(pair, scenario);
   const [committed] = useGuessCommitted(scenario);
-  const gate = guessGate(committed);
+  const gate = guessGate(committed && !held);
   const [picked, setPicked] = useState<string | null>(null);
   const [onlyDiffer, setOnlyDiffer] = useState(false);
   const check =
@@ -610,20 +638,31 @@ function Answered({
       <div className="flex flex-col gap-2">
         <div className={COLUMNS} data-trace-runs>
           {(["baseline", "skill"] as const).map((arm) => (
-            <RunStatsCard key={arm} arm={arm} row={pair[arm]} scenario={scenario} />
+            <RunStatsCard key={arm} arm={arm} row={pair[arm]} scenario={scenario} held={held} />
           ))}
         </div>
         <ToolErrorNote
           shown={[pair.baseline, pair.skill].some((row) => runStats(row, scenario).failed > 0)}
         />
       </div>
-      <section aria-labelledby="trace-checks" className="flex flex-col gap-2">
-        <h3 id="trace-checks" className="text-base font-semibold">
-          {flipTitle(changes)}
-        </h3>
-        <CheckChips scenario={scenario} changes={changes} chosen={check.id} onChoose={setPicked} />
-      </section>
-      {gate.answerMarks ? (
+      {held ? (
+        <p data-grades-held className="text-sm text-ink-2">
+          {GRADES_HELD}
+        </p>
+      ) : (
+        <section aria-labelledby="trace-checks" className="flex flex-col gap-2">
+          <h3 id="trace-checks" className="text-base font-semibold">
+            {flipTitle(changes)}
+          </h3>
+          <CheckChips
+            scenario={scenario}
+            changes={changes}
+            chosen={check.id}
+            onChoose={setPicked}
+          />
+        </section>
+      )}
+      {held ? null : gate.answerMarks ? (
         <ChosenCheck pair={pair} check={check} />
       ) : (
         <p data-quotes-wait className="text-sm text-ink-2">
@@ -639,12 +678,14 @@ function Answered({
           <Answer
             row={pair.baseline}
             scenario={scenario}
+            held={held}
             chosen={check.id}
             marked={gate.answerMarks}
           />
           <Answer
             row={pair.skill}
             scenario={scenario}
+            held={held}
             chosen={check.id}
             marked={gate.answerMarks}
           />
@@ -732,8 +773,11 @@ export function TraceView({
   comparisonId,
   switcher,
   consoleEnabled,
+  held,
 }: {
   report: SkillComparison | null;
+  /** The participant has not judged the two plans yet, so no grade shows. */
+  held: boolean;
   scenario: WeekId;
   running: boolean;
   /** The agent feed's reads: the view as last read and the calls kept for each run. */
@@ -804,6 +848,7 @@ export function TraceView({
             scenario={scenario}
             pair={pair}
             lanes={answeredLanes}
+            held={held}
           />
         ) : (
           <div data-trace-view="unanswered" className="flex flex-col gap-3">

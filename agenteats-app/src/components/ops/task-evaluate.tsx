@@ -2,6 +2,8 @@ import { Fragment, useCallback, useEffect, useState, type ReactNode } from "reac
 import { guessRow, todosRow } from "@/lib/workshop/action-results";
 import { runLead } from "@/lib/workshop/comparison-clock";
 import { cardById, taskCards } from "@/lib/workshop/lab-cards";
+import { useGradesHeld } from "@/lib/workshop/use-plan-judgement";
+import { RUN_ROW_HELD } from "@/lib/workshop/plan-judgement";
 import { GUESS_QUESTION } from "@/lib/workshop/diagnosis";
 import { useGuessCommitted } from "@/lib/workshop/use-diagnosis";
 import { comparisonCounts } from "@/lib/workshop/skill-comparison";
@@ -57,6 +59,7 @@ export function EvaluateStep({
   // The comparison's report is said in full by What your skill changed on the left; Run's row
   // keeps its check counts once every planned attempt has finished.
   const [reported, setReported] = useState<ComparisonReport | null>(null);
+  const gradesWait = useGradesHeld(id, reported, false);
   const report = useCallback(
     (next: ComparisonReport | null, running: boolean) => {
       setReported(running ? null : next);
@@ -68,10 +71,11 @@ export function EvaluateStep({
   const rowLine = useCallback(
     (cardId: string) => {
       if (cardId === "diagnosis") return guessRow(guessSaved);
-      if (cardId === "run-comparison" && reported) return comparisonCounts(reported, id);
+      if (cardId === "run-comparison" && reported)
+        return gradesWait ? RUN_ROW_HELD : comparisonCounts(reported, id);
       return undefined;
     },
-    [id, guessSaved, reported],
+    [id, guessSaved, reported, gradesWait],
   );
   const grader = useOptionalPyEditors()?.grader;
   // The guess and the comparison read as the prototype has them: its question, and what Run does.
