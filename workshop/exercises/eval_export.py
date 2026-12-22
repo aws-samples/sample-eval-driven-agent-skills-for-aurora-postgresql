@@ -8,6 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from cases import cases
 from kit_comparison import comparison_for_kit
+from kit_scrub import scrub
 from kit_tree import (
     agent_config,
     agent_files,
@@ -258,6 +259,24 @@ def _check_contents(names):
         raise ValueError(f"The kit would lack {', '.join(absent)}, which it always holds.")
 
 
+#: The learning record's fields that hold free text the agent or the participant wrote.
+FREE_TEXT = frozenset({"answer", "quote", "reason", "markdown"})
+
+
+def _shareable(value):
+    """The learning record as the kit carries it: every free-text field scrubbed, wherever it is,
+    as ``comparison.json``'s are. Hashes and file names stay whole, because both can hold twelve
+    digits in a row."""
+    if isinstance(value, dict):
+        return {
+            key: scrub(item) if key in FREE_TEXT and isinstance(item, str) else _shareable(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_shareable(item) for item in value]
+    return value
+
+
 def create_kit(loop):
     """Export the participant's kit from whatever they have completed; never require a freeze.
 
@@ -319,7 +338,7 @@ def create_kit(loop):
     comparison, comparison_skipped = comparison_for_kit(loop)
     if comparison:
         add("evidence/comparison.json", comparison)
-    add("evidence/learning-record.json", summary)
+    add("evidence/learning-record.json", _shareable(summary))
     if journal["records"]:
         add("evidence/journal.json", {"schema_version": run_journal.SCHEMA, **journal})
     live_receipt_verdict = _receipt_verdict(receipt)

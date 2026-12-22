@@ -314,9 +314,34 @@ FAKE_LITERALS = (
 )
 
 
+def grade_answers(loop, tmp_path):
+    """Grade both answers as Save my grades does, so the learning record holds them too."""
+    frozen = loop.frozen()
+    for path in (tmp_path / "comparisons").glob("*.json"):
+        job = json.loads(path.read_text())
+        job["report"]["eval_package"] = {"file": frozen["file"], "sha256": frozen["sha256"]}
+        path.write_text(json.dumps(job))
+    quote = f"The cluster is {RDS_HOST}"
+    reason = f"It names {ACCOUNT} and omits the required independent check."
+    label = {"grade": "FAIL", "quote": quote, "reason": reason}
+    # The kit also carries this file as the participant wrote it, so it is emptied after grading.
+    grades = loop.folder / "response-grades.json"
+    grades.write_text(json.dumps({"baseline": label, "skill": label}))
+    loop.compare()
+    loop.held_out()
+    loop.decide("revise", f"The host {RDS_HOST} still needs an independent recovery receipt.")
+    loop.takeaway()
+    grades.unlink()
+
+
 def test_no_exported_file_holds_a_private_string(loop, tmp_path, monkeypatch):
     retained_comparison(loop, tmp_path, monkeypatch)
+    grade_answers(loop, tmp_path)
     files = zip_text(create_kit(loop))
+    record = json.loads(files["evidence/learning-record.json"])
+    [without, _] = record["records"]["compare"]["rows"]
+    assert "End the payout job's session." in without["answer"], "the answer itself is kept"
+    assert "independent recovery receipt" in record["records"]["decide"]["reason"]
     assert "evidence/comparison.json" in files
     assert any(name.startswith(("mcp-server/", "agent/", "examples/", "week/")) for name in files)
     for name, text in files.items():

@@ -139,6 +139,50 @@ The accepted takeaway is **practical agent skills, an evaluation harness and a r
 for testing database agents**. The workshop covers these three incidents; replica lag and query plan regression
 are outside its lab scope.
 
+## A full code review and its fixes, 22 December 2026
+
+Eight independent reads covered the app, backend, live lanes, agents, guardrails, exercises,
+scenario packages and deploy path, and a ninth read the fixes. Each fix has a test that fails on
+the earlier code except four in the app's hooks and controls, which have no test harness: the fast
+track poll, the recall of a running command after a reload, the comparison kept on a refusal and
+the reset's use of its resend rule. None has run on an event; the app, the lanes and the guardrails reach one only through a Studio build.
+
+- **Save my grades could not work in the app.** Its form asks for the comparison list with
+  `?include=<comparison ID>`, and the relay answered 404 to any query, so the form always read
+  "The list of your comparisons could not be read". The browser suites replace the relay, so they
+  passed. The relay now takes that one query, with a well-formed ID, on that one route.
+- **Live runs.** Start over after Sunday's workers died no longer leaves the replication slot
+  refused for good. An interrupted Sunday checkout records its committed order, so Finish does not
+  count it as unexpected. A retried Start incident starts its own progress record. Start incident
+  refuses a Sunday run whose healthy window never finished. A Friday test order is refused while a
+  Sunday run is live, because Sunday's consumer stops for good on another run's order. `stop`
+  forgets a worker whose process ID was reused, and still never signals the new process.
+- **The SQL allow list reads PostgreSQL's tree for maintenance and SET.** PostgreSQL nests block
+  comments and `sqlparse` does not, so `VACUUM /*/**/ t --*/ FULL t` passed as a plain VACUUM. The
+  agent's read path already used the tree and was not affected. A timeout must be a whole duration
+  from 1 ms, because PostgreSQL rounds `'400us'` to 0. `trim()` is permitted, as the list intended.
+- **The testing kit scrubs the free text in `evidence/learning-record.json`**: the agent's answers
+  and the participant's quotes, reasons, decision and takeaway, as it already did in
+  `comparison.json`.
+- **A status read no longer fails while a command saves.** Commands replace their records, and a
+  file replaced between its open and its check has no name left, which the hard-link guard refused.
+  Under a constant writer 281 of 1,179 reads failed; now none do. A real hard link is still refused.
+- **Own-account deploy.** `teardown --delete-bucket` empties and deletes only a bucket the tool
+  created (its `Workshop` tag); before, it emptied any bucket named with `--bucket`. A second
+  deploy keeps the first stack's leftovers in its record. The reboot note reads the console output
+  boto3 has already decoded.
+- **Smaller fixes.** Reset the run never repeats a lost order. A passing Cognito fault no longer
+  ends the agent session. Friday's hint lists `decision["action"]`. A form draft stays tied to the
+  file version it began on. A refused comparison keeps the earlier one to reopen. Stop fast track
+  cannot leave a command slot held. An unanswered first chat message uses no conversation. A
+  retried comparison run shows nothing of its first attempt. The lock census counts each session
+  once. The Data API client waits past the service's 45-second limit, so a slow statement is not
+  sent twice.
+
+Left for the maintainer, because each changes what the agent reads or touches vendored code: the
+seven vendored diagnostic tools reach the model with only their names as descriptions
+(`apg_investigation_agent.py` joins its docstrings with `+`, which Python does not keep).
+
 ## Two development packages move to fixed releases, 7 December 2026
 
 GitHub raised six advisories on two development-only packages in `agenteats-app`, and the
