@@ -5,10 +5,11 @@ import tailwindcss from "@tailwindcss/vite";
 import { nitro } from "nitro/vite";
 // @ts-expect-error JS plugin alongside the TS vite config
 import { pwaPlugin } from "./scripts/pwa-plugin.mjs";
-// Preserve the default host/port contract; npm run dev selects loopback:3000.
+// The development server answers this machine only: on a network, its unpatched versions ran a
+// request's code (GHSA-p4f5-76q4-ffq7). `npm run dev` selects port 3000.
 export default defineConfig(({ command, isPreview }) => ({
   server: {
-    host: "0.0.0.0",
+    host: "127.0.0.1",
     port: 8080,
     strictPort: true,
   },

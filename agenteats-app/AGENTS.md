@@ -31,7 +31,7 @@ See `docs/incident-lab.md` for that evidence boundary.
   manifest `catalog.test.ts` checks them against; rerun it after adding or
   replacing a photograph.
 - `vite.config.ts` preserves both port contracts (the dev server binds
-  `0.0.0.0:8080` by default; `npm run dev` overrides it to `127.0.0.1:3000`)
+  `127.0.0.1:8080` by default; `npm run dev` overrides it to `127.0.0.1:3000`)
   and the build-gated Nitro plugin. Hosted builds set `NITRO_PRESET=node-server`.
 
 ## Run, test, and build

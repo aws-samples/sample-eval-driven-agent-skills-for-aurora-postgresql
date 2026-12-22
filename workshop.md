@@ -139,6 +139,16 @@ The accepted takeaway is **practical agent skills, an evaluation harness and a r
 for testing database agents**. The workshop covers these three incidents; replica lag and query plan regression
 are outside its lab scope.
 
+## Vite moves past a critical advisory, 22 December 2026
+
+GHSA-p4f5-76q4-ffq7 (published 16 December) lets a request run code on a Vite development server
+that is open to a network, and it failed CI's production audit. No event was exposed: hosts serve
+the built app, and `npm run dev` binds this machine. Vite moves from 8.2.4 to 8.2.6 (8.2.5 was
+never released), which moves its bundler, Rolldown, from 1.2.5 to 1.2.19. `vite.config.ts` bound a
+plain `vite` to every interface and now binds this machine too. Two copies of `semver` also move,
+6.3.1 to 6.3.2 and 7.8.5 to 7.8.6, past a moderate one (GHSA-rfgr-cjwv-66j6) in build and lint
+tools. `scripts/dependency-advisories.test.mjs` holds each answer.
+
 ## A code review and its fixes, 22 December 2026
 
 Eight independent reads covered the app's server and logic, the backend, live lanes, agents,

@@ -10,6 +10,7 @@ const root = new URL("../", import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8"));
 const lock = JSON.parse(readFileSync(new URL("package-lock.json", root), "utf8"));
 
+const KEEP_OUT = "None needed: the entry keeps a vulnerable copy from coming back.";
 const MINIMATCH_EXIT =
   "Upgrading typescript-eslint to a release that requires minimatch 11.0.1 or later, then " +
   "dropping the override. 8.74.0, the newest on 7 December 2026, requires ^11.0.1; that upgrade " +
@@ -20,7 +21,12 @@ const MINIMATCH_DECEMBER =
 const CROSS_SPAWN =
   "Development only, under ESLint, and Windows only. ESLint 9.39.5 asks for ^7.0.6, so the " +
   "lockfile takes 7.1.2, the newest 7.x on 7 December 2026, with no override.";
-const CROSS_SPAWN_EXIT = "None needed: the entry keeps a vulnerable copy from coming back.";
+const CROSS_SPAWN_EXIT = KEEP_OUT;
+
+const VITE =
+  "The build tool. The flaw needs its development server on a network; events serve the built app " +
+  "and vite.config.ts binds that server to this machine. 8.2.5 was never released, so the " +
+  "lockfile takes 8.2.6, the newest 8.2.x on 22 December 2026.";
 
 /** Each advisory with the range GitHub lists as vulnerable: at least `from`, below `fixed`. */
 const ADVISORIES = [
@@ -82,6 +88,30 @@ const ADVISORIES = [
     fixed: "7.1.1",
     reason: `Command injection when the command is not a plain executable. ${CROSS_SPAWN}`,
     exit: CROSS_SPAWN_EXIT,
+  },
+  {
+    id: "GHSA-p4f5-76q4-ffq7",
+    name: "vite",
+    from: "8.2.0",
+    fixed: "8.2.5",
+    reason: `Remote code execution through a networked development server. ${VITE}`,
+    exit: KEEP_OUT,
+  },
+  {
+    id: "GHSA-rfgr-cjwv-66j6",
+    name: "semver",
+    from: "6.0.0",
+    fixed: "6.3.2",
+    reason: "Slow parsing of a long crafted version range, in build and lint tools that read none.",
+    exit: KEEP_OUT,
+  },
+  {
+    id: "GHSA-rfgr-cjwv-66j6",
+    name: "semver",
+    from: "7.0.0",
+    fixed: "7.8.6",
+    reason: "The same advisory's 7.x range.",
+    exit: KEEP_OUT,
   },
 ];
 
@@ -168,4 +198,10 @@ test("the December ranges catch the copies they were raised on and pass the fixe
   ]);
   assert.deepEqual(exposed("cross-spawn", "7.1.0"), ["GHSA-w3gc-668g-rf8f"]);
   assert.deepEqual(exposed("cross-spawn", "7.1.2"), []);
+});
+
+test("the development server answers this machine only, unless someone passes --host", () => {
+  const config = readFileSync(new URL("vite.config.ts", root), "utf8");
+  const hosts = [...config.matchAll(/\bhost: "([^"]*)"/g)].map((match) => match[1]);
+  assert.deepEqual(hosts, ["127.0.0.1", "127.0.0.1"], "the server and preview binds");
 });
