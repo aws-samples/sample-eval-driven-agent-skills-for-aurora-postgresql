@@ -139,6 +139,17 @@ The accepted takeaway is **practical agent skills, an evaluation harness and a r
 for testing database agents**. The workshop covers these three incidents; replica lag and query plan regression
 are outside its lab scope.
 
+## The tests run in parts, 22 December 2026
+
+No check was removed, sampled or shortened. `scripts/run-tests.py` runs every Python test file, in
+several processes: all 10,244 tests took 3 min 34 s with six on the maintainer's laptop, where the
+repository's 5,358 alone hold 13 min 28 s of work. The three longest browser suites now name their
+top-level checks as steps (`agenteats-app/scripts/suite-steps.mjs`), and CI shares each between
+three jobs; one CI run before the change took 13 min 21 s for `journey` alone. `npm run test:browser`
+runs all nine suites locally, four jobs at a time: 15 jobs passed in 12 min 13 s. Each guard fails when something is left out:
+`test_run_tests.py` compares the runner's files with the tracked ones, and `suite-steps.test.mjs`
+checks that the parts together run every step and that CI lists every part.
+
 ## Vite moves past a critical advisory, 22 December 2026
 
 GHSA-p4f5-76q4-ffq7 (published 16 December) lets a request run code on a Vite development server

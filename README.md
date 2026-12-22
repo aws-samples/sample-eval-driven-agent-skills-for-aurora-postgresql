@@ -232,17 +232,14 @@ on `PATH` ([prerequisites](docs/repository-guide.md#validation)), then run the l
 .venv/bin/python -m pip check
 .venv/bin/python -m compileall -q agenteats backend evals mcp-server scenarios
 .venv/bin/python scripts/check-java-workloads.py
-.venv/bin/python -m pytest -q experiments/scenarios/tests
-for package in mcp-server scenarios evals agenteats backend; do
-  (cd "$package" && ../.venv/bin/python -m pytest -q)
-done
+.venv/bin/python scripts/run-tests.py  # every Python test, several processes at a time
 pre-commit run --all-files
 (cd agenteats-app && npm run typecheck && npm run lint && npm test && npm run test:platform)
 node --test scripts/workshop-release-contract.test.mjs
 bash agenteats-app/scripts/preflight-env-contract.test.sh
 # CI checks both the default artifact and the hosted Node server artifact.
 (cd agenteats-app && npm run audit:prod && npm run build)
-(cd agenteats-app && export NITRO_PRESET=node-server && npm run build)
+(cd agenteats-app && export NITRO_PRESET=node-server && npm run build && npm run test:browser)
 cfn-lint templates/*.yaml
 python3 scripts/check-iam-policy.py
 ```

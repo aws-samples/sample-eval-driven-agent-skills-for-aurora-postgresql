@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { labHost, labHosts, solutionReports } from "./fake-lab-relay.mjs";
+import { runSteps, suiteStep } from "./suite-steps.mjs";
 
 const base = process.env.AGENTEATS_UI_TEST_URL || "http://127.0.0.1:3000";
 /** The fake agent's labelled run takes 24 seconds; each step answers at once. */
@@ -29,6 +30,7 @@ const FINISH_WATCH_MS = 50;
 /** How early the pill may appear to read finished: a delayed watch tick on a busy machine can
  * record the finish late, so allow more than one tick before calling the pill early. */
 const EARLY_SLACK_MS = 250;
+const DAYS = ["friday", "superbowl"];
 const DAY = { friday: "Friday", superbowl: "Sunday" };
 const REPAIRS = {
   friday: ["live-terminate-settlement", "live-checkpoint"],
@@ -1184,26 +1186,37 @@ async function midweekHasNone() {
   await context.close();
 }
 
+let partLine = null;
 try {
-  await midweekHasNone();
-  await refusedAgentStartAllowsRepair();
-  await stopLeavesAgentRunVisible();
-  await stopFastTrackThenResetHoldsTheLab();
-  await stopThenResetTheRunKeepsTheInvestigation();
-  await anotherLabHolds();
-  await fridayFastTrackHoldsSunday();
-  for (const lab of ["friday", "superbowl"]) await fastTrack(lab);
-  for (const lab of ["friday", "superbowl"]) await hostRunsWithoutPage(lab);
-  for (const lab of ["friday", "superbowl"]) await resetEndsFastTrack(lab);
-  await missingLearningRecord("friday");
-  await gatewayFailureOnTryTerminating();
-  await unprovenFinishNamesNextStep();
-  await ticketlessOrderAfterRepair();
-  await ticketlessOrderAfterRepair(2);
-  await neverDeliveredFinishesByHand();
-  await neverDeliveredFinishesByHand(2);
-  await retriedFailure("superbowl", "live-start");
-  await retriedFailure("friday", "live-inject");
+  partLine = await runSteps([
+    suiteStep("midweek has none", midweekHasNone),
+    suiteStep("refused agent start allows repair", refusedAgentStartAllowsRepair, 2),
+    suiteStep("stop leaves agent run visible", stopLeavesAgentRunVisible, 26),
+    suiteStep("stop fast track, then reset holds the lab", stopFastTrackThenResetHoldsTheLab, 32),
+    suiteStep(
+      "stop, then reset keeps the investigation",
+      stopThenResetTheRunKeepsTheInvestigation,
+      26,
+    ),
+    suiteStep("another lab holds", anotherLabHolds),
+    suiteStep("friday holds sunday", fridayFastTrackHoldsSunday, 25),
+    ...DAYS.map((lab) => suiteStep(`fast track ${lab}`, () => fastTrack(lab), 30)),
+    ...DAYS.map((lab) =>
+      suiteStep(`host runs without page ${lab}`, () => hostRunsWithoutPage(lab), 31),
+    ),
+    ...DAYS.map((lab) =>
+      suiteStep(`reset ends fast track ${lab}`, () => resetEndsFastTrack(lab), 8),
+    ),
+    suiteStep("missing learning record", () => missingLearningRecord("friday"), 27),
+    suiteStep("gateway failure on try terminating", gatewayFailureOnTryTerminating, 46),
+    suiteStep("unproven finish names next step", unprovenFinishNamesNextStep, 60),
+    suiteStep("no ticket after repair", () => ticketlessOrderAfterRepair(), 40),
+    suiteStep("two tickets after repair", () => ticketlessOrderAfterRepair(2), 40),
+    suiteStep("never delivered, by hand", () => neverDeliveredFinishesByHand(), 32),
+    suiteStep("delivered twice, by hand", () => neverDeliveredFinishesByHand(2), 32),
+    suiteStep("retried start", () => retriedFailure("superbowl", "live-start"), 32),
+    suiteStep("retried inject", () => retriedFailure("friday", "live-inject"), 32),
+  ]);
 } finally {
   await browser.close();
 }
@@ -1215,5 +1228,6 @@ const unexpected = errors.filter(
 );
 assert.deepEqual(unexpected, [], `Page errors: ${unexpected.join("; ")}`);
 console.log(
-  "PASS: fast track: Midweek offers none; Stop fast track then Reset the run kept the investigation in 3 Evaluate and held Start traffic with the restart line until it ended; a stopped Fast track's agent run held a new Fast track and, after the run was reset, Start traffic, with the earlier run named and no pointer to Evaluate, until it ended; Stop fast track during the agent's run kept it in the Trace and held Operate's repair with the agent's run from Fast track as the reason, both clearing by themselves when it ended; Midweek's unfinished run held Friday's Start traffic and fast track, said what ending it costs and ended only on End Midweek's run; on Friday and Sunday the sheet listed only what would run, without grading, Fast track ran setup to the agent's one ungraded run in the Trace, a reload carried on without sending any step twice, Reset the run during a fast track ended the host's job before it reset and nothing ran through it, a hidden page read nothing while the host started the agent's run, a closed page left the host to run fast track to the RECOVERED receipt, and the next page opened on that finished job, marked the lab fast-tracked and sent nothing, Friday's Try terminating that met a Gateway 503 stayed failed with no checkpoint and no automatic second try until Try that step again got the Cedar denial, a NOT PROVEN Finish stopped fast track, left the lab unmarked, kept the failed checks and the Start traffic next step on Operate with Finish disabled, and kept them after Finish was run again in the terminal, Sunday's order after the repairs with no kitchen ticket, or with two, stopped fast track before Finish with the line for its count, a reload placed no order, and only Try that step again placed one, and when those orders never got a ticket, or got two, Operate's order card said so, and, Operate by hand kept Finish behind one more try, then showed it beside the open order and ran it once, a failed Start traffic and a failed Start incident each stopped the run fast track had started, began again by themselves with new request IDs and still reached the RECOVERED receipt, the repairs started by themselves when the agent's run ended, with no button and no filled action, and ran Submit and each repair once and in order, then Finish after Submit, and Return to customer marked the lab fast-tracked beside its RECOVERED receipt with every task through Operate done.",
+  partLine ??
+    "PASS: fast track: Midweek offers none; Stop fast track then Reset the run kept the investigation in 3 Evaluate and held Start traffic with the restart line until it ended; a stopped Fast track's agent run held a new Fast track and, after the run was reset, Start traffic, with the earlier run named and no pointer to Evaluate, until it ended; Stop fast track during the agent's run kept it in the Trace and held Operate's repair with the agent's run from Fast track as the reason, both clearing by themselves when it ended; Midweek's unfinished run held Friday's Start traffic and fast track, said what ending it costs and ended only on End Midweek's run; on Friday and Sunday the sheet listed only what would run, without grading, Fast track ran setup to the agent's one ungraded run in the Trace, a reload carried on without sending any step twice, Reset the run during a fast track ended the host's job before it reset and nothing ran through it, a hidden page read nothing while the host started the agent's run, a closed page left the host to run fast track to the RECOVERED receipt, and the next page opened on that finished job, marked the lab fast-tracked and sent nothing, Friday's Try terminating that met a Gateway 503 stayed failed with no checkpoint and no automatic second try until Try that step again got the Cedar denial, a NOT PROVEN Finish stopped fast track, left the lab unmarked, kept the failed checks and the Start traffic next step on Operate with Finish disabled, and kept them after Finish was run again in the terminal, Sunday's order after the repairs with no kitchen ticket, or with two, stopped fast track before Finish with the line for its count, a reload placed no order, and only Try that step again placed one, and when those orders never got a ticket, or got two, Operate's order card said so, and, Operate by hand kept Finish behind one more try, then showed it beside the open order and ran it once, a failed Start traffic and a failed Start incident each stopped the run fast track had started, began again by themselves with new request IDs and still reached the RECOVERED receipt, the repairs started by themselves when the agent's run ended, with no button and no filled action, and ran Submit and each repair once and in order, then Finish after Submit, and Return to customer marked the lab fast-tracked beside its RECOVERED receipt with every task through Operate done.",
 );

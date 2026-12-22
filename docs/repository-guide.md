@@ -965,10 +965,7 @@ are additional bounded gates:
 .venv/bin/python -m pip check
 .venv/bin/python -m compileall -q agenteats backend evals mcp-server scenarios
 .venv/bin/python scripts/check-java-workloads.py
-.venv/bin/python -m pytest -q experiments/scenarios/tests
-for package in mcp-server scenarios evals agenteats backend; do
-  (cd "$package" && ../.venv/bin/python -m pytest -q)
-done
+.venv/bin/python scripts/run-tests.py
 pre-commit run --all-files
 (cd agenteats-app && npm run typecheck && npm run lint && npm test && npm run test:platform)
 node --test scripts/workshop-release-contract.test.mjs
@@ -991,7 +988,11 @@ runs in a container runs on the host release that matches the container's; setup
 the host's tool cache into the container, so a mismatched host hands it a Python whose `ssl`
 module cannot load. `experiments/scenarios/tests/test_ci_runners.py` holds both. CI also
 builds the ARM64 specialist image and exercises the built participant UI with nine browser
-suites, each in its own parallel job against its own build of the hosted artifact (`test:e2e:scenarios`, `food`, `journey`, `induction`, `clickthrough`, `motion`, `walk`,
+suites, each in parallel jobs against their own build of the hosted artifact. The three longest
+(`journey`, `walk` and `fasttrack`) are shared between three jobs each: `scripts/suite-steps.mjs`
+deals a suite's steps between parts by time and drops none, and `suite-steps.test.mjs` fails when
+the CI matrix and `scripts/browser-suites.mjs` differ. `npm run test:browser` runs the same jobs
+locally. The suites are (`test:e2e:scenarios`, `food`, `journey`, `induction`, `clickthrough`, `motion`, `walk`,
 `fasttrack` and `chat`, the customer chat prototype against the fake host with its switch on and off; `clickthrough` drives Midweek to the testing kit against the in-memory fake relay
 `scripts/fake-lab-relay.mjs`, a labelled host for each lab, `walk` walks all three labs to Finish
 against it and fails at any task with no way on, `motion` drives Customer impact and Write

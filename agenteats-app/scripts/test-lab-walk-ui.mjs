@@ -32,6 +32,7 @@ import {
 import { sectionDraft } from "../src/lib/workshop/skill-sections.ts";
 import { startWaitPool } from "../src/lib/workshop/did-you-know.ts";
 import { WHAT_CHANGED } from "../src/lib/workshop/lab-changes.ts";
+import { runSteps, suiteStep } from "./suite-steps.mjs";
 
 const base = process.env.AGENTEATS_UI_TEST_URL || "http://127.0.0.1:3000";
 const LABS = {
@@ -39,6 +40,8 @@ const LABS = {
   friday: "02-friday-frenzy",
   superbowl: "03-super-bowl-sunday",
 };
+const ALL = Object.keys(LABS);
+const LATER = ["friday", "superbowl"];
 const TASKS = ["impact", "skill", "evaluate", "prove", "operate", "return"];
 /** What Return's Answer card tells each lab's customer beside a RECOVERED receipt. */
 const TELL = {
@@ -3387,45 +3390,64 @@ async function walk(lab) {
   await context.close();
 }
 
+let partLine = null;
 try {
-  for (const lab of Object.keys(LABS)) await createFiles(lab);
-  for (const lab of Object.keys(LABS)) await restoreDeletedEvaluator(lab);
-  await startOver("midweek");
-  await earlyFreeze("friday", false);
-  await earlyFreeze("friday", true);
-  await earlyFreeze("superbowl", true, "busy");
-  await earlyFreeze("midweek", false, "lasting");
-  for (const lab of Object.keys(LABS)) await captureWhileAway(lab);
-  for (const lab of Object.keys(LABS)) await checkStartFact(lab);
-  for (const lab of ["friday", "superbowl"]) await checkStartFactEnds(lab);
-  for (const lab of Object.keys(LABS)) await checkWhatChanged(lab);
-  for (const lab of ["friday", "superbowl"]) await checkAddStepSaves(lab);
-  await checkAddStepSaves("midweek", ["saved"]);
-  await checkProofsSaveFails();
-  for (const lab of Object.keys(LABS)) await checkQuoteGate(lab);
-  for (const lab of Object.keys(LABS)) await checkGuessGate(lab);
-  for (const [lab, commit] of [
-    ["midweek", "button"],
-    ["friday", "enter"],
-    ["superbowl", "button"],
-  ])
-    await checkGuessTyping(lab, commit);
-  for (const lab of Object.keys(LABS)) await checkSeededGuess(lab);
-  await checkSaveFailureDetails();
-  for (const commit of ["enter", "option"]) await checkGuessGate("midweek", commit);
-  for (const [quoteLength, width, height] of [
-    ["long", 1440, 900],
-    ["long", 1024, 768],
-    ["long", 390, 844],
-    [null, 1024, 768],
-    [null, 390, 844],
-  ])
-    await checkQuoteGate("midweek", { quoteLength, width, height });
-  await freezeFormSurvivesLeaving("friday");
-  await advancedTrack("superbowl", "start-incident-kitchen", "live-inject-stop-kitchen");
-  await advancedTrack("friday", "start-incident-eta", "live-inject-eta");
-  for (const lab of Object.keys(LABS)) await walk(lab);
-  await guideScreens();
+  partLine = await runSteps([
+    ...ALL.map((lab) => suiteStep(`create files ${lab}`, () => createFiles(lab), 4)),
+    ...ALL.map((lab) =>
+      suiteStep(`restore evaluator ${lab}`, () => restoreDeletedEvaluator(lab), 3),
+    ),
+    suiteStep("start over", () => startOver("midweek")),
+    suiteStep("early freeze friday", () => earlyFreeze("friday", false)),
+    suiteStep("early freeze friday, moved on", () => earlyFreeze("friday", true)),
+    suiteStep("early freeze sunday, busy", () => earlyFreeze("superbowl", true, "busy"), 5),
+    suiteStep("early freeze midweek, refused", () => earlyFreeze("midweek", false, "lasting"), 6),
+    ...ALL.map((lab) => suiteStep(`capture while away ${lab}`, () => captureWhileAway(lab), 3)),
+    ...ALL.map((lab) => suiteStep(`start fact ${lab}`, () => checkStartFact(lab), 5)),
+    ...LATER.map((lab) => suiteStep(`start fact ends ${lab}`, () => checkStartFactEnds(lab), 9)),
+    ...ALL.map((lab) => suiteStep(`what changed ${lab}`, () => checkWhatChanged(lab))),
+    ...LATER.map((lab) => suiteStep(`add step saves ${lab}`, () => checkAddStepSaves(lab), 34)),
+    suiteStep("add step saves midweek", () => checkAddStepSaves("midweek", ["saved"])),
+    suiteStep("proofs save fails", checkProofsSaveFails),
+    ...ALL.map((lab) => suiteStep(`quote gate ${lab}`, () => checkQuoteGate(lab), 3)),
+    ...ALL.map((lab) => suiteStep(`guess gate ${lab}`, () => checkGuessGate(lab), 4)),
+    ...[
+      ["midweek", "button"],
+      ["friday", "enter"],
+      ["superbowl", "button"],
+    ].map(([lab, commit]) =>
+      suiteStep(`guess typing ${lab}`, () => checkGuessTyping(lab, commit), 14),
+    ),
+    ...ALL.map((lab) => suiteStep(`seeded guess ${lab}`, () => checkSeededGuess(lab), 3)),
+    suiteStep("save failure details", checkSaveFailureDetails),
+    ...["enter", "option"].map((commit) =>
+      suiteStep(`guess gate midweek, ${commit}`, () => checkGuessGate("midweek", commit)),
+    ),
+    ...[
+      ["long", 1440, 900],
+      ["long", 1024, 768],
+      ["long", 390, 844],
+      [null, 1024, 768],
+      [null, 390, 844],
+    ].map(([quoteLength, width, height]) =>
+      suiteStep(`quote gate midweek, ${quoteLength ?? "usual"} at ${width}`, () =>
+        checkQuoteGate("midweek", { quoteLength, width, height }),
+      ),
+    ),
+    suiteStep("freeze form survives leaving", () => freezeFormSurvivesLeaving("friday")),
+    suiteStep(
+      "advanced track sunday",
+      () => advancedTrack("superbowl", "start-incident-kitchen", "live-inject-stop-kitchen"),
+      19,
+    ),
+    suiteStep(
+      "advanced track friday",
+      () => advancedTrack("friday", "start-incident-eta", "live-inject-eta"),
+      19,
+    ),
+    ...ALL.map((lab) => suiteStep(`walk ${lab}`, () => walk(lab), 98)),
+    suiteStep("guide screens", guideScreens),
+  ]);
 } finally {
   await browser.close();
 }
@@ -3440,5 +3462,6 @@ const unexpected = errors.filter(
 );
 assert.deepEqual(unexpected, [], `Page errors: ${unexpected.join("; ")}`);
 console.log(
-  "PASS: lab walk: Reset Midweek opened on Reset the run, then Start Midweek over reset the run and archived the files in one press and cleared only Midweek's browser keys; an early Freeze my rubric saved at once and froze once by itself when the capture landed, also after the participant moved on to Evaluate; Midweek, Friday and Sunday each walked from Start traffic to Finish one guided step at a time against the labelled fake host, every task offering a current step or the next task, every question (Predict first, Choose the fix) answered by clicks at the points first seen with its answers and button unmoved, every step's action reaching the host, the comparison posted once and its finished pair shown side by side with five flipped checks marking their quotes in both answers, each page's busiest minute under the API request budget, Finish's receipt drawing its checkout counts and Sunday's How it breaks its dead tuples, and the grades settling in once, the first time the table was shown after they landed, and each finished lab's Key takeaways staying closed under automation, opening from its control as four short bullets from the participant's own records (what they wrote, the checks passing Without skill and With skill, the receipt and the next step), offering the kit export as its one filled action and the next lab, returning focus on Escape, and with guides on still never opening by itself, after the task introduction closes or on arrival; each lab shows grader.py's and the recovery check's worked example open before its exercise, with no tour under automation, and with guides on the first press on an exercise picking, each introduction tour opening only from its card's What is a grader? or What is a recovery check? control (ringing a folded example open), and What is this? replaying it with the editor's stops.",
+  partLine ??
+    "PASS: lab walk: Reset Midweek opened on Reset the run, then Start Midweek over reset the run and archived the files in one press and cleared only Midweek's browser keys; an early Freeze my rubric saved at once and froze once by itself when the capture landed, also after the participant moved on to Evaluate; Midweek, Friday and Sunday each walked from Start traffic to Finish one guided step at a time against the labelled fake host, every task offering a current step or the next task, every question (Predict first, Choose the fix) answered by clicks at the points first seen with its answers and button unmoved, every step's action reaching the host, the comparison posted once and its finished pair shown side by side with five flipped checks marking their quotes in both answers, each page's busiest minute under the API request budget, Finish's receipt drawing its checkout counts and Sunday's How it breaks its dead tuples, and the grades settling in once, the first time the table was shown after they landed, and each finished lab's Key takeaways staying closed under automation, opening from its control as four short bullets from the participant's own records (what they wrote, the checks passing Without skill and With skill, the receipt and the next step), offering the kit export as its one filled action and the next lab, returning focus on Escape, and with guides on still never opening by itself, after the task introduction closes or on arrival; each lab shows grader.py's and the recovery check's worked example open before its exercise, with no tour under automation, and with guides on the first press on an exercise picking, each introduction tour opening only from its card's What is a grader? or What is a recovery check? control (ringing a folded example open), and What is this? replaying it with the editor's stops.",
 );

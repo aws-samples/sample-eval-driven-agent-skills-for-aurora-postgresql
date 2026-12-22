@@ -21,6 +21,7 @@ import {
   showMap,
 } from "./scenario-story-acceptance.mjs";
 import { labHost } from "./fake-lab-relay.mjs";
+import { runSteps, suiteStep } from "./suite-steps.mjs";
 
 const base = process.env.AGENTEATS_UI_TEST_URL || "http://127.0.0.1:3000";
 const root = resolve("..");
@@ -5705,8 +5706,9 @@ const errors = [];
 const authState = process.env.AGENTEATS_UI_AUTH_STATE
   ? { ...JSON.parse(await readFile(process.env.AGENTEATS_UI_AUTH_STATE, "utf8")), origins: [] }
   : undefined;
+let partLine = null;
 try {
-  for (const width of process.argv.includes("--support-only") ? [] : [1440, 390]) {
+  const journey = async (width) => {
     const context = await browser.newContext({
       ...(authState ? { storageState: authState } : {}),
       viewport: { width, height: 1000 },
@@ -5864,7 +5866,43 @@ try {
       }
     }
     await context.close();
-  }
+  };
+  const authored = Object.keys(fixtures).filter((scenario) => authoring(scenario));
+  const journeys = [1440, 390].map((width) =>
+    suiteStep(`journey ${width}`, () => journey(width), width > 1000 ? 130 : 79),
+  );
+  const support = [
+    suiteStep("skills and reference", () => checkSkillsAndReference(browser), 12),
+    suiteStep("reference anchors", () => checkReferenceAnchors(browser)),
+    suiteStep("reference find", () => checkReferenceFind(browser)),
+    suiteStep("diagnostic SQL", () => checkDiagnosticSql(browser)),
+    suiteStep("stage mode", () => checkStageMode(browser), 9),
+    suiteStep("evidence across reloads", () => checkEvidenceAcrossReloads(browser, "friday"), 24),
+    suiteStep("phone map band", () => checkPhoneMapBand(browser), 18),
+    ...[1280, 390].map((width) =>
+      suiteStep(`slow arrival ${width}`, () => checkSlowArrival(browser, width), 7),
+    ),
+    ...authored.flatMap((scenario) => [
+      suiteStep(
+        `completion ${scenario}`,
+        () => checkCompletion(browser, scenario, scenario === "friday"),
+        49,
+      ),
+      suiteStep(
+        `workspace loaders ${scenario}`,
+        () => checkWorkspaceLoaders(browser, scenario),
+        47,
+      ),
+    ]),
+    suiteStep("live run guard", () => checkLiveRunGuard(browser)),
+    suiteStep("run change keeps finish", () => checkRunChangeKeepsFinish(browser, "midweek"), 51),
+    suiteStep("sign-in ended", () => checkSignInEnded(browser)),
+    suiteStep("hydrates cleanly", () => checkHydratesCleanly(browser), 8),
+  ];
+  partLine = await runSteps([
+    ...(process.argv.includes("--support-only") ? [] : journeys),
+    ...(process.argv.includes("--comparisons-only") ? [] : support),
+  ]);
   if (process.argv.includes("--comparisons-only")) {
     assert.deepEqual(errors, []);
     await writeFile(
@@ -5892,25 +5930,10 @@ try {
       ),
     );
     console.log(
-      "PASS: comparison flows for all three incidents at desktop and phone widths (mocked services).",
+      partLine ??
+        "PASS: comparison flows for all three incidents at desktop and phone widths (mocked services).",
     );
   } else {
-    await checkSkillsAndReference(browser);
-    await checkReferenceAnchors(browser);
-    await checkReferenceFind(browser);
-    await checkDiagnosticSql(browser);
-    await checkStageMode(browser);
-    await checkEvidenceAcrossReloads(browser, "friday");
-    await checkPhoneMapBand(browser);
-    for (const width of [1280, 390]) await checkSlowArrival(browser, width);
-    for (const scenario of Object.keys(fixtures).filter((scenario) => authoring(scenario))) {
-      await checkCompletion(browser, scenario, scenario === "friday");
-      await checkWorkspaceLoaders(browser, scenario);
-    }
-    await checkLiveRunGuard(browser);
-    await checkRunChangeKeepsFinish(browser, "midweek");
-    await checkSignInEnded(browser);
-    await checkHydratesCleanly(browser);
     // Fixture pages rewrite the server's `workspaceFiles` flag after it rendered, so the cards'
     // signed-in text differs from the server's; a deployment never does that. Hydration is
     // checked on unmodified pages in checkHydratesCleanly, and every other error still fails. A
@@ -5932,7 +5955,7 @@ try {
             : "no violations"
         }`,
       );
-    if (!process.argv.includes("--support-only"))
+    if (!partLine && !process.argv.includes("--support-only"))
       await writeFile(
         resolve(captures, "participant-loop-proof.json"),
         JSON.stringify(
@@ -5992,9 +6015,10 @@ try {
         ),
       );
     console.log(
-      process.argv.includes("--support-only")
-        ? "PASS: support pages, completion, workspace loaders and comparison controls (mocked services)."
-        : "PASS: shared learning and operating journeys for all three labs, desktop and mobile; fixture results are not live recovery.",
+      partLine ??
+        (process.argv.includes("--support-only")
+          ? "PASS: support pages, completion, workspace loaders and comparison controls (mocked services)."
+          : "PASS: shared learning and operating journeys for all three labs, desktop and mobile; fixture results are not live recovery."),
     );
   }
 } finally {

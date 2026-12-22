@@ -88,15 +88,9 @@ jobs:
         run: .venv/bin/python -m compileall -q agenteats backend evals mcp-server scenarios
       - name: Compile Java workloads and verify request draining
         run: .venv/bin/python scripts/check-java-workloads.py
-      - name: Run package suites
-        run: |
-          for package in mcp-server scenarios evals agenteats backend; do
-            (cd "$package" && ../.venv/bin/python -m pytest -q)
-          done
-      - name: Test experiment controller and evidence tooling
-        run: .venv/bin/python -m pytest -q experiments/scenarios/tests
-      - name: Test the own-account deployment package
-        run: .venv/bin/python -m pytest -q deploy/own-account/tests
+      # The repository tests, the own-account tests and all five packages, in several processes.
+      - name: Run every Python test
+        run: .venv/bin/python scripts/run-tests.py
 
   lint:
     name: Lint, format, and typecheck
@@ -220,14 +214,31 @@ jobs:
   # Each browser suite runs on its own runner against its own build of the hosted artifact,
   # so the slowest suite, not their sum (40 minutes in a row), sets the wait.
   agenteats-browser:
-    name: AgentEats browser (${{ matrix.suite }})
+    name: AgentEats browser (${{ matrix.suite }} ${{ matrix.part }})
     # Authored Python needs unprivileged namespaces. Run directly on the disposable runner,
     # rather than broadening a Docker job's capabilities or disabling its seccomp policy.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        suite: [scenarios, food, journey, induction, clickthrough, motion, walk, fasttrack, chat]
+        # Every part of every suite in agenteats-app/scripts/browser-suites.mjs, held equal by
+        # suite-steps.test.mjs: a long suite shares its steps between parts and drops none.
+        include:
+          - { suite: journey, part: 1/3 }
+          - { suite: journey, part: 2/3 }
+          - { suite: journey, part: 3/3 }
+          - { suite: walk, part: 1/3 }
+          - { suite: walk, part: 2/3 }
+          - { suite: walk, part: 3/3 }
+          - { suite: fasttrack, part: 1/3 }
+          - { suite: fasttrack, part: 2/3 }
+          - { suite: fasttrack, part: 3/3 }
+          - { suite: chat, part: 1/1 }
+          - { suite: clickthrough, part: 1/1 }
+          - { suite: scenarios, part: 1/1 }
+          - { suite: food, part: 1/1 }
+          - { suite: motion, part: 1/1 }
+          - { suite: induction, part: 1/1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install authored Python sandbox
@@ -276,6 +287,7 @@ jobs:
           PORT: "3000"
           HOST: "127.0.0.1"
           SUITE: ${{ matrix.suite }}
+          AGENTEATS_UI_PART: ${{ matrix.part }}
         run: |
           node .output/server/index.mjs > /tmp/agenteats-scenario-server.log 2>&1 &
           server_pid=$!

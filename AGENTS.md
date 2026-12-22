@@ -151,9 +151,10 @@ PostgreSQL 18 service; `constraints-reinvent-2026.txt` pins every Python package
 tools included. Run the checks for what you changed, not the full suite:
 
 ```bash
-# Python: the repository tests, then each package from its own directory
-.venv/bin/python -m pytest -q experiments/scenarios/tests
+# Python: one file, one suite from its own directory, or everything (about 4 minutes)
+.venv/bin/python -m pytest -q experiments/scenarios/tests/test_lane.py
 (cd backend && ../.venv/bin/python -m pytest -q)
+.venv/bin/python scripts/run-tests.py
 # Lint, format and types: stage first, with the virtualenv on PATH
 git add <paths> && PATH="$PWD/.venv/bin:$PATH" pre-commit run --files <paths>
 # App
@@ -161,15 +162,16 @@ git add <paths> && PATH="$PWD/.venv/bin:$PATH" pre-commit run --files <paths>
 ```
 
 Before a UI push, build like CI (`export NITRO_PRESET=node-server`, then `npm run build`) and run
-`test:e2e:clickthrough`, `test:e2e:walk`, `test:e2e:motion` and `test:e2e:fasttrack` with the
-five other browser suites; the first drives Midweek to the testing kit against
+`npm run test:browser`: all nine browser suites, four jobs at a time, on a port of its own. Name
+suites after `--` to run only those. Among them `clickthrough`, `walk`, `motion` and `fasttrack`:
+the first drives Midweek to the testing kit against
 `scripts/fake-lab-relay.mjs` (a labelled host for each lab, its tests in `test:platform`), the
 second walks all three labs to Finish and fails at a task with no way on, or when a page's
 busiest minute passes 300 API requests (half the event WAF's 3,000 in 5 minutes), the third
 Midweek's folds frame by frame with animations on, the fourth Friday and Sunday fast-tracked to
 the receipt. `npm run dev:lab` serves all three labs on that host (`docs/build-reference.md`,
-*Local fake host*). Export
-`AGENTEATS_UI_TEST_URL`: when `npm` is a shell alias (some nvm setups), an inline variable before
+*Local fake host*). To run one
+`test:e2e:<suite>` by itself, export `AGENTEATS_UI_TEST_URL`: when `npm` is a shell alias (some nvm setups), an inline variable before
 it is dropped, and a suite silently tests the dev server on port 3000.
 
 Pitfalls:

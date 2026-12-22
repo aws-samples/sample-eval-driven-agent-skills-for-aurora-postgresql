@@ -65,8 +65,8 @@ cd agenteats-app && npm ci && cd ..
 ### Run the checks
 
 ```bash
-# Python tests across all five packages; the subshell stops at the first failing package
-(set -e; for p in mcp-server scenarios evals agenteats backend; do (cd "$p" && pytest -q); done)
+# Every Python test: the repository's own, the own-account package and the five packages
+.venv/bin/python scripts/run-tests.py
 
 # Lint, format, type check, YAML/JSON/TOML, private-key scan, bash -n
 pre-commit run --all-files
@@ -77,6 +77,8 @@ cd agenteats-app && npm run typecheck && npm test && npm run build
 
 CI also runs the browser suites in its `agenteats-browser` matrix
 ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), so check that matrix for the current list.
+To run them all locally, build with `NITRO_PRESET=node-server` exported, then `npm run test:browser`
+in `agenteats-app/`.
 
 ### Pre-commit hooks
 
