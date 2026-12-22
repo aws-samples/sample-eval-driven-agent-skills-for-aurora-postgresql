@@ -2536,8 +2536,14 @@ Delete an item when a change closes it.
     their names as descriptions, in both runs of every comparison: `apg_investigation_agent.py`
     joins each docstring with `+`, which Python does not keep as a docstring. The maintainer
     approved restoring them (22 December 2026) as a change of its own, in a build of its own,
-    because it changes what the agent reads before every call and one event must show both runs
-    and 7 of 7 with it alone. The fix: give each tool a real docstring, with `_TARGET_ARGS_DOC`
+    because it changes what the agent reads before every call. Both runs of a comparison use these
+    tools, so the run without the skill may improve too and fewer checks may flip; nobody has
+    measured it. Before the change is kept, compare BOTH scores in all three labs, check by check,
+    with the scores before it. In the comparisons retained from 27 September and 6 October the run
+    without the skill passed 2 and 4 of 7 on Midweek, 2 and 2 on Friday, 2 and 2 on Sunday, and
+    the run with it 7 of 7 each time. One comparison per lab cannot settle it, because Midweek
+    alone moved by two between runs: use three pairs per lab. With the skill the rule stays 7 of 7.
+    How far the other score may rise is the maintainer's decision, made from those numbers. The fix: give each tool a real docstring, with `_TARGET_ARGS_DOC`
     indented as deep as the other arguments (it is four spaces short, so `database_identifier`
     and `region` would still lose their descriptions); a test that no catalog description is a
     bare tool or parameter name; then PROVENANCE.json, the diagnostics ZIP, its catalog and the
