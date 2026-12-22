@@ -24,6 +24,8 @@ class StackRecord:
     prefix: str
     revision: str
     retained: dict[str, Any] = field(default_factory=dict)
+    #: What earlier stacks of this name left behind, for the teardown that removes everything.
+    earlier: list[dict[str, Any]] = field(default_factory=list)
 
 
 def record_path(root: Path, region: str) -> Path:

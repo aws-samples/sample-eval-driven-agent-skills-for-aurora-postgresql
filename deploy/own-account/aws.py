@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from botocore.exceptions import ClientError
-from record import StackRecord, save_record
+from record import StackRecord, load_record, save_record
 
 REGIONS = ("us-east-1", "us-west-2")
 S3_HOSTS = {"us-east-1": "s3.amazonaws.com", "us-west-2": "s3.us-west-2.amazonaws.com"}
@@ -287,8 +287,41 @@ def verify_public_access_block(aws: Aws, bucket: str) -> None:
         )
 
 
+#: The tag on every assets bucket this tool created. Teardown empties and deletes no other.
+BUCKET_TAG = {"Key": "Workshop", "Value": "eval-skills-own-account"}
+
+
+def created_bucket(aws: Aws, bucket: str) -> bool:
+    """Whether this tool created ``bucket``, by the tag it puts on each one it creates.
+
+    Raises:
+        ClientError: The tags cannot be read; NoSuchBucket when the bucket is gone.
+    """
+    try:
+        found = aws.call("s3", "get_bucket_tagging", Bucket=bucket)
+    except ClientError as error:
+        if error_code(error) != "NoSuchTagSet":
+            raise
+        return False
+    return aws.dry_run or BUCKET_TAG in found.get("TagSet", [])
+
+
 def configure_new_bucket(aws: Aws, bucket: str, revision: str) -> None:
-    """Block public access, encrypt, require TLS and tag a bucket this run created."""
+    """Block public access, encrypt, require TLS and tag a bucket this run created.
+
+    The tag goes on first: a run that fails after it still leaves a bucket teardown may delete.
+    """
+    aws.call(
+        "s3",
+        "put_bucket_tagging",
+        Bucket=bucket,
+        Tagging={
+            "TagSet": [
+                BUCKET_TAG,
+                {"Key": "SourceRevision", "Value": revision},
+            ]
+        },
+    )
     aws.call(
         "s3",
         "put_public_access_block",
@@ -309,17 +342,6 @@ def configure_new_bucket(aws: Aws, bucket: str, revision: str) -> None:
         },
     )
     aws.call("s3", "put_bucket_policy", Bucket=bucket, Policy=json.dumps(tls_only_policy(bucket)))
-    aws.call(
-        "s3",
-        "put_bucket_tagging",
-        Bucket=bucket,
-        Tagging={
-            "TagSet": [
-                {"Key": "Workshop", "Value": "eval-skills-own-account"},
-                {"Key": "SourceRevision", "Value": revision},
-            ]
-        },
-    )
 
 
 def ensure_bucket(aws: Aws, bucket: str, revision: str) -> bool:
@@ -557,6 +579,24 @@ def remember_retained(aws: Aws, record: StackRecord, path: Path) -> None:
     save_record(record, path)
 
 
+def earlier_retained(stack: str, path: Path) -> list[dict[str, Any]]:
+    """What the record of an earlier stack of this name still lists, oldest first.
+
+    A new deploy replaces that record, and the names in it are known nowhere else once the stack
+    is gone.
+
+    Raises:
+        AwsError: The record exists but cannot be read; nothing was created.
+    """
+    try:
+        found = load_record(path)
+    except ValueError as error:
+        raise AwsError(str(error)) from error
+    if found is None or found.stack_name != stack:
+        return []
+    return [*found.earlier, found.retained]
+
+
 def deploy_stack(
     aws: Aws,
     stack: str,
@@ -578,10 +618,12 @@ def deploy_stack(
         AwsError: The stack did not reach CREATE_COMPLETE; the failed resources are listed.
     """
     url = parent_template_url(bucket, aws.region, prefix)
+    earlier = [] if record_path is None else earlier_retained(stack, record_path)
     stack_id = create_stack(aws, stack, url, stack_parameters(bucket, prefix, pins))
     record = None
     if record_path is not None and not aws.dry_run:
         record = initial_record(stack, stack_id, bucket, prefix, revision, aws.region)
+        record.earlier = earlier
         save_record(record, record_path)
     try:
         status = wait_for_stack(aws, stack, "CREATE_COMPLETE", CREATE_TIMEOUT_MINUTES)
@@ -721,6 +763,27 @@ def purge_bucket(aws: Aws, bucket: str) -> bool:
     return attempt(aws, "s3", "delete_bucket", ("NoSuchBucket",), Bucket=bucket)
 
 
+def remove_assets_bucket(aws: Aws, bucket: str) -> str:
+    """Empty and delete the assets bucket when this tool created it; say what happened.
+
+    ``--bucket`` may name a bucket that existed before the deploy. Everything else in it is
+    someone's, so it is left whole.
+    """
+    try:
+        ours = created_bucket(aws, bucket)
+    except ClientError as error:
+        if error_code(error) != "NoSuchBucket":
+            raise
+        return f"assets bucket {bucket}: already gone"
+    if not ours:
+        return (
+            f"assets bucket {bucket}: left as it is, because this tool did not create it; delete "
+            f"its releases/ folder yourself if nothing else uses it"
+        )
+    gone = purge_bucket(aws, bucket)
+    return f"assets bucket {bucket}: {'emptied and deleted' if gone else 'already gone'}"
+
+
 def remove_retained(aws: Aws, kept: Retained) -> list[str]:
     """Delete what the stack delete left. Returns a line for each thing removed or absent."""
     log = []
@@ -816,17 +879,18 @@ def merged_retained(live: Retained | None, record: StackRecord | None) -> Retain
     )
 
 
-def leftover_lines(kept: Retained, bucket: str, rerun: str) -> list[str]:
-    """What outlives the stack and the command that removes it."""
+def leftover_lines(stacks: list[Retained], bucket: str, rerun: str) -> list[str]:
+    """What outlives this stack, and earlier ones of its name, and the command that removes it."""
     lines = ["Left in your account (a stack delete does not remove these):"]
-    lines += [f"ECR repository {name}" for name in kept.repositories]
-    lines += [f"results bucket {name}" for name in kept.buckets]
-    lines += [f"results KMS key {name}" for name in kept.keys]
-    if kept.policy_name:
-        lines.append(f"CloudWatch Logs resource policy {kept.policy_name}")
-    if kept.log_group:
-        lines.append(f"Aurora PostgreSQL log group {kept.log_group}")
-    lines.append(f"assets bucket {bucket}")
+    for kept in stacks:
+        lines += [f"ECR repository {name}" for name in kept.repositories]
+        lines += [f"results bucket {name}" for name in kept.buckets]
+        lines += [f"results KMS key {name}" for name in kept.keys]
+        if kept.policy_name:
+            lines.append(f"CloudWatch Logs resource policy {kept.policy_name}")
+        if kept.log_group:
+            lines.append(f"Aurora PostgreSQL log group {kept.log_group}")
+    lines.append(f"assets bucket {bucket} (removed only when this tool created it)")
     lines.append(f"Remove all of them with: {rerun}")
     return lines
 
@@ -853,6 +917,7 @@ def teardown(
     """
     live = resolve_live(aws, stack)
     kept = merged_retained(live, record)
+    earlier = [Retained(workshop_id="", **left) for left in (record.earlier if record else [])]
     if live is None and not aws.dry_run:
         aws.say(f"stack {stack} does not exist; using the names in stack.json where there are any")
     else:
@@ -862,11 +927,10 @@ def teardown(
             failures = "\n  ".join(failed_resources(aws, stack)[:10])
             raise AwsError(f"stack {stack} ended {status}. Failed resources:\n  {failures}")
     if delete_bucket:
-        lines = remove_retained(aws, kept)
-        gone = purge_bucket(aws, bucket)
-        lines.append(f"assets bucket {bucket}: {'emptied and deleted' if gone else 'already gone'}")
+        lines = [line for left in (kept, *earlier) for line in remove_retained(aws, left)]
+        lines.append(remove_assets_bucket(aws, bucket))
     else:
-        lines = leftover_lines(kept, bucket, rerun)
+        lines = leftover_lines([kept, *earlier], bucket, rerun)
     if kept.unresolved and not aws.dry_run:
         lines.append(
             f"could not resolve: {', '.join(kept.unresolved)} (the stack is gone and there is no "

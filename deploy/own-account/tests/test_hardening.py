@@ -331,6 +331,7 @@ def gone_responses() -> dict:
     return {
         ("cloudformation", "describe_stacks"): GONE,
         ("s3", "list_object_versions"): {},
+        ("s3", "get_bucket_tagging"): {"TagSet": [aws.BUCKET_TAG]},
     }
 
 
@@ -467,6 +468,39 @@ def test_with_delete_bucket_teardown_removes_everything_it_listed() -> None:
         "delete_bucket",
     ):
         assert removal in ops
+
+
+@pytest.mark.parametrize(
+    "tags", [client_error("NoSuchTagSet"), {"TagSet": [{"Key": "Workshop", "Value": "another"}]}]
+)
+def test_teardown_never_touches_a_bucket_the_tool_did_not_create(tags: Any) -> None:
+    """``--bucket`` may name a team's own bucket, whose other objects must survive."""
+    responses = {
+        **gone_responses(),
+        ("s3", "get_bucket_tagging"): tags,
+        ("s3", "list_object_versions"): {"Versions": [{"Key": "backup.dump", "VersionId": "1"}]},
+    }
+    client, session, _ = make(responses)
+    kept = record(buckets=[])
+    out = aws.teardown(client, STACK, "team-bucket", delete_bucket=True, record=kept)
+    touched = [m for _, m, p in session.log if p.get("Bucket") == "team-bucket"]
+    assert touched == ["get_bucket_tagging"]
+    assert any("team-bucket: left as it is" in line for line in out)
+
+
+def test_a_second_deploy_keeps_what_the_first_left_for_the_teardown(tmp_path: Path) -> None:
+    path = tmp_path / "stack.json"
+    save_record(record(repositories=["old-repo"], keys=[], buckets=[]), path)
+    client, _, _ = make(tree_responses_for_record())
+    aws.deploy_stack(client, STACK, "bkt", "releases/r/", PINS, record_path=path)
+    saved = load_record(path)
+    assert saved is not None and saved.retained["repositories"] == ["repo-1"]
+    client, session, _ = make(gone_responses())
+    listed = aws.teardown(client, STACK, "bkt", delete_bucket=False, record=saved, rerun="cmd")
+    assert "ECR repository old-repo" in listed and "ECR repository repo-1" in listed
+    aws.teardown(client, STACK, "bkt", delete_bucket=True, record=saved)
+    removed = [p["repositoryName"] for _, m, p in session.log if m == "delete_repository"]
+    assert removed == ["repo-1", "old-repo"]
 
 
 def test_the_teardown_help_matches_the_two_paths() -> None:

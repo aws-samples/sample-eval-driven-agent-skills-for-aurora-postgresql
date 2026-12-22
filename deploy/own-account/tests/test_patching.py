@@ -1,7 +1,5 @@
 """Patch associations that reboot a new instance at launch, and the reboot read from its console."""
 
-import base64
-
 import patching
 from aws import Aws
 from fakes import FakeSession, client_error
@@ -16,7 +14,8 @@ LAUNCH_PATCH = {
     "ScheduleExpression": "rate(7 days)",
     "ApplyOnlyAtCronInterval": False,
 }
-#: The console lines of that reboot, 171 s after the host started.
+#: The console lines of that reboot, 171 s after the host started, as boto3 returns them: it
+#: decodes the service's base64 itself.
 CONSOLE = (
     "<13>Nov  9 07:42:55 eval-skills-bootstrap: line 469: 29669 Hangup  npm run build\n"
     "Cloud-init 22.2.2 received SIGTERM, exiting...\n"
@@ -109,7 +108,7 @@ def test_a_failed_setup_names_the_reboot_and_the_association() -> None:
         ("ec2", "describe_instances"): {
             "Reservations": [{"Instances": [{"InstanceId": "i-05fdb6218b9b42cb9"}]}]
         },
-        ("ec2", "get_console_output"): {"Output": base64.b64encode(CONSOLE.encode()).decode()},
+        ("ec2", "get_console_output"): {"Output": CONSOLE},
     }
     note = patching.host_reboot_note(make(responses), "efc598700")
     assert note.startswith("The Code Editor host i-05fdb6218b9b42cb9 rebooted 171 s after it")
@@ -119,6 +118,6 @@ def test_a_failed_setup_names_the_reboot_and_the_association() -> None:
 def test_a_host_that_never_rebooted_adds_nothing() -> None:
     responses = {
         ("ec2", "describe_instances"): {"Reservations": [{"Instances": [{"InstanceId": "i-1"}]}]},
-        ("ec2", "get_console_output"): {"Output": base64.b64encode(b"booted\n").decode()},
+        ("ec2", "get_console_output"): {"Output": "booted\n"},
     }
     assert patching.host_reboot_note(make(responses), "e1") == ""

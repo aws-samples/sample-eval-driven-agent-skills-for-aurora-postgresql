@@ -316,7 +316,9 @@ retains on purpose: the Runtime image repository in ECR; the evaluations results
 KMS key (scheduled for deletion, with a 7-day window), which exist only when the stack was created
 with `EvaluationProvider=agentcore`; the CloudWatch Logs resource policy
 `TransactionSearchXRayAccess-<WorkshopId>`; and Aurora's exported PostgreSQL log group. Last, it
-empties and deletes the assets bucket. Without `--delete-bucket` it deletes only the stack and
+empties and deletes the assets bucket, when the script created it. A bucket of your own that you
+named with `--bucket` is left as it is. If you deployed more than once, it also removes what the
+earlier stacks of that name left. Without `--delete-bucket` it deletes only the stack and
 lists those leftovers with the command that removes them. Measured teardown time, from
 `delete-stack` to the bucket gone: 43 minutes 3 seconds in us-east-1 and 37 minutes 20 seconds in
 us-west-2, most of it Aurora and the Code Editor host.

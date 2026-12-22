@@ -305,6 +305,7 @@ def tree_responses() -> dict:
         ("cloudformation", "describe_stacks"): lambda **kw: {"Stacks": [{"StackId": STACK_ID}]},
         ("cloudformation", "list_stack_resources"): listing,
         ("s3", "list_object_versions"): {"Versions": [{"Key": "k", "VersionId": "v"}]},
+        ("s3", "get_bucket_tagging"): {"TagSet": [aws.BUCKET_TAG]},
     }
 
 

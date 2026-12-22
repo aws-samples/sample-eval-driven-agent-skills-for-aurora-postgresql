@@ -7,7 +7,6 @@ unit that starts again on the next boot. These helpers say so before a deploy, a
 reboot when a deploy fails anyway.
 """
 
-import base64
 import re
 from typing import Any
 
@@ -127,10 +126,11 @@ def host_reboot_note(aws: Aws, workshop_id: str) -> str:
             Filters=[{"Name": "tag:Name", "Values": [f"eval-skills-{workshop_id}-editor"]}],
         ).get("Reservations", [])
         for instance in (i for r in reservations for i in r.get("Instances", [])):
+            # boto3 has already decoded the service's base64.
             raw = aws.call(
                 "ec2", "get_console_output", InstanceId=instance["InstanceId"], Latest=True
             ).get("Output", "")
-            uptime = console_reboot(base64.b64decode(raw).decode("utf-8", "replace"))
+            uptime = console_reboot(raw)
             if uptime is not None:
                 found = launch_patching(aws)
                 cause = (
