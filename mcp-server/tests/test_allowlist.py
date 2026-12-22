@@ -564,6 +564,43 @@ class TestBypassVectors:
     def test_set_tampering_blocked(self, sql):
         assert _blocked(sql) is True, f"SET tampering escaped: {sql}"
 
+    # ── PostgreSQL nests block comments; sqlparse and the regexes do not ──
+    @pytest.mark.parametrize(
+        ("sql", "reason"),
+        [
+            ("VACUUM /*/**/ orders --*/ FULL orders", "VACUUM FULL"),
+            ("REINDEX /*/**/ INDEX i --*/ SCHEMA CONCURRENTLY public", "Only REINDEX INDEX"),
+            ("REINDEX /*/**/ INDEX i --*/ DATABASE CONCURRENTLY app", "Only REINDEX INDEX"),
+            ("CREATE INDEX /*/**/ i ON t (a) --*/ j ON t ((length(a)))", "expression indexes"),
+            ("CREATE INDEX /*/**/ i ON t (a) --*/ j ON t (a) WHERE a <> ''", "Partial indexes"),
+            ("SET /*/**/ application_name = x --*/ ROLE other_role", "SET role"),
+            ("SET /*/**/ application_name = x --*/ search_path = evil", "SET search_path"),
+            ("SET /*/**/ statement_timeout = 5 --*/ lock_timeout = 0", "disables the timeout"),
+            ("SET statement_timeout = '0h'", "whole duration"),
+            ("SET statement_timeout = '400us'", "whole duration"),
+            ("SET statement_timeout = '1.5h'", "whole duration"),
+        ],
+    )
+    def test_a_rule_reads_what_postgresql_runs(self, sql, reason):
+        assert reason in (block_reason(sql) or "allowed")
+
+    @pytest.mark.parametrize(
+        "sql",
+        [
+            "VACUUM /* nightly */ (ANALYZE) orders",
+            "REINDEX /* bloat */ INDEX CONCURRENTLY orders_idx",
+            "CREATE UNIQUE INDEX /* new */ CONCURRENTLY i ON orders (a, b DESC) INCLUDE (c)",
+            "SET /* bound it */ statement_timeout = '5 s'",
+            "RESET application_name",
+        ],
+    )
+    def test_an_ordinary_comment_changes_nothing(self, sql):
+        assert block_reason(sql) is None
+
+    @pytest.mark.parametrize("call", ["trim(query)", "trim(LEADING FROM query)", "rtrim(query)"])
+    def test_trim_is_a_permitted_read_function(self, call):
+        assert block_reason(f"SELECT {call} FROM pg_stat_activity") is None
+
     # ── REINDEX SYSTEM/DATABASE (catalog-wide locks) ─────────────────
     @pytest.mark.parametrize(
         "sql",

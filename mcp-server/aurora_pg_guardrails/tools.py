@@ -691,7 +691,8 @@ def get_session_census(executor: SqlExecutor) -> dict:
     }
 
 
-# For each granted lock holder on the named relation, count how many other
+# One row per session holding a lock on the named relation, with every mode it holds (a session that
+# read a row FOR UPDATE and then updated it holds two): count how many other
 # sessions are blocked behind it via pg_blocking_pids — the blast radius a
 # termination decision must see before it runs.
 _RELATION_LOCK_CENSUS_SQL_TEMPLATE = """
@@ -701,7 +702,7 @@ SELECT
     act.application_name,
     act.state,
     cls.relname                                        AS relation,
-    holder.mode,
+    string_agg(DISTINCT holder.mode, ', ')             AS mode,
     extract(epoch from (now() - act.xact_start))::int  AS txn_seconds,
     (SELECT count(*)
      FROM pg_stat_activity waiter
@@ -714,6 +715,8 @@ JOIN pg_stat_activity act ON act.pid = holder.pid
 WHERE n.nspname = '{schema}'
   AND cls.relname = '{table}'
   AND holder.granted
+GROUP BY holder.pid, act.usename, act.application_name, act.state, cls.relname, act.xact_start,
+         act.query
 ORDER BY sessions_blocked DESC, holder.pid
 LIMIT 50
 """

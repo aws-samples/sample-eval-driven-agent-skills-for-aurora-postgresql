@@ -587,6 +587,7 @@ _GUARD_NODE_CLASSES: frozenset[str] = frozenset(
         "ExplainStmt",
         "FuncCall",
         "IndexStmt",
+        "Integer",
         "JoinExpr",
         "RangeVar",
         "ReindexStmt",
@@ -1157,6 +1158,7 @@ _ALLOWED_READ_FUNCTIONS: frozenset[str] = frozenset(
         "avg",
         "bool_and",
         "bool_or",
+        "btrim",
         "ceil",
         "ceiling",
         "char_length",
@@ -1168,18 +1170,20 @@ _ALLOWED_READ_FUNCTIONS: frozenset[str] = frozenset(
         "least",
         "length",
         "lower",
+        "ltrim",
         "nullif",
         # Normalizes query text from pg_stat_activity (whitespace runs to one space) in the
         # Midweek and Sunday agents' blocker and horizon reads; a pure string rewrite.
         "regexp_replace",
         "replace",
         "right",
+        # PostgreSQL parses trim(x) as btrim, and its LEADING and TRAILING forms as ltrim and rtrim.
+        "rtrim",
         "split_part",
         "substr",
         "substring",
         "sum",
         "to_char",
-        "trim",
         "upper",
     }
 )
@@ -2152,13 +2156,13 @@ def _statement_allowed_reason(stmt: Statement) -> str | None:
     if head == "EXPLAIN":
         return _explain_statement_reason(stmt, node)
     if head in ("SET", "RESET"):
-        return _set_allowed_reason(stmt, tokens)
+        return _set_allowed_reason(stmt, tokens) or _set_node_reason(node)
     if head == "CREATE":
         return _create_index_reason(stmt, node, tokens)
     if head == "REINDEX":
         return _reindex_reason(stmt, node, tokens)
     if head in ("VACUUM", "ANALYZE"):
-        return _catalog_target_block_reason(stmt, node, head)
+        return _catalog_target_block_reason(stmt, node, head) or _maintenance_form_reason(node)
     return f"{head} is not on the allowlist of permitted statements"
 
 
@@ -2181,7 +2185,7 @@ def _reindex_reason(stmt: Statement, node: Any, tokens: list[str]) -> str | None
     nxt = tokens[1] if len(tokens) > 1 else ""
     if nxt not in ("INDEX", "CONCURRENTLY"):
         return "Only REINDEX INDEX is permitted (REINDEX SYSTEM/DATABASE/SCHEMA is blocked)"
-    return _catalog_target_block_reason(stmt, node, "REINDEX")
+    return _catalog_target_block_reason(stmt, node, "REINDEX") or _maintenance_form_reason(node)
 
 
 def _create_index_reason(stmt: Statement, node: Any, tokens: list[str]) -> str | None:
@@ -2191,8 +2195,10 @@ def _create_index_reason(stmt: Statement, node: Any, tokens: list[str]) -> str |
         return "Only CREATE INDEX is permitted (statement type not on the allowlist)"
     # Functional/expression indexes EXECUTE an expression at build time, and
     # an index on a catalog relation is never a workshop remediation.
-    return _catalog_target_block_reason(stmt, node, "CREATE INDEX") or (
-        _index_expression_block_reason(stmt)
+    return (
+        _catalog_target_block_reason(stmt, node, "CREATE INDEX")
+        or _maintenance_form_reason(node)
+        or _index_expression_block_reason(stmt)
     )
 
 
@@ -2296,6 +2302,27 @@ def _names_a_catalog(target: Any) -> bool:
         or schema == "information_schema"
         or target.relname.lower() == "information_schema"
     )
+
+
+def _maintenance_form_reason(node: Any) -> str | None:
+    """Refuse the forms of VACUUM, REINDEX and CREATE INDEX that rewrite, sweep or execute, read
+    from PostgreSQL's tree.
+
+    PostgreSQL nests block comments and sqlparse does not, so ``VACUUM /*/**/ t --*/ FULL t`` is a
+    plain VACUUM to the token rules and the regexes and a table rewrite to the server."""
+    if isinstance(node, ast.VacuumStmt):
+        if any(option.defname == "full" for option in node.options or ()):
+            return "VACUUM FULL is not permitted (exclusive-lock table rewrite)"
+    elif isinstance(node, ast.ReindexStmt):
+        if node.kind != "REINDEX_OBJECT_INDEX":
+            return "Only REINDEX INDEX is permitted (REINDEX SYSTEM/DATABASE/SCHEMA is blocked)"
+    elif isinstance(node, ast.IndexStmt):
+        if node.whereClause is not None:
+            return "Partial indexes are not permitted (predicate execution)"
+        columns = (*(node.indexParams or ()), *(node.indexIncludingParams or ()))
+        if any(column.expr is not None for column in columns):
+            return "Functional/expression indexes are not permitted (build-time code execution)"
+    return None
 
 
 def _catalog_target_block_reason(stmt: Statement, node: Any, verb: str) -> str | None:
@@ -2434,6 +2461,30 @@ def _set_allowed_reason(stmt: Statement, tokens: list[str]) -> str | None:
                     f"SET {param} above {_TIMEOUT_CEILING_MS // 1000}s is not permitted "
                     "(the executor bounds every statement at that limit)"
                 )
+    return None
+
+
+def _set_node_reason(node: Any) -> str | None:
+    """The SET rules again on what PostgreSQL's tree says is set, whatever a comment hides from
+    ``_set_allowed_reason``. A timeout needs a whole duration from 1 ms to the ceiling: PostgreSQL
+    rounds ``'0h'`` or ``'400us'`` to 0, which disables it."""
+    name = (node.name or "").lower()
+    if name not in _ALLOWED_SET_PARAMS:
+        return f"SET {name or 'ALL'} is not permitted (only session-hygiene timeouts are allowed)"
+    if name not in _TIMEOUT_SET_PARAMS:
+        return None
+    values: tuple[Any, ...] = node.args or ()
+    constant = values[0] if len(values) == 1 else None
+    value = constant.val if isinstance(constant, ast.A_Const) else None
+    if isinstance(value, ast.Integer):
+        literal = str(value.ival)
+    else:
+        literal = str(value.sval).strip() if isinstance(value, ast.String) else ""
+    if not 1 <= _timeout_milliseconds(literal) <= _TIMEOUT_CEILING_MS:
+        return (
+            f"SET {name} needs a whole duration from 1ms to {_TIMEOUT_CEILING_MS // 1000}s, "
+            "such as '5s' (0 disables the timeout)"
+        )
     return None
 
 

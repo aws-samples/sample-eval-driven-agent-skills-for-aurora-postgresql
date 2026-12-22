@@ -449,7 +449,7 @@ def test_degradation_is_visible_in_diagnostics_not_just_in_the_return() -> None:
 
 def test_the_timeout_budget_is_declared_and_applied(monkeypatch: pytest.MonkeyPatch) -> None:
     # Must fail if the constants are declared but the transport still carries
-    # `boto_config`'s shared 5s/30s/4-adaptive budget — shipping that budget
+    # `boto_config`'s shared 5s/50s/4-adaptive budget — shipping that budget
     # under a 3/5/2 label is exactly the defect this test exists to catch, and
     # a test that only checked the constants' own values (as Task 2's original
     # plan did) would pass regardless of what the client actually uses.

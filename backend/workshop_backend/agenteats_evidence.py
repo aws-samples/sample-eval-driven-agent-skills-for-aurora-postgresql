@@ -157,7 +157,7 @@ def captured_activity_event(
 
 
 #: Timeout budget for live evidence reads, built by `_live_evidence_executor`
-#: rather than the shared `boto_config` budget (5s connect / 30s read / 4
+#: rather than the shared `boto_config` budget (5s connect / 50s read / 4
 #: adaptive attempts) every other guarded tool uses. Only
 #: `EVIDENCE_CONNECT_TIMEOUT_S` binds both transports: `EVIDENCE_READ_TIMEOUT_S`
 #: and `EVIDENCE_MAX_ATTEMPTS` bind the Data API transport only. The psycopg

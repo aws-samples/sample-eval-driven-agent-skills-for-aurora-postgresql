@@ -112,6 +112,7 @@ class TestIsNonTransactional:
             "VACUUM orders",
             "VACUUM (ANALYZE) orders",
             "CREATE INDEX CONCURRENTLY idx ON orders (id)",
+            "CREATE UNIQUE INDEX CONCURRENTLY idx ON orders (id)",
             "DROP INDEX CONCURRENTLY idx",
             "REINDEX INDEX CONCURRENTLY idx",
         ],

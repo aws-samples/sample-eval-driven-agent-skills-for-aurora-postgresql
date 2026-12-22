@@ -791,6 +791,7 @@ class TestGetRelationLockCensus:
         assert len(ex.executed) == 1
         sql = ex.executed[0]
         assert "pg_blocking_pids" in sql
+        assert "GROUP BY holder.pid" in sql, "one row per session, however many modes it holds"
         assert "pg_locks" in sql and "pg_stat_activity" in sql and "pg_class" in sql
         assert "'payments'" in sql
 

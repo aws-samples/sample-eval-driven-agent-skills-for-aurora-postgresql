@@ -34,7 +34,7 @@ _MAX_IDENTIFIER_BYTES = 63
 # that issues one of these must run it at the top level (autocommit) rather
 # than wrapping it in BEGIN/COMMIT, or the server returns SQLSTATE 25001.
 _NON_TRANSACTIONAL_RE = re.compile(
-    r"^\s*(VACUUM|CREATE\s+INDEX\s+CONCURRENTLY|DROP\s+INDEX\s+CONCURRENTLY|"
+    r"^\s*(VACUUM|CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY|DROP\s+INDEX\s+CONCURRENTLY|"
     r"REINDEX\s+(?:.*\s+)?CONCURRENTLY|CREATE\s+DATABASE|DROP\s+DATABASE|"
     r"CREATE\s+TABLESPACE|DROP\s+TABLESPACE|ALTER\s+SYSTEM|CLUSTER)\b",
     re.IGNORECASE,

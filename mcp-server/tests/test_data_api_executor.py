@@ -165,3 +165,12 @@ class TestParseTypedRecords:
             "records": [[{"longValue": 999}]],
         }
         assert _parse_response(response) == [{"a": 1}]
+
+
+def test_the_client_outwaits_the_data_apis_own_call_limit():
+    """The Data API ends a call at 45 s. A client that gives up first has botocore send the statement
+    again while the first may still run."""
+    pytest.importorskip("botocore")
+    from aurora_pg_guardrails.boto_config import boto_config
+
+    assert boto_config().read_timeout > 45
