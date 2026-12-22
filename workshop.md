@@ -155,7 +155,7 @@ the reset's use of its resend rule. None has run on an event; the app, the lanes
   re:Invent event ran (`052ba4f9`) and in every build since; the served route shows the 404, and no
   event run recorded trying the form. The browser suites replace the relay, so they passed. The relay now takes that one query, with a well-formed ID, on that one route.
 - **Live runs.** Start over after Sunday's workers died no longer leaves the replication slot
-  refused for good; while any worker still runs, the slot stays in use. An interrupted Sunday checkout records its committed order, so Finish does not
+  refused for good, and it refuses while any worker still runs, a finished run's included. An interrupted Sunday checkout records its committed order, so Finish does not
   count it as unexpected. A retried Start incident starts its own progress record. Start incident
   refuses a Sunday run whose healthy window never finished. A Friday test order is refused while a
   Sunday run is live, because Sunday's consumer stops for good on another run's order. `stop`
@@ -164,9 +164,9 @@ the reset's use of its resend rule. None has run on an event; the app, the lanes
   comments and `sqlparse` does not, so `VACUUM /*/**/ t --*/ FULL t` passed as a plain VACUUM. The
   agent's read path already used the tree and was not affected. A timeout must be a whole duration
   from 1 ms, because PostgreSQL rounds `'400us'` to 0. `trim()` is permitted, as the list intended.
-- **The testing kit scrubs the free text in `evidence/learning-record.json`**: the agent's answers
-  and the participant's quotes, reasons, decision and takeaway, as it already did in
-  `comparison.json`.
+- **The testing kit scrubs `evidence/learning-record.json`'s answers, quotes, reasons, decision and
+  takeaway**, as it already did in `comparison.json`. The participant's own files, the frozen
+  rubric's text included, still travel as they saved them.
 - **A status read no longer fails while a command saves.** Commands replace their records, and a
   file replaced between its open and its check has no name left, which the hard-link guard refused.
   Under a constant writer 281 of 1,179 reads failed; now none do. A real hard link is still refused.

@@ -477,15 +477,16 @@ def init_command(args: argparse.Namespace, folder: Path) -> int:
     return 0
 
 
-def archive_slot_use(ledger: Path) -> None:
-    """Say in Sunday's slot record that its unfinished run was archived with no worker left.
+def archive_slot_use(ledger: Path, run: str | None) -> None:
+    """Say in Sunday's slot record that ``run``, which never released it, was archived with no
+    worker left. A record of any other run is not this start-over's to change.
 
     A run whose workers died (a host restart, the lifetime's end) never released the slot, and
     ``live sunday stop`` cannot reach a run that has moved. Without this every later start would
     refuse the slot as still in use.
     """
     record = json.loads(ledger.read_text())
-    if record.get("state") != "IN_USE":
+    if record.get("state") != "IN_USE" or record.get("last_run") != run:
         return
     temporary = ledger.with_name(f".{ledger.name}.{uuid4().hex[:8]}")
     temporary.write_text(json.dumps({**record, "state": "ARCHIVED"}, indent=2) + "\n")
@@ -512,14 +513,13 @@ def start_over_command(args: argparse.Namespace, folder: Path) -> int:
         raise ValueError(
             f"Your {shown_lab(args.scenario)} run's files cannot be read safely; nothing was moved."
         ) from None
-    if state in WORKER_STATES:
+    run, surviving = lane.running_workers(args.workspace, args.scenario)
+    # A finished run can still own a worker that never stopped, and only ``stop`` can reach it.
+    if state in WORKER_STATES or surviving:
         raise ValueError(
             "Your run still has workers. Reset the run first (live <lab> stop), then start over; "
             "nothing was moved."
         )
-    # Read before anything moves. A finished run can still own a worker that never stopped, and one
-    # whose files cannot be read may own any: its slot stays in use.
-    abandoned = state != "unknown" and not lane.running_workers(args.workspace, args.scenario)[1]
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     target = args.workspace / ARCHIVE / f"{folder.name}-{stamp}-{uuid4().hex[:8]}"
     target.mkdir(parents=True)
@@ -529,8 +529,8 @@ def start_over_command(args: argparse.Namespace, folder: Path) -> int:
             for child in sorted(entry.iterdir()):
                 if child.name in DATABASE_RECORDS:
                     shutil.copy2(child, target / "live" / child.name)
-                    if abandoned:
-                        archive_slot_use(child)
+                    if state != "unknown":
+                        archive_slot_use(child, run)
                 elif child.name not in LOCK_FILES:
                     child.rename(target / "live" / child.name)
         else:

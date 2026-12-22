@@ -131,7 +131,8 @@ KIT_CONTENTS = (
     (
         "evidence/learning-record.json",
         ALWAYS,
-        "Your evaluation record: each step you ran, and whether it is still current.",
+        "Your evaluation record: each step you ran, and whether it is still current. Text in it is "
+        "scrubbed as in `comparison.json`; read it before you share it.",
     ),
     (
         "evidence/comparison.json",
@@ -264,9 +265,10 @@ FREE_TEXT = frozenset({"answer", "quote", "reason", "markdown"})
 
 
 def _shareable(value):
-    """The learning record as the kit carries it: every free-text field scrubbed, wherever it is,
-    as ``comparison.json``'s are. Hashes and file names stay whole, because both can hold twelve
-    digits in a row."""
+    """The learning record as the kit carries it: ``FREE_TEXT`` scrubbed wherever it is, as
+    ``comparison.json``'s is. Other fields stay whole: a hash or a record's file name can hold
+    twelve digits in a row, and the frozen rubric's text is the participant's own file, which the
+    kit also carries as saved."""
     if isinstance(value, dict):
         return {
             key: scrub(item) if key in FREE_TEXT and isinstance(item, str) else _shareable(item)

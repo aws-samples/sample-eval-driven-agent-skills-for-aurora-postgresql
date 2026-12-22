@@ -84,7 +84,7 @@ The export never adds a file this table does not list.
 | `README.md` | Always | This file. |
 | `PLAYBOOK.md` | Always | How to test an agent for a new incident in your own service. |
 | `LICENSE` | Always | The workshop's license. |
-| `evidence/learning-record.json` | Always | Your evaluation record: each step you ran, and whether it is still current. |
+| `evidence/learning-record.json` | Always | Your evaluation record: each step you ran, and whether it is still current. Text in it is scrubbed as in `comparison.json`; read it before you share it. |
 | `evidence/comparison.json` | Once a live comparison has both reviews on both answers | Your latest graded comparison: the seven checks, each reviewer's grade, reason and quotes, and the two final answers. No tool output or trace. |
 | `evidence/frozen-package.json` | Once your rubric is frozen and still current | The frozen expected behavior and rubric, with their SHA-256 and the captured incident's. |
 | `evidence/journal.json` | Once you have run a command | Your run journal: each command, its times, exit code and the files it changed. |

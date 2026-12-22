@@ -25,7 +25,8 @@ TEARDOWN_HELP = (
     "delete the stack, then list what a stack delete leaves behind (the ECR repository, the "
     "results bucket and key, the Logs resource policy, the Aurora log group and the assets "
     "bucket); "
-    "with --delete-bucket also remove all of those"
+    "with --delete-bucket also remove all of those, except an assets bucket this tool did not "
+    "create"
 )
 
 

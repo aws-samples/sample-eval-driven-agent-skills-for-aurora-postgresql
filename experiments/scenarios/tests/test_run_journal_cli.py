@@ -360,7 +360,8 @@ def test_a_live_lab_whose_runtime_cannot_load_stops_without_a_record(
 
 def seed_run(workspace, folder, *, workers):
     """A current run as the lanes record it: with live workers, or stopped."""
-    run = f"midweek-{datetime.now(UTC):%Y%m%dT%H%M%SZ}-0123abcd"
+    lab = "superbowl" if "sunday" in folder else "midweek"
+    run = f"{lab}-{datetime.now(UTC):%Y%m%dT%H%M%SZ}-0123abcd"
     live = workspace / folder / "live"
     (live / run).mkdir(parents=True)
     (live / "current.txt").write_text(run + "\n")
@@ -413,9 +414,9 @@ def test_start_over_frees_the_slot_of_a_run_whose_workers_died(tmp_path):
     import superbowl_runtime
 
     cli(tmp_path, "init", "superbowl")
-    seed_run(tmp_path, "03-super-bowl-sunday", workers=False)
+    run = seed_run(tmp_path, "03-super-bowl-sunday", workers=False)
     live = tmp_path / "03-super-bowl-sunday" / "live"
-    record = {"database": "workshop", "state": "IN_USE", "last_run": "superbowl-old"}
+    record = {"database": "workshop", "state": "IN_USE", "last_run": run}
     (live / superbowl_runtime.SLOT_LEDGER).write_text(json.dumps(record))
     assert cli(tmp_path, "start-over", "superbowl").returncode == 0
     kept = json.loads((live / superbowl_runtime.SLOT_LEDGER).read_text())
@@ -433,31 +434,37 @@ def test_start_over_frees_the_slot_of_a_run_whose_workers_died(tmp_path):
     assert superbowl_runtime.slot_plan(slot, kept, "workshop") == "reuse"
 
 
-def test_start_over_keeps_the_slot_in_use_while_a_finished_run_s_worker_survives(
-    tmp_path, monkeypatch
-):
-    """Finish writes its receipt even when a consumer never stopped, and that consumer may still
-    read the slot."""
+def test_start_over_refuses_while_a_finished_run_s_worker_survives(tmp_path, monkeypatch):
+    """Finish writes its receipt even when a consumer never stopped. Only ``stop`` reaches that
+    consumer, and only while its run is still the current one."""
     import argparse
     import importlib.util
 
-    import superbowl_runtime
     from workshop_backend import workspace_files
 
     spec = importlib.util.spec_from_file_location("start_over_cli", SCRIPT)
     cli_module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cli_module)
-
     folder = tmp_path / "03-super-bowl-sunday"
-    seed_run(tmp_path, folder.name, workers=False)
-    ledger = folder / "live" / superbowl_runtime.SLOT_LEDGER
-    ledger.write_text(json.dumps({"state": "IN_USE", "last_run": "superbowl-old"}))
+    run = seed_run(tmp_path, folder.name, workers=False)
     monkeypatch.setattr(workspace_files, "live_body", lambda *a: {"state": "finished"})
-    monkeypatch.setattr(cli_module.lane, "running_workers", lambda *a: ("run", ["consumer"]))
-    monkeypatch.setattr(cli_module, "init_command", lambda args, folder: 0)
+    monkeypatch.setattr(cli_module.lane, "running_workers", lambda *a: (run, ["consumer"]))
     arguments = argparse.Namespace(workspace=tmp_path, scenario="superbowl")
-    assert cli_module.start_over_command(arguments, folder) == 0
-    assert json.loads(ledger.read_text())["state"] == "IN_USE"
+    with pytest.raises(ValueError, match="still has workers"):
+        cli_module.start_over_command(arguments, folder)
+    assert (folder / "live" / "current.txt").exists() and not (tmp_path / ".archive").exists()
+
+
+def test_start_over_leaves_a_slot_record_of_another_run_alone(tmp_path):
+    import superbowl_runtime
+
+    cli(tmp_path, "init", "superbowl")
+    live = tmp_path / "03-super-bowl-sunday" / "live"
+    live.mkdir(parents=True, exist_ok=True)
+    record = {"database": "workshop", "state": "IN_USE", "last_run": "superbowl-another"}
+    (live / superbowl_runtime.SLOT_LEDGER).write_text(json.dumps(record))
+    assert cli(tmp_path, "start-over", "superbowl").returncode == 0
+    assert json.loads((live / superbowl_runtime.SLOT_LEDGER).read_text()) == record
 
 
 def test_start_over_keeps_sunday_s_slot_record_so_the_next_run_reuses_the_slot(tmp_path):

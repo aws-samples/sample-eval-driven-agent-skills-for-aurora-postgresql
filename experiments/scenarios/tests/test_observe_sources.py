@@ -492,3 +492,29 @@ def test_watch_keeps_its_newest_twelve_calls_of_fifty_spans_and_each_calls_resul
     assert len(calls) == 12
     assert (calls[0]["result"], calls[0]["status"]) == ("No rows.", "success")
     assert agent["spans"]["lag"]["spans"] == 15
+
+
+def test_a_record_file_replaced_while_it_is_read_is_no_hard_link(tmp_path, monkeypatch):
+    """Commands replace their records while the page polls them."""
+    record = tmp_path / "events.jsonl"
+    record.write_text('{"n": 1}\n')
+    real = observe.os.open
+
+    def open_then_replace(name, *args, **options):
+        handle = real(name, *args, **options)
+        if name == "events.jsonl":
+            newer = tmp_path / "newer"
+            newer.write_text('{"n": 2}\n')
+            newer.replace(record)
+        return handle
+
+    folder = real(tmp_path, observe.os.O_RDONLY)
+    try:
+        monkeypatch.setattr(observe.os, "open", open_then_replace)
+        assert observe.tail_records(folder, "events.jsonl") == [{"n": 1}]
+        monkeypatch.setattr(observe.os, "open", real)
+        (tmp_path / "second-name").hardlink_to(record)
+        with pytest.raises(observe.Linked):
+            observe.tail_records(folder, "events.jsonl")
+    finally:
+        observe.os.close(folder)
