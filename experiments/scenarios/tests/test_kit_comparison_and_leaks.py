@@ -324,14 +324,12 @@ def grade_answers(loop, tmp_path):
     quote = f"The cluster is {RDS_HOST}"
     reason = f"It names {ACCOUNT} and omits the required independent check."
     label = {"grade": "FAIL", "quote": quote, "reason": reason}
-    # The kit also carries this file as the participant wrote it, so it is emptied after grading.
     grades = loop.folder / "response-grades.json"
     grades.write_text(json.dumps({"baseline": label, "skill": label}))
     loop.compare()
     loop.held_out()
     loop.decide("revise", f"The host {RDS_HOST} still needs an independent recovery receipt.")
     loop.takeaway()
-    grades.unlink()
 
 
 def test_no_exported_file_holds_a_private_string(loop, tmp_path, monkeypatch):
@@ -344,6 +342,10 @@ def test_no_exported_file_holds_a_private_string(loop, tmp_path, monkeypatch):
     assert "independent recovery receipt" in record["records"]["decide"]["reason"]
     assert "evidence/comparison.json" in files
     assert any(name.startswith(("mcp-server/", "agent/", "examples/", "week/")) for name in files)
+    # The participant's own grades travel as they saved them, exact quotes included; the kit's
+    # README says to read them before sharing.
+    assert "response-grades.json" in (ROOT / "workshop/exercises/testing-kit-readme.md").read_text()
+    assert files.pop("response-grades.json")
     for name, text in files.items():
         for secret in SECRETS:
             assert secret not in text, f"{name} holds {secret}"

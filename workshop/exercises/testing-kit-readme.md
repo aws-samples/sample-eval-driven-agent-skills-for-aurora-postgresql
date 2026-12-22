@@ -149,7 +149,9 @@ The name of a removed setting stays, so you can see what was there. Left in on p
 versions, timestamps, log sequence numbers, UUIDs (an order, a comparison and an event look the
 same) and public IP addresses (they cannot be told from a four-part version number, and the
 workshop's hosts have none). The check only knows these shapes. **Read `evidence/comparison.json`
-before you share it.** A name the check does not know stays in.
+before you share it, and `response-grades.json` if you graded the answers.** A name the check does
+not know stays in, and `response-grades.json` is your own file, copied as you saved it: its quotes
+are the agent's exact words.
 
 If a record of a comparison could not be read, `manifest.json` lists it under `comparison_skipped`
 with the reason, and the kit is built without it.

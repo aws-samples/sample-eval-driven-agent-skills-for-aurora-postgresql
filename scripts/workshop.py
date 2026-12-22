@@ -517,6 +517,9 @@ def start_over_command(args: argparse.Namespace, folder: Path) -> int:
             "Your run still has workers. Reset the run first (live <lab> stop), then start over; "
             "nothing was moved."
         )
+    # Read before anything moves. A finished run can still own a worker that never stopped, and one
+    # whose files cannot be read may own any: its slot stays in use.
+    abandoned = state != "unknown" and not lane.running_workers(args.workspace, args.scenario)[1]
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     target = args.workspace / ARCHIVE / f"{folder.name}-{stamp}-{uuid4().hex[:8]}"
     target.mkdir(parents=True)
@@ -526,7 +529,7 @@ def start_over_command(args: argparse.Namespace, folder: Path) -> int:
             for child in sorted(entry.iterdir()):
                 if child.name in DATABASE_RECORDS:
                     shutil.copy2(child, target / "live" / child.name)
-                    if state != "unknown":
+                    if abandoned:
                         archive_slot_use(child)
                 elif child.name not in LOCK_FILES:
                     child.rename(target / "live" / child.name)

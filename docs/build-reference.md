@@ -2509,6 +2509,22 @@ lines under bash with stubbed `install` and `sha256sum`.
 
 Delete an item when a change closes it.
 
+- **Found by the 22 December 2026 code review, not fixed.**
+  - **For the maintainer to decide.** The seven vendored diagnostic tools reach the model with only
+    their names as descriptions, in both runs of every comparison: `apg_investigation_agent.py`
+    joins each docstring with `+`, which Python does not keep as a docstring. Restoring them changes
+    what the agent reads, so it needs a fresh event.
+  - The vendored `execute_read_only_db_query` refuses a valid read that starts with a comment or a
+    parenthesis, after both guards allowed it (Low; not seen in the recorded runs).
+  - The SQL allow list refuses a read whose string literal holds `--` (Low; it fails closed).
+  - A failed storefront checkout with a `request_id` writes no `checkout_attempts` row, because the
+    recorder shares the transaction that failed (Low; no participant screen reads the table).
+  - The editor launcher cannot replace a host that EC2 no longer describes: the stack update fails
+    on `InvalidInstanceID.NotFound` (Low; the launcher is shared with two other workshops).
+  - Midweek's test order can commit unrecorded if its read-back query fails (Low; a window of
+    milliseconds).
+  - CI does not run `cfn-lint` on `deploy/templates/`; only the Studio gates do.
+
 - **The `minimatch` override can go (Low).** typescript-eslint 8.74.0 requires `minimatch
   ^11.0.1`, the exit `scripts/dependency-advisories.test.mjs` records for the override scoped to
   `@typescript-eslint/typescript-estree` (now 11.0.10). Upgrading from 8.67.0 and dropping the

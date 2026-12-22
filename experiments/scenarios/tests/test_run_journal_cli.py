@@ -433,6 +433,33 @@ def test_start_over_frees_the_slot_of_a_run_whose_workers_died(tmp_path):
     assert superbowl_runtime.slot_plan(slot, kept, "workshop") == "reuse"
 
 
+def test_start_over_keeps_the_slot_in_use_while_a_finished_run_s_worker_survives(
+    tmp_path, monkeypatch
+):
+    """Finish writes its receipt even when a consumer never stopped, and that consumer may still
+    read the slot."""
+    import argparse
+    import importlib.util
+
+    import superbowl_runtime
+    from workshop_backend import workspace_files
+
+    spec = importlib.util.spec_from_file_location("start_over_cli", SCRIPT)
+    cli_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli_module)
+
+    folder = tmp_path / "03-super-bowl-sunday"
+    seed_run(tmp_path, folder.name, workers=False)
+    ledger = folder / "live" / superbowl_runtime.SLOT_LEDGER
+    ledger.write_text(json.dumps({"state": "IN_USE", "last_run": "superbowl-old"}))
+    monkeypatch.setattr(workspace_files, "live_body", lambda *a: {"state": "finished"})
+    monkeypatch.setattr(cli_module.lane, "running_workers", lambda *a: ("run", ["consumer"]))
+    monkeypatch.setattr(cli_module, "init_command", lambda args, folder: 0)
+    arguments = argparse.Namespace(workspace=tmp_path, scenario="superbowl")
+    assert cli_module.start_over_command(arguments, folder) == 0
+    assert json.loads(ledger.read_text())["state"] == "IN_USE"
+
+
 def test_start_over_keeps_sunday_s_slot_record_so_the_next_run_reuses_the_slot(tmp_path):
     """The orders_cdc slot outlives the participant's work; its record must too, or the next
     Start traffic finds a slot it did not create and refuses (14 October 2026 test event)."""

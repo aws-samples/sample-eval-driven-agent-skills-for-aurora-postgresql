@@ -139,20 +139,23 @@ The accepted takeaway is **practical agent skills, an evaluation harness and a r
 for testing database agents**. The workshop covers these three incidents; replica lag and query plan regression
 are outside its lab scope.
 
-## A full code review and its fixes, 22 December 2026
+## A code review and its fixes, 22 December 2026
 
-Eight independent reads covered the app, backend, live lanes, agents, guardrails, exercises,
-scenario packages and deploy path, and a ninth read the fixes. Each fix has a test that fails on
+Eight independent reads covered the app's server and logic, the backend, live lanes, agents,
+guardrails, exercises and deploy path, and a ninth read the fixes. Not read: `agenteats/agenteats/`,
+most of `scenarios/aurora_pg_scenarios/agenteats/`, `experiments/`, `live_run.py`, `rehearsal.py`
+and most of the app's presentation components. Each fix has a test that fails on
 the earlier code except four in the app's hooks and controls, which have no test harness: the fast
 track poll, the recall of a running command after a reload, the comparison kept on a refusal and
 the reset's use of its resend rule. None has run on an event; the app, the lanes and the guardrails reach one only through a Studio build.
 
 - **Save my grades could not work in the app.** Its form asks for the comparison list with
-  `?include=<comparison ID>`, and the relay answered 404 to any query, so the form always read
-  "The list of your comparisons could not be read". The browser suites replace the relay, so they
-  passed. The relay now takes that one query, with a well-formed ID, on that one route.
+  `?include=<comparison ID>`, and the relay answered 404 to any query, so the form read "The list
+  of your comparisons could not be read". Both halves date from 22 November and are in the golden
+  build's source (`630382a6`); the served route shows the 404, and no event run recorded trying the
+  form. The browser suites replace the relay, so they passed. The relay now takes that one query, with a well-formed ID, on that one route.
 - **Live runs.** Start over after Sunday's workers died no longer leaves the replication slot
-  refused for good. An interrupted Sunday checkout records its committed order, so Finish does not
+  refused for good; while any worker still runs, the slot stays in use. An interrupted Sunday checkout records its committed order, so Finish does not
   count it as unexpected. A retried Start incident starts its own progress record. Start incident
   refuses a Sunday run whose healthy window never finished. A Friday test order is refused while a
   Sunday run is live, because Sunday's consumer stops for good on another run's order. `stop`
@@ -179,9 +182,7 @@ the reset's use of its resend rule. None has run on an event; the app, the lanes
   once. The Data API client waits past the service's 45-second limit, so a slow statement is not
   sent twice.
 
-Left for the maintainer, because each changes what the agent reads or touches vendored code: the
-seven vendored diagnostic tools reach the model with only their names as descriptions
-(`apg_investigation_agent.py` joins its docstrings with `+`, which Python does not keep).
+What the review found and left is in `docs/build-reference.md` (*Open items*).
 
 ## Two development packages move to fixed releases, 7 December 2026
 
