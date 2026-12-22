@@ -1825,6 +1825,8 @@ class LiveComparisons:
             }
             if row.get("usage"):
                 earlier["usage"] = row["usage"]
+            if row.get("trace_id"):
+                earlier["trace_id"] = row["trace_id"]
             # The task is shielded so a cancellation here still lets the stop finish.
             await asyncio.shield(self.stop_later(job, earlier, session_id, token, access))
             if earlier["session_stop"] not in STOP_CONFIRMED:
@@ -1834,10 +1836,18 @@ class LiveComparisons:
                 self.save(job)
                 return
             row.setdefault("earlier_attempts", []).append(earlier)
-            row.update(elapsed_seconds=0)
+            row.update(elapsed_seconds=0, trace_id=None, answer="", answer_sha256=None)
             # The earlier attempt keeps its usage; the row's own is the next attempt's alone, so
             # a retry that fails before answering does not count the first attempt's tokens twice.
-            for key in ("error_type", "refusal", "usage_unknown", "usage"):
+            # Its trace and partial answer go too, or a second failure would show the first's.
+            for key in (
+                "error_type",
+                "refusal",
+                "usage_unknown",
+                "usage",
+                "prompt_sha256",
+                "tools",
+            ):
                 row.pop(key, None)
             if TRANSIENT_MODEL_ERROR.fullmatch(earlier["error_type"] or ""):
                 self.save(job)

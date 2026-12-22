@@ -863,7 +863,7 @@ class LabActions:
     """Runs registered actions: never a request twice, one command per lab in each slot."""
 
     def __init__(self) -> None:
-        self.tasks: set[asyncio.Task[None]] = set()
+        self.tasks: set[asyncio.Task[Any]] = set()
         #: The request holding each (lab, slot), and each running request's action.
         self.active: dict[tuple[str, str], str] = {}
         self.actions: dict[str, str] = {}
@@ -941,7 +941,25 @@ class LabActions:
         body: ActionRequest,
         before_start: Callable[[], None] | None = None,
     ) -> dict[str, Any]:
-        """Record and start one action, or answer a known request ID without rerunning it."""
+        """Record and start one action, or answer a known request ID without rerunning it.
+
+        A caller cancelled meanwhile (Stop fast track) does not cancel the acceptance: its leases
+        are taken in a thread that finishes anyway, and with nobody to release them the lab's
+        slots would stay held until the backend restarts.
+        """
+        accepting = asyncio.create_task(self._accept(root, lab, body, before_start))
+        self.tasks.add(accepting)
+        accepting.add_done_callback(self.tasks.discard)
+        return await asyncio.shield(accepting)
+
+    async def _accept(
+        self,
+        root: Path,
+        lab: str,
+        body: ActionRequest,
+        before_start: Callable[[], None] | None,
+    ) -> dict[str, Any]:
+        """``submit``'s work, run to its end once begun."""
         action = admit(lab, body)
         name = str(body.request_id)
         binding = {

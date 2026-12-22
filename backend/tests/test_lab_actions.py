@@ -1208,3 +1208,43 @@ def test_decide_accepts_the_current_and_the_earlier_choice_names(choice):
     actions.validate_params(
         actions.REGISTRY["friday"]["loop-decide"], {"choice": choice, "reason": "x" * 30}
     )
+
+
+def test_a_caller_cancelled_while_its_command_is_accepted_leaves_no_slot_held(
+    tmp_path, monkeypatch
+):
+    """Stop fast track cancels a lane; one caught mid-submit must not lock the lab's slot."""
+    root = tmp_path / "my-work"
+    (root / actions.LANE_LAB_FOLDER["friday"]).mkdir(parents=True)
+    opening, go_on = threading.Event(), threading.Event()
+    real = actions.open_job
+
+    def slow_open(*args):
+        opening.set()
+        assert go_on.wait(5)
+        return real(*args)
+
+    async def outcome(self, folder, job, params):
+        return actions.CommandOutcome(0, None)
+
+    monkeypatch.setattr(actions.LabActions, "run_command", outcome)
+
+    def body():
+        return actions.ActionRequest(request_id=uuid4(), action="lint", expected_run_id=None)
+
+    async def exercise():
+        service = actions.LabActions()
+        monkeypatch.setattr(actions, "open_job", slow_open)
+        first = asyncio.create_task(service.submit(root, "friday", body()))
+        await asyncio.to_thread(opening.wait, 5)
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+        monkeypatch.setattr(actions, "open_job", real)
+        go_on.set()
+        while service.tasks:
+            await asyncio.gather(*service.tasks, return_exceptions=True)
+        assert not service.active
+        return await service.submit(root, "friday", body())
+
+    assert asyncio.run(exercise())["status"] == "running"

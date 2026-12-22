@@ -186,7 +186,9 @@ def read_file(folder: int, name: str, limit: int) -> tuple[bytes, float]:
         status = os.fstat(handle)
         if not stat.S_ISREG(status.st_mode):
             raise Refused
-        if status.st_nlink != 1:
+        # 0 is no link: the file was replaced after it was opened, and this is the whole earlier
+        # version. Every record is written by replacing it, so a poll meets this in normal use.
+        if status.st_nlink > 1:
             raise Linked
         data = read_limited(handle, limit)
     except OSError:

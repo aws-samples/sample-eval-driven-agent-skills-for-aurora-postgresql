@@ -204,7 +204,7 @@ def tail_records(folder: int, name: str, limit: int = TAIL_BYTES) -> list[dict[s
         status = os.fstat(handle)
         if not stat.S_ISREG(status.st_mode):
             raise Refused
-        if status.st_nlink != 1:
+        if status.st_nlink > 1:  # 0: replaced since it was opened, no link
             raise Linked
         start = max(0, status.st_size - limit)
         data = os.pread(handle, limit, start)
@@ -310,7 +310,7 @@ def committed_checkouts(folder: int, name: str) -> int | None:
         status = os.fstat(handle)
         if not stat.S_ISREG(status.st_mode):
             raise Refused
-        if status.st_nlink != 1:
+        if status.st_nlink > 1:  # 0: replaced since it was opened, no link
             raise Linked
         if status.st_size > MAX_EVENTS_BYTES:
             return None

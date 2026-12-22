@@ -359,6 +359,38 @@ def test_a_second_gateway_error_is_final(service):
     assert sorted(session for session, _ in service.stopped) == sorted(sessions)
 
 
+def test_a_retry_that_fails_shows_nothing_of_the_first_attempt(service, monkeypatch):
+    """The row names the second session, so the first's trace and partial answer are not its own."""
+    monkeypatch.setattr(live, "MODEL_RETRY_PAUSE_SECONDS", 0)
+    row = live.empty_rows({"criteria": [{"id": "a"}]}, 1)[0]
+    job = {"report": {"rows": [row]}}
+    sessions = iter(["first", "second"])
+
+    async def invoke_once(job, row, payload, access):
+        session = next(sessions)
+        row.update(session_id=session, status="ERROR", error_type="ServiceUnavailableException")
+        if session == "first":
+            row.update(trace_id="1" * 32, answer="partial", answer_sha256="x", tools=["t"])
+        return session, "token"
+
+    async def stop_session(session, *rest):
+        return "STOPPED"
+
+    monkeypatch.setattr(service, "invoke_once", invoke_once)
+    monkeypatch.setattr(service, "stop_session", stop_session)
+    monkeypatch.setattr(service, "save", lambda job: None)
+
+    async def exercise():
+        await service.attempt(job, row, None, None)
+        await asyncio.gather(*service.stops)
+
+    asyncio.run(exercise())
+    assert row["session_id"] == "second"
+    assert (row["trace_id"], row["answer"], row["answer_sha256"]) == (None, "", None)
+    assert "tools" not in row
+    assert row["earlier_attempts"][0]["trace_id"] == "1" * 32
+
+
 def test_every_saved_state_of_a_retried_row_keeps_its_elapsed_time(service):
     """The app's report schema requires a nonnegative elapsed_seconds on every row."""
 

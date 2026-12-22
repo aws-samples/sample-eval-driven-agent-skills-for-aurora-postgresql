@@ -273,6 +273,17 @@ class ChatService:
         self.conversations[ident] = Conversation(key, messages, result)
         return ident, self.conversations[ident]
 
+    def forget_unanswered(self, ident: str) -> None:
+        """Drop a conversation the customer never answered and give its allowance back.
+
+        Its ID never reached the participant, so their next message opens another.
+        """
+        conversation = self.conversations.get(ident)
+        if conversation is None or conversation.turns:
+            return
+        del self.conversations[ident]
+        self.started[conversation.key] -= 1
+
 
 router = APIRouter(
     prefix="/agenteats/workspace",
@@ -395,7 +406,11 @@ async def send_chat(lab: str, stage: Stage, body: Turn, request: Request) -> JSO
         return JSONResponse({"state": "ended"})
     if conversation.busy:
         return JSONResponse({"state": "busy"})
-    return await reply_to(request, service, lab, stage, ident, conversation, message)
+    try:
+        return await reply_to(request, service, lab, stage, ident, conversation, message)
+    finally:
+        if body.conversation_id is None:
+            service.forget_unanswered(ident)
 
 
 async def reply_to(

@@ -1805,3 +1805,28 @@ def test_a_missing_scaffold_still_lints_without_the_starter_rule(monkeypatch):
     result = workspace.skill_lint(scaffold, "midweek")
     assert result is not None
     assert any(item["level"] == "warning" for item in result["problems"])
+
+
+def test_a_file_replaced_while_it_is_read_is_the_earlier_version_not_a_refusal(
+    tmp_path, monkeypatch
+):
+    """Commands replace their records while the page polls them; that is no hard link."""
+    record = tmp_path / "state.json"
+    record.write_text("earlier")
+    opened = workspace._open
+
+    def open_then_replace(name, flags, at=None):
+        handle = opened(name, flags, at)
+        if name == "state.json":
+            newer = tmp_path / "newer"
+            newer.write_text("later")
+            newer.replace(record)
+        return handle
+
+    monkeypatch.setattr(workspace, "_open", open_then_replace)
+    with workspace.directory(tmp_path) as folder:
+        assert workspace.read_file(folder, "state.json", 100)[0] == b"earlier"
+    monkeypatch.setattr(workspace, "_open", opened)
+    (tmp_path / "second-name").hardlink_to(record)
+    with workspace.directory(tmp_path) as folder, pytest.raises(workspace.Linked):
+        workspace.read_file(folder, "state.json", 100)

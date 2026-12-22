@@ -333,6 +333,19 @@ def test_conversations_are_limited_per_lab_and_run(client):
     assert post(client, "friday", "impact", "Hi").json()["state"] == "reply"
 
 
+def test_a_first_message_nobody_answered_uses_no_conversation(client):
+    seed(client, "midweek")
+    model = client.app.state.customer_chat_model
+    model.error = RuntimeError("ThrottlingException")
+    for _ in range(chat.CONVERSATIONS_PER_RUN + 1):
+        assert post(client, "midweek", "impact", "Hi").json() == {"state": "unavailable"}
+    assert not client.app.state.customer_chat.conversations
+    model.error = None
+    assert post(client, "midweek", "impact", "Hi").json()["state"] == "reply"
+    left = get(client, "midweek", "impact").json()["conversations_left"]
+    assert left == chat.CONVERSATIONS_PER_RUN - 1
+
+
 def test_an_unknown_conversation_is_unavailable(client):
     seed(client, "midweek")
     answer = post(client, "midweek", "impact", "Hi", "00000000-0000-4000-8000-000000000000")
