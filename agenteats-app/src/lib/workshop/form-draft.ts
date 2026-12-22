@@ -42,6 +42,17 @@ export function keepDraft<T>(
   }
 }
 
+/** The file version a draft belongs to after a change: the one its first edit saw, however often the
+ * file changes before the draft is saved or dropped. Stamping a later edit with the newer version
+ * would bring an old draft back over a Code Editor save, with no warning. */
+export function draftBase<T>(
+  base: string | null,
+  current: string | null,
+  next: T | null,
+): string | null {
+  return next === null ? null : (base ?? current);
+}
+
 /** This browser's storage, or null where there is none (a server render, blocked storage). */
 export function draftStore(): Storage | null {
   try {
@@ -64,6 +75,8 @@ export function useKeptDraft<T>(
   const key = formDraftKey(lab, file);
   const [value, setValue] = useState<T | null>(null);
   const restoredFor = useRef<string | null>(null);
+  /** The file version the unsaved value was first written against, while there is one. */
+  const base = useRef<string | null>(null);
   const restore = useRef(onRestore);
   restore.current = onRestore;
   useEffect(() => {
@@ -71,13 +84,16 @@ export function useKeptDraft<T>(
     restoredFor.current = sha256;
     const kept = keptDraft<T>(draftStore(), key, sha256);
     if (kept === null) return;
+    base.current = sha256;
     setValue(kept);
     restore.current?.();
   }, [key, sha256]);
   const set = useCallback(
     (next: T | null) => {
       setValue(next);
-      if (sha256) keepDraft(draftStore(), key, sha256, next);
+      base.current = draftBase(base.current, sha256, next);
+      const version = base.current ?? sha256;
+      if (version) keepDraft(draftStore(), key, version, next);
     },
     [key, sha256],
   );

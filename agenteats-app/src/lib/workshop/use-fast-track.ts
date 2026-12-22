@@ -142,7 +142,10 @@ export function useFastTrack(lab: WeekId, relay: boolean, live: LiveRun | null) 
       apply(outcome.job);
       setJobRead(true);
       setUnreadable(null);
-    } else if (outcome.unreadable) setUnreadable(outcome.error);
+      return true;
+    }
+    if (outcome.unreadable) setUnreadable(outcome.error);
+    return false;
   }, [lab, apply]);
   useEffect(() => {
     latest.current = null;
@@ -161,27 +164,21 @@ export function useFastTrack(lab: WeekId, relay: boolean, live: LiveRun | null) 
   const running = job?.status === "running";
   useEffect(() => {
     if (!offered) return;
-    let active = true;
-    let timer: number | undefined;
-    const tick = async () => {
-      if (!document.hidden) await read();
-      if (!active) return;
-      timer = window.setTimeout(
-        tick,
-        latest.current?.status === "running" ? JOB_RUNNING_POLL_MS : JOB_IDLE_POLL_MS,
-      );
-    };
-    const shown = () => {
-      if (document.hidden || !active) return;
-      window.clearTimeout(timer);
-      void tick();
-    };
-    document.addEventListener("visibilitychange", shown);
-    void tick();
+    const chain = createPoller<{ state: "ok" | "unavailable" }>(
+      {
+        load: async () => ({ state: (await read()) ? "ok" : "unavailable" }),
+        onView: () => {},
+        visible: () => !document.hidden,
+        schedule: (run, ms) => window.setTimeout(run, ms),
+        cancel: (handle) => window.clearTimeout(handle as number | undefined),
+      },
+      () => (latest.current?.status === "running" ? JOB_RUNNING_POLL_MS : JOB_IDLE_POLL_MS),
+    );
+    document.addEventListener("visibilitychange", chain.wake);
+    chain.start();
     return () => {
-      active = false;
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", shown);
+      chain.stop();
+      document.removeEventListener("visibilitychange", chain.wake);
     };
   }, [lab, offered, read, running]);
   const session = useMemo(() => sessionOf(job), [job]);

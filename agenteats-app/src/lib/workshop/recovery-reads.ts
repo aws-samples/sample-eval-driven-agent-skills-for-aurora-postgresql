@@ -89,6 +89,7 @@ export const RECOVERY_READS: Readonly<Record<WeekId, RecoveryReads>> = {
         text: "The payout job's owner committed its checkpoint",
         reads: [
           'evidence["decision"]["owner"]',
+          'evidence["decision"]["action"]',
           'evidence["decision"]["interruption"]',
           'evidence["checkpoint_committed"]',
         ],

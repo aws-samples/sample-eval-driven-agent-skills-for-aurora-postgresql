@@ -157,7 +157,10 @@ export function impactOrderText(card: LabCard, order: CustomerCheckout): string 
     const healthy =
       order.outcome === "COMMITTED" &&
       order.database_rows === 1 &&
-      (order.kitchen_tickets === null || order.kitchen_tickets === 1);
+      // Only Sunday counts tickets; there, a count nobody read (a checkout stopped while it waited)
+      // is not a healthy one.
+      (order.kitchen_tickets === 1 ||
+        (order.kitchen_tickets === null && !order.run_id.startsWith("superbowl-")));
     return healthy ? `Healthy: ${message} Start the incident when you are ready.` : message;
   }
   if (card.id === "try-order-again") {

@@ -326,3 +326,13 @@ export const IMPACT_CARD_IDS = [
   "start-incident",
   "try-order-again",
 ] as const;
+
+/** The unanswered request a press may send again under its own ID: the same lab's same action, and
+ * nothing else. Reset the run after a lost order must stop the run, never place that order again. */
+export function requestToResend<T extends { lab: WeekId; action: CustomerAction }>(
+  pending: T | null,
+  lab: WeekId,
+  action: CustomerAction,
+): T | null {
+  return pending?.lab === lab && pending.action === action ? pending : null;
+}

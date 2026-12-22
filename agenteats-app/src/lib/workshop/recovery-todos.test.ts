@@ -52,6 +52,17 @@ describe("Prove recovery's choices", () => {
       assert.equal(todoRequirements, entry.todos.length);
     });
 
+    it(`${lab}: a TODO's requirement lists everything its right condition reads`, () => {
+      for (const todo of entry.todos) {
+        const listed = readKeys(RECOVERY_READS[lab].accepts[todo.requirement].reads.join(" "));
+        // `decision` is `evidence["decision"]`, which the starter block already names.
+        // A proof's own `["passed"]` is its answer, not evidence.
+        const right = todo.options[rightIndex(todo)].code.replaceAll(')["passed"]', ")");
+        const missing = readKeys(right).filter((key) => !listed.includes(key));
+        assert.deepEqual(missing, [], `${lab} TODO ${todo.n}`);
+      }
+    });
+
     it(`${lab}: never shows the right option first, and shows every option once`, () => {
       for (const todo of entry.todos) {
         const order = shownOrder(todo);

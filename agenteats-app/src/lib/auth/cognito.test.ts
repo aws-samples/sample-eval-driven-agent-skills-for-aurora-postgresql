@@ -123,6 +123,7 @@ function fakeFetch(options: {
   endSession?: boolean;
   jwksFetches?: { count: number };
   accessClaims?: Record<string, unknown>;
+  jwksStatus?: number;
 }): typeof fetch {
   return async (input, init) => {
     const url = String(input);
@@ -136,6 +137,7 @@ function fakeFetch(options: {
       });
     }
     if (url === JWKS) {
+      if (options.jwksStatus) return new Response("nope", { status: options.jwksStatus });
       if (options.jwksFetches) options.jwksFetches.count += 1;
       return Response.json(poolJwks);
     }
@@ -820,5 +822,49 @@ describe("Cognito credentials for AgentCore", () => {
     assert.equal(response.status, 401);
     assert.equal(cookieValue(response, SESSION_COOKIE), undefined);
     assert.deepEqual(await readdir(directory), []);
+  });
+
+  it("keeps the session through a passing provider fault, and ends it on a refusal", async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), "agenteats-oauth-fault-"));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const tokenStore = new CognitoTokenStore(
+      config.secret,
+      config.issuer,
+      config.clientId,
+      directory,
+    );
+    const agentConfig = { ...config, agentCore: true };
+    const gate: AuthGate = { mode: "cognito", config: agentConfig };
+    const { loginCookie, state } = await startLogin("/lab");
+    const claims = () => ({ ...defaultClaims(state.n), exp: Math.floor(NOW / 1000) + 7200 });
+    const response = await completeLogin(
+      new Request(`https://d111.cloudfront.net${CALLBACK_PATH}?code=abc&state=${state.s}`, {
+        headers: { cookie: `${LOGIN_COOKIE}=${loginCookie}` },
+      }),
+      agentConfig,
+      {
+        fetchImpl: fakeFetch({ claims: () => defaultClaims(state.n) }),
+        now: () => NOW,
+        tokenStore,
+      },
+    );
+    const authed = new Request("https://d111.cloudfront.net/api/workshop/ping", {
+      headers: { cookie: `${SESSION_COOKIE}=${cookieValue(response, SESSION_COOKIE)}` },
+    });
+    const later = (options: Parameters<typeof fakeFetch>[0]) => ({
+      fetchImpl: fakeFetch({ claims, ...options }),
+      now: () => NOW + 3_550_000,
+      tokenStore,
+    });
+    for (const fault of [{ jwksStatus: 503 }, { tokenStatus: 500 }, { tokenStatus: 429 }]) {
+      await assert.rejects(
+        agentAccessToken(authed, gate, later(fault)),
+        /unavailable/,
+        JSON.stringify(fault),
+      );
+      assert.equal((await readdir(directory)).length, 1, "the session is kept");
+    }
+    assert.equal(await agentAccessToken(authed, gate, later({ tokenStatus: 400 })), null);
+    assert.deepEqual(await readdir(directory), [], "a refused refresh ends the session");
   });
 });

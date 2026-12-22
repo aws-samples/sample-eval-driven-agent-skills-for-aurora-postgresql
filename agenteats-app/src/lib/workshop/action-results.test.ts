@@ -494,6 +494,12 @@ describe("Customer impact's four cards each show a line from the command's own r
 
   it("claims neither health nor the symptom for an order that shows neither", () => {
     const failed = probe("midweek", { outcome: "ERROR", database_rows: 0 });
+    const uncounted = probe("superbowl", { kitchen_tickets: null });
+    assert.doesNotMatch(
+      impactOrderText(cardById("superbowl", "place-order"), uncounted) ?? "",
+      /Healthy/,
+      "a ticket count nobody read is not a healthy order",
+    );
     assert.equal(
       impactOrderText(cardById("midweek", "place-order"), failed),
       "Checkout failed. 0 committed Aurora rows.",

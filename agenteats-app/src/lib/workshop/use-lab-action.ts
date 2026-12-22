@@ -40,11 +40,14 @@ export function useLabAction(lab: WeekId, action: string, onSettled?: (job: LabJ
   const [sending, setSending] = useState(false);
   const pending = useRef<Request | null>(null);
   const last = useRef<Request | null>(null);
+  /** A kept request whose first read after a reload failed: read on like a running one. */
+  const [recalled, setRecalled] = useState<string | null>(null);
   const settled = useRef(onSettled);
   settled.current = onSettled;
   useEffect(() => {
     setJob(null);
     setError(null);
+    setRecalled(null);
     pending.current = null;
     last.current = null;
     const store = storage();
@@ -53,7 +56,8 @@ export function useLabAction(lab: WeekId, action: string, onSettled?: (job: LabJ
     let gone = false;
     last.current = kept;
     void loadJob(lab, kept.id).then((view) => {
-      if (gone || view.state !== "ok") return;
+      if (gone) return;
+      if (view.state !== "ok") return setRecalled(kept.id);
       setJob(view.job);
       if (view.job.status === "running") return;
       forgetRequest(store, lab, action);
@@ -63,7 +67,7 @@ export function useLabAction(lab: WeekId, action: string, onSettled?: (job: LabJ
       gone = true;
     };
   }, [lab, action]);
-  const requestId = job?.status === "running" ? job.request_id : null;
+  const requestId = job ? (job.status === "running" ? job.request_id : null) : recalled;
   useEffect(() => {
     if (!requestId) return;
     let ended = false;
@@ -75,6 +79,12 @@ export function useLabAction(lab: WeekId, action: string, onSettled?: (job: LabJ
         onView: (view) => {
           if (ended) return;
           stall = nextStall(stall, view);
+          // A kept request never read since the reload may be long gone: stop asking for it, and
+          // leave the card free rather than stalled on a job it never showed.
+          if (recalled === requestId && view.state !== "ok") {
+            if (stall >= STALL_LIMIT) setRecalled(null);
+            return;
+          }
           if (stall >= STALL_LIMIT && last.current) {
             pending.current = last.current;
             setError(STALLED);
@@ -84,6 +94,7 @@ export function useLabAction(lab: WeekId, action: string, onSettled?: (job: LabJ
             pending.current = null;
             setError(null);
           }
+          setRecalled(null);
           setJob(view.job);
           if (view.job.status === "running") return;
           ended = true;
@@ -100,10 +111,11 @@ export function useLabAction(lab: WeekId, action: string, onSettled?: (job: LabJ
     );
     chain.start();
     return () => chain.stop();
-  }, [lab, action, requestId]);
+  }, [lab, action, requestId, recalled]);
   const send = useCallback(
     async (request: Request) => {
       last.current = request;
+      setRecalled(null);
       setSending(true);
       setError(null);
       const response = await postLabAction(lab, action, request.run, request.id, request.params);

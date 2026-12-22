@@ -7,6 +7,7 @@ import {
   commandWait,
   incidentStage,
   parseCustomerIncident,
+  requestToResend,
   runCustomerAction,
   type CustomerCheckout,
   type CustomerIncident,
@@ -322,5 +323,19 @@ describe("the order the app tries again by itself", () => {
       true,
       "the healthy order before the incident does not count",
     );
+  });
+});
+
+describe("sending a lost request again", () => {
+  const lost = { lab: "friday" as const, action: "checkout" as const, run: RUN, id: "lost" };
+
+  it("repeats only the same action of the same lab, under its own ID", () => {
+    assert.equal(requestToResend(lost, "friday", "checkout"), lost);
+    assert.equal(requestToResend(null, "friday", "checkout"), null);
+    assert.equal(requestToResend(lost, "superbowl", "checkout"), null);
+  });
+
+  it("never sends the lost order when the participant resets the run", () => {
+    assert.equal(requestToResend(lost, "friday", "stop"), null);
   });
 });

@@ -377,10 +377,19 @@ export function LiveComparisonControls({
     return null;
   };
   const ready = Boolean(work?.relay) || skill.trim() !== "";
-  /** Keeps `id` as the comparison the next visit reopens. */
-  const remember = (id: string) => {
+  /** The comparison the next visit reopens, or null. */
+  const remembered = () => {
     try {
-      localStorage.setItem(storageKey, id);
+      return localStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  };
+  /** Keeps `id` as the comparison the next visit reopens; null keeps none. */
+  const remember = (id: string | null) => {
+    try {
+      if (id === null) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, id);
     } catch {
       /* Only the run ID is cached; results remain participant-scoped on the server. */
     }
@@ -423,6 +432,7 @@ export function LiveComparisonControls({
     const id = requestId.current ?? crypto.randomUUID();
     requestId.current = id;
     requestSkill.current = text;
+    const before = remembered();
     remember(id);
     let body: unknown;
     try {
@@ -433,6 +443,9 @@ export function LiveComparisonControls({
         signal: AbortSignal.timeout(25000),
       });
       if (!response.ok) {
+        // A refusal started nothing, so a reload must reopen the comparison there was. A server
+        // error may have started it: that ID stays.
+        if (response.status < 500) remember(before);
         setError(comparisonStartProblem(response.status));
         setPending(false);
         return;

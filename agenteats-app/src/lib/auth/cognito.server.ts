@@ -348,6 +348,8 @@ async function fetchKeySet(
  * pool's published keys. A key id the cached set does not know triggers one
  * refetch, which is how a rotated pool key is picked up without a restart.
  */
+const KEYS_UNAVAILABLE = "signing keys unavailable";
+
 async function verifyIdTokenSignature(
   token: unknown,
   endpoints: CognitoEndpoints,
@@ -369,7 +371,7 @@ async function verifyIdTokenSignature(
       keys = await fetchKeySet(endpoints.jwksUri, deps, force);
     } catch (error) {
       console.error("[auth] Cognito key set fetch failed:", error);
-      return "signing keys unavailable";
+      return KEYS_UNAVAILABLE;
     }
     try {
       const { payload } = await jwtVerify(token, createLocalJWKSet(keys), options);
@@ -393,6 +395,10 @@ function oauthStore(config: CognitoConfig, deps: CognitoDependencies) {
   return deps.tokenStore ?? new CognitoTokenStore(config.secret, config.issuer, config.clientId);
 }
 
+/** When the access token expires, or null for a token this participant may not use.
+ *
+ * Throws when the signing keys cannot be read: nothing was learned about the token, so a passing
+ * provider fault must not read as a refused one. */
 async function accessTokenExpiry(
   token: unknown,
   sub: string,
@@ -401,6 +407,7 @@ async function accessTokenExpiry(
   deps: CognitoDependencies,
 ): Promise<number | null> {
   const claims = await verifyIdTokenSignature(token, endpoints, config, deps, "access");
+  if (claims === KEYS_UNAVAILABLE) throw new Error(`Cognito ${KEYS_UNAVAILABLE}`);
   if (
     typeof claims === "string" ||
     claims.token_use !== "access" ||
@@ -584,13 +591,16 @@ export async function completeLogin(
     exp: nowSeconds + SESSION_MAX_AGE_SECONDS,
   };
   if (config.agentCore) {
-    const expiry = await accessTokenExpiry(
-      tokens.access_token,
-      validated.sub,
-      endpoints,
-      config,
-      deps,
-    );
+    let expiry: number | null;
+    try {
+      expiry = await accessTokenExpiry(tokens.access_token, validated.sub, endpoints, config, deps);
+    } catch {
+      return reject(
+        503,
+        KEYS_UNAVAILABLE,
+        "Sign-in is temporarily unavailable. Try again in a moment.",
+      );
+    }
     if (
       !expiry ||
       typeof tokens.access_token !== "string" ||
@@ -765,6 +775,10 @@ export async function agentAccessToken(
       }).toString(),
     });
     if (!response.ok) {
+      // A throttled or failing provider refused nothing: keep the session, and let the relay
+      // answer 503 instead of asking the participant to sign in again.
+      if (response.status === 429 || response.status >= 500)
+        throw new Error(`Cognito token endpoint unavailable (HTTP ${response.status})`);
       if (response.status === 400 || response.status === 401) await store.remove(sid);
       return null;
     }

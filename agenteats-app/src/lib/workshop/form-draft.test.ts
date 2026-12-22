@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formDraftKey, keepDraft, keptDraft } from "./form-draft.ts";
+import { draftBase, formDraftKey, keepDraft, keptDraft } from "./form-draft.ts";
 import { labStorageKey } from "./lab-storage.ts";
 
 function memory(): Storage {
@@ -32,6 +32,15 @@ describe("a kept form draft", () => {
     assert.equal(keptDraft(store, KEY, "b".repeat(64)), null);
     keepDraft(store, KEY, "a".repeat(64), null);
     assert.equal(keptDraft(store, KEY, "a".repeat(64)), null);
+  });
+
+  it("belongs to the version its first edit saw, however often the file changes after", () => {
+    const [first, newer] = ["a".repeat(64), "b".repeat(64)];
+    const base = draftBase(null, first, "one edit");
+    assert.equal(base, first);
+    assert.equal(draftBase(base, newer, "a later edit"), first);
+    assert.equal(draftBase(first, newer, null), null, "a saved or dropped draft starts afresh");
+    assert.equal(draftBase(null, newer, "the next draft"), newer);
   });
 
   it("keeps nothing, and breaks nothing, when storage cannot be used", () => {

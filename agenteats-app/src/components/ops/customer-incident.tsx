@@ -17,6 +17,7 @@ import {
   incidentStage,
   participantOrder,
   readCustomerIncident,
+  requestToResend,
   runCustomerAction,
   type CustomerAction,
   type CustomerCheckout,
@@ -388,8 +389,7 @@ export function CustomerIncidentControls({
     if (action === "checkout" && automaticOrderDue(data, lab))
       autoOrderRun.current = data.live.run_id;
     sentAt.current = new Date().toISOString();
-    if (pending.current && pending.current.lab !== lab) pending.current = null;
-    const request = pending.current ?? {
+    const request = requestToResend(pending.current, lab, action) ?? {
       lab,
       action,
       run: data.live.run_id,

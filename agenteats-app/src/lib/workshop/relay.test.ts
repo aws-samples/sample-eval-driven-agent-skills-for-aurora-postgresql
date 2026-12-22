@@ -23,6 +23,7 @@ import {
   signInAgainHref,
 } from "./relay-contract.ts";
 import { requestWorkshopRelay } from "./relay-client.ts";
+import { resolveGrading } from "./grading-resolution.ts";
 
 const REPLAY_ID = "00000000-0000-4000-8000-000000000001";
 const OPAQUE_ID = "a".repeat(43);
@@ -216,6 +217,7 @@ describe("workshop relay route contract", () => {
     assert.deepEqual(resolveRelayTarget("GET", "agenteats/agent/comparisons/lab/friday"), {
       upstreamPath: "/agenteats/agent/comparisons/lab/friday",
       acceptsBody: false,
+      takesInclude: true,
     });
     assert.deepEqual(resolveRelayTarget("POST", "agenteats/agent/comparisons/verify"), {
       upstreamPath: "/agenteats/agent/comparisons/verify",
@@ -1236,5 +1238,65 @@ describe("the signals route", () => {
       });
     assert.equal(resolveRelayTarget("POST", "agenteats/workspace/midweek/signals"), null);
     assert.equal(resolveRelayTarget("GET", "agenteats/workspace/saturday/signals"), null);
+  });
+});
+
+describe("the comparison list, asked for the comparison on screen", () => {
+  const LIST = "/api/workshop/agenteats/agent/comparisons/lab/midweek";
+  const relayed = async (path: string, method = "GET") => {
+    const upstream: string[] = [];
+    const response = await relayWorkshopRequest(
+      new Request(`http://localhost${path}`, { method }),
+      path.replace("/api/workshop/", "").split("?")[0],
+      dependencies({
+        fetchImpl: (async (url: string) => {
+          upstream.push(url);
+          return Response.json([
+            {
+              id: REPLAY_ID,
+              status: "COMPLETE",
+              started_at: "2026-12-01T00:00:00Z",
+              pairs: 1,
+              runs_reviewed: 2,
+              runs_planned: 2,
+              grade_target: true,
+              grade_skip: null,
+            },
+          ]);
+        }) as unknown as typeof fetch,
+      }),
+    );
+    return { response, upstream };
+  };
+
+  it("lets Save my grades read what it may grade through the real relay", async () => {
+    const upstream: string[] = [];
+    const fetchImpl = (async (path: string) => {
+      const answer = await relayed(path);
+      upstream.push(...answer.upstream);
+      return answer.response;
+    }) as unknown as typeof fetch;
+    const signal = new AbortController().signal;
+    const result = await resolveGrading("midweek", REPLAY_ID, { fetchImpl, signal });
+    assert.equal(result.phase, "ready");
+    assert.deepEqual(upstream, [
+      `http://127.0.0.1:8000/agenteats/agent/comparisons/lab/midweek?include=${REPLAY_ID}`,
+    ]);
+  });
+
+  it("refuses every other query, and this one on every other route", async () => {
+    for (const path of [
+      `${LIST}?include=`,
+      `${LIST}?include=not-an-id`,
+      `${LIST}?include=${REPLAY_ID}&owner=another`,
+      `${LIST}?include=${REPLAY_ID}&include=${REPLAY_ID}`,
+      `${LIST}?owner=${REPLAY_ID}`,
+      `/api/workshop/ping?include=${REPLAY_ID}`,
+      `/api/workshop/agenteats/agent/comparisons/${REPLAY_ID}?include=${REPLAY_ID}`,
+    ]) {
+      const { response, upstream } = await relayed(path);
+      assert.equal(response.status, 404, path);
+      assert.deepEqual(upstream, [], path);
+    }
   });
 });

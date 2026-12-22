@@ -46,6 +46,8 @@ export type RelayTarget = {
   acceptsBody: boolean;
   /** Forward the server-held Cognito access and refresh tokens (the comparison start). */
   agentToken?: boolean;
+  /** The comparison list, the one route that takes a query: `?include=<comparison ID>`. */
+  takesInclude?: boolean;
   /** A workspace route: a verified Cognito participant only, with the access token alone. */
   workspace?: { lab: WorkspaceLab; file: WorkspaceRoute };
 };
@@ -129,7 +131,11 @@ export function resolveRelayTarget(method: string, splat: string): RelayTarget |
 
     const listed = /^agenteats\/agent\/comparisons\/lab\/([^/]+)$/.exec(splat);
     if (listed && isWorkspaceLab(listed[1]))
-      return { upstreamPath: `/agenteats/agent/comparisons/lab/${listed[1]}`, acceptsBody: false };
+      return {
+        upstreamPath: `/agenteats/agent/comparisons/lab/${listed[1]}`,
+        acceptsBody: false,
+        takesInclude: true,
+      };
 
     const fastTracks = /^agenteats\/agent\/fast-track\/lab\/([^/]+)$/.exec(splat);
     if (fastTracks && isWorkspaceLab(fastTracks[1]))

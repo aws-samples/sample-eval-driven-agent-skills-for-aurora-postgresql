@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   MAX_REQUEST_BYTES,
   NOT_YET_STATUS,
+  isRequestId,
   resolveRelayTarget,
   ACTION_REFUSALS,
   ARTIFACT_CONFLICTS,
@@ -320,12 +321,16 @@ export async function relayWorkshopRequest(
   deps: WorkshopRelayDependencies,
 ): Promise<Response> {
   const requestUrl = new URL(request.url);
-  if (requestUrl.search || requestUrl.hash) return jsonError(404);
+  // No route takes a query but the comparison list's own `?include=<comparison ID>`.
+  const include = /^\?include=([^&]+)$/.exec(requestUrl.search)?.[1];
+  if (requestUrl.search && !isRequestId(include)) return jsonError(404);
+  if (requestUrl.hash) return jsonError(404);
   if (!isSameOriginRequest(request, deps.publicOrigin)) return jsonError(403);
   if (!deps.backend) return jsonError(503);
 
   const target = resolveRelayTarget(request.method, splat);
-  if (!target) return jsonError(404);
+  if (!target || (include && !target.takesInclude)) return jsonError(404);
+  const upstreamPath = include ? `${target.upstreamPath}?include=${include}` : target.upstreamPath;
 
   let body: string | undefined;
   if (target.acceptsBody) {
@@ -352,7 +357,7 @@ export async function relayWorkshopRequest(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), deps.upstreamTimeoutMs ?? UPSTREAM_TIMEOUT_MS);
   try {
-    const upstream = await deps.fetchImpl(`${deps.backend.baseUrl}${target.upstreamPath}`, {
+    const upstream = await deps.fetchImpl(`${deps.backend.baseUrl}${upstreamPath}`, {
       method: request.method,
       headers,
       body,
