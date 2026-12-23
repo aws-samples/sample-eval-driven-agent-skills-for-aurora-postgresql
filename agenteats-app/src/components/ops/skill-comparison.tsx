@@ -1570,6 +1570,8 @@ export function SkillComparison({
   open?: boolean;
 }) {
   const [local, setLocal] = useState<LocalReport | null>(null);
+  // The participant's own comparison, kept while a file that matches nothing kept is shown.
+  const [own, setOwn] = useState<LocalReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [scorecardsOpen, setScorecardsOpen] = useState(false);
@@ -1624,13 +1626,21 @@ export function SkillComparison({
   };
   useEffect(() => {
     setLocal(null);
+    setOwn(null);
     setSelection(null);
     setError(null);
     setScorecardsOpen(false);
   }, [scenario]);
   const receive = useCallback(
     (next: Report, id: string | null, inProgress: boolean) => {
-      setLocal({ report: next, jobId: id, running: inProgress, provenance: { kind: "retained" } });
+      const received: LocalReport = {
+        report: next,
+        jobId: id,
+        running: inProgress,
+        provenance: { kind: "retained" },
+      };
+      setLocal(received);
+      setOwn(received);
       onReport?.(next, inProgress);
     },
     [onReport],
@@ -1748,6 +1758,22 @@ export function SkillComparison({
           judgement={judgements[comparisonId] ?? null}
           onJudge={onJudge}
         />
+      ) : null}
+      {provenance.kind === "unverified-file" && own ? (
+        <div data-own-comparison className="mt-4 rounded-card border border-line bg-raised p-4">
+          <p className="text-sm">The results show a file, not your own comparison.</p>
+          <button
+            type="button"
+            className={`${ACTION} mt-2`}
+            onClick={() => {
+              setLocal(own);
+              setSelection(null);
+              setScorecardsOpen(false);
+            }}
+          >
+            Return to your comparison
+          </button>
+        </div>
       ) : null}
       {importSlot
         ? createPortal(

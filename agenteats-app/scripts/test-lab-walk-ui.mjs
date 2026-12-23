@@ -2808,6 +2808,149 @@ async function checkQuoteGate(lab, { quoteLength = null, width = 1440, height = 
   await context.close();
 }
 
+/** The live signals share one clock, and Customer impact's help waits for the symptom. Starting the
+ * incident moves no row; what the run recorded is marked; a chosen minute shows each row's own
+ * reading, or that it has none; Sunday's counts, which are not by the minute, stay as they are. */
+async function checkSignalClock(lab) {
+  const { context, page, relay } = await openLab(lab, { startAfterMs: 1_500 });
+  const rows = page.locator("[data-signals] [data-signal-tile]");
+  await rows.first().waitFor({ timeout: STEP_MS });
+  const help = page.locator('[data-step-panel="impact"] [data-step-help]');
+  const tops = () =>
+    rows.evaluateAll((nodes) => {
+      const from = nodes[0].closest("[data-signals]").getBoundingClientRect().top;
+      return nodes.map((node) => Math.round(node.getBoundingClientRect().top - from));
+    });
+  const before = await tops();
+  assert.equal(before.length, 4, `${lab}: four rows`);
+  for (const id of ["start-traffic", "place-order", "start-incident"]) {
+    assert.equal(await help.count(), 0, `${lab}: no help that explains the fault before ${id}`);
+    const run = page.locator(`[data-card-run="${id}"]`);
+    await run.and(page.locator(":enabled")).waitFor({ timeout: STEP_MS });
+    await run.click();
+    const confirm = page.locator("[data-confirm] button").filter({ hasNotText: /Cancel/ });
+    if (await confirm.count()) await confirm.first().click();
+    await page.locator(`[data-card="${id}"][data-guided="done"]`).waitFor({ timeout: STEP_MS });
+  }
+  await help.waitFor({ timeout: STEP_MS });
+  await page.locator('[data-signal-mark="order"]').waitFor({ timeout: STEP_MS });
+  await page.locator('[data-signal-mark="incident"]').waitFor({ timeout: STEP_MS });
+  assert.deepEqual(await tops(), before, `${lab}: the incident and its marks move no row`);
+  const [answer] = relay.answer("GET", `/agenteats/workspace/${lab}/signals`, null);
+  const shown = () =>
+    rows.evaluateAll((nodes) => nodes.map((node) => node.querySelector("b").innerText.trim()));
+  const now = await shown();
+  const slider = page.getByRole("slider", { name: "Minute shown" });
+  await slider.focus();
+  await page.keyboard.press("Home");
+  const line = page.locator("[data-signals-line]");
+  await line.getByText(/^Readings for the minute from /).waitFor({ timeout: STEP_MS });
+  const oldest = await shown();
+  answer.tiles.forEach((tile, index) => {
+    const label = `${lab} ${tile.id}`;
+    if (tile.kind === "samples") assert.equal(oldest[index], now[index], `${label}: not a minute`);
+    else if (tile.points[0] === null) assert.equal(oldest[index], "No reading", label);
+    else if (tile.points[0] !== tile.latest) assert.notEqual(oldest[index], now[index], label);
+  });
+  assert.equal(
+    await page.locator("[data-signal-cursor]").count(),
+    answer.tiles.filter((tile) => tile.kind !== "samples").length,
+    `${lab}: one cursor in each row that has minutes`,
+  );
+  assert.deepEqual(await tops(), before, `${lab}: choosing a minute moves no row`);
+  // The ninth minute, exactly: each row reads the host's own point, not the one beside it.
+  await slider.fill("8");
+  const words = ({ unit }, value) =>
+    unit === "percent"
+      ? `${value}%`
+      : unit === "bytes"
+        ? `${Math.round(value / 1e6)}MB`
+        : value.toLocaleString("en-US");
+  const ninth = await shown();
+  answer.tiles.forEach((tile, index) => {
+    if (tile.kind !== "samples")
+      assert.equal(ninth[index].replace(/\s/g, ""), words(tile, tile.points[8]), tile.id);
+  });
+  await checkAxe(page, `${lab} live signals on a chosen minute`);
+  await slider.focus();
+  await page.keyboard.press("End");
+  assert.equal(await page.locator("[data-signal-cursor]").count(), 0, `${lab}: back to now`);
+  assert.deepEqual(await shown(), now, `${lab}: now is what it was`);
+  // The replay runs only when asked, and ends on now.
+  const play = page.locator("[data-signals-play]");
+  assert.equal(await play.innerText(), "Replay", `${lab}: nothing moves by itself`);
+  await play.click();
+  await play.getByText("Pause", { exact: true }).waitFor({ timeout: STEP_MS });
+  await play.getByText("Replay", { exact: true }).waitFor({ timeout: STEP_MS });
+  for (const [topic, id] of [
+    ["At work", "work"],
+    ["Real or staged", "real"],
+  ]) {
+    await help.getByRole("radio", { name: topic, exact: true }).click();
+    await page.locator(`[data-step-help="${id}"]`).waitFor({ timeout: STEP_MS });
+  }
+  await context.close();
+}
+
+/** The first minutes of a real incident, as test events showed them: CloudWatch has sent no pinned
+ * reading and nothing for the order's own minute. The page says so, above the rows and in the
+ * first screen, instead of asking for a comparison it has no readings for; then it asks. */
+async function checkReadingsArriving() {
+  const { context, page, relay } = await openLab("midweek", { startAfterMs: 1_500 });
+  const path = "/agenteats/workspace/midweek/signals";
+  let sent = false;
+  await page.route(`**/api/workshop${path}`, (intercepted) => {
+    const [fresh, status] = relay.answer("GET", path, null);
+    const answer = structuredClone(fresh);
+    if (answer.established && !sent)
+      for (const tile of answer.tiles.filter(({ kind }) => kind === "metric")) {
+        const late = Date.parse(answer.observed_at) - 3 * 60_000;
+        if (tile.id === "pinned")
+          Object.assign(tile, { state: "no_data", points: [], latest: null, latest_at: null });
+        else tile.latest_at = new Date(late).toISOString();
+      }
+    return intercepted.fulfill({ status, json: answer });
+  });
+  for (const id of ["start-traffic", "place-order", "start-incident"]) {
+    const run = page.locator(`[data-card-run="${id}"]`);
+    await run.and(page.locator(":enabled")).waitFor({ timeout: STEP_MS });
+    await run.click();
+    await page.locator(`[data-card="${id}"][data-guided="done"]`).waitFor({ timeout: STEP_MS });
+  }
+  await page.locator('[data-signal-mark="order"]').waitFor({ timeout: STEP_MS });
+  const line = page.locator("[data-signals-line]");
+  await line.getByText(/^Some readings are still on their way\./).waitFor({ timeout: STEP_MS });
+  const box = await line.boundingBox();
+  assert.ok(box.y + box.height < 900, "the words are in the first screen");
+  await page.locator('[data-signal-tile="pinned"]').getByText("No data yet").waitFor();
+  sent = true;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await line.getByText(/^Compare pinned sessions/).waitFor({ timeout: STEP_MS });
+  await context.close();
+}
+
+/** A file that matches nothing kept is only read, so while it shows, the participant's own
+ * comparison is one press away, with its question still waiting. */
+async function returnFromFile(page, report, lab) {
+  const nameless = { ...report };
+  delete nameless.comparison_id;
+  await page.getByLabel("Import live comparison").setInputFiles({
+    name: "someone-elses.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(nameless)),
+  });
+  const own = page.locator("[data-own-comparison]");
+  await own.waitFor({ timeout: STEP_MS });
+  assert.equal(
+    await page.locator("[data-plan-judgement]").count(),
+    0,
+    `${lab}: a file asks nothing`,
+  );
+  await own.getByRole("button", { name: "Return to your comparison" }).click();
+  await page.locator('[data-plan-judgement="held"]').waitFor({ timeout: STEP_MS });
+  assert.equal(await own.count(), 0, `${lab}: the way back leaves with the file`);
+}
+
 /** Evaluate's question once both runs have answered: both runs' calls on one clock and the repair
  * each one planned, with no grade on the page, then the reviewers' results. The replay runs once by
  * itself where motion is allowed and never under reduced motion; the slider sets the moment from
@@ -2843,6 +2986,7 @@ async function checkInvestigation(lab) {
     const steps = await page.locator(`[data-repair-plan="${row.arm}"] li`).allInnerTexts();
     assert.ok(steps.length > 0, `${lab} ${row.arm}: the plan shows its steps`);
   }
+  await returnFromFile(page, report, lab);
   // The Trace holds the same line: both answers and no grade.
   await investigation.locator("[data-plans-answers]").click();
   const trace = page.locator('[data-trace-view="after"]');
@@ -3528,6 +3672,8 @@ try {
     ),
     ...ALL.map((lab) => suiteStep(`seeded guess ${lab}`, () => checkSeededGuess(lab), 3)),
     ...ALL.map((lab) => suiteStep(`investigation ${lab}`, () => checkInvestigation(lab), 22)),
+    ...ALL.map((lab) => suiteStep(`signal clock ${lab}`, () => checkSignalClock(lab), 16)),
+    suiteStep("signals still arriving", checkReadingsArriving, 8),
     suiteStep("save failure details", checkSaveFailureDetails),
     ...["enter", "option"].map((commit) =>
       suiteStep(`guess gate midweek, ${commit}`, () => checkGuessGate("midweek", commit)),

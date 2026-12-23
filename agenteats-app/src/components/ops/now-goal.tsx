@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { ChatStage } from "@/lib/workshop/customer-chat";
 import { CustomerChatArrivalRow, CustomerChatChip } from "./customer-chat";
 
-const CARD = "flex min-w-0 items-center gap-4 rounded-card border border-line bg-raised p-4";
+const CARD = "flex min-w-0 items-center gap-3 rounded-card border border-line bg-raised p-3";
 const LABEL = "text-xs font-semibold text-ink-3";
 
 /** The top of Customer impact's panel: where the lead customer is now, and the goal. The pill
@@ -41,7 +41,7 @@ export function NowGoal({
     <div
       data-tour="goal"
       data-now-goal={row.observed}
-      className="grid shrink-0 items-stretch gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+      className="grid shrink-0 items-stretch gap-2.5 sm:grid-cols-[minmax(0,3fr)_auto_minmax(0,2fr)]"
     >
       <section aria-label="Now" className={cn(CARD, "flex-col items-stretch", chat && "relative")}>
         {chat ? <CustomerChatChip stage={chat} /> : null}
@@ -49,7 +49,7 @@ export function NowGoal({
           <img
             src={person.portrait}
             alt=""
-            className="size-16 shrink-0 rounded-full object-cover sm:size-20"
+            className="size-16 shrink-0 rounded-full object-cover"
           />
           <div className="min-w-0">
             <span className={LABEL}>Now</span>
@@ -59,7 +59,7 @@ export function NowGoal({
             <span
               data-now-pill={tone}
               className={cn(
-                "mt-2 inline-flex items-center gap-2 rounded-pill px-3 py-1 text-sm font-semibold",
+                "mt-1 inline-flex items-center gap-2 rounded-pill px-3 py-1 text-sm font-semibold",
                 TONE[tone].wash,
                 TONE[tone].text,
               )}
@@ -67,7 +67,7 @@ export function NowGoal({
               <span aria-hidden="true" className={cn("size-2 rounded-full", TONE[tone].mark)} />
               {row.status}
             </span>
-            <p className="mt-2 text-sm leading-snug text-ink-2">{view.note}</p>
+            <p className="mt-1.5 text-sm leading-snug text-ink-2">{view.note}</p>
           </div>
         </div>
         {chat ? <CustomerChatArrivalRow /> : null}
@@ -79,18 +79,18 @@ export function NowGoal({
         <span
           aria-hidden="true"
           className={cn(
-            "grid size-16 shrink-0 place-items-center rounded-full border-2 border-dashed sm:size-20",
+            "grid size-10 shrink-0 place-items-center rounded-full border-2 border-dashed",
             won
               ? cn(TONE.proven.border, TONE.proven.text, "border-solid")
               : "border-line-strong text-ink-3",
           )}
         >
-          <Check className="size-8" />
+          <Check className="size-5" />
         </span>
         <div className="min-w-0">
           <span className={LABEL}>{won ? "Done" : "Your goal"}</span>
           <p className={cn("mt-0.5 text-xl font-semibold", won && TONE.proven.text)}>RECOVERED</p>
-          <p className="mt-2 text-sm leading-snug text-ink-2">{GOAL[lab]}</p>
+          <p className="mt-1.5 text-sm leading-snug text-ink-2">{GOAL[lab]}</p>
         </div>
       </section>
     </div>

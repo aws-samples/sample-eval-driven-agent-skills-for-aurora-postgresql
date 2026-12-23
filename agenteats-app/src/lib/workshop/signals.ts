@@ -159,7 +159,7 @@ const COPY: Record<WeekId, Record<string, TileCopy>> = {
       before:
         "Each pinned session holds one Aurora connection. A gap means there's no complete reading for that minute.",
       during:
-        "Each pinned session keeps one Aurora connection to itself, so no one else can use it.",
+        "Each pinned session keeps one Aurora connection to itself, so no one else can use it. A gap has no reading.",
       source:
         "CloudWatch, RDS Proxy, DatabaseConnectionsCurrentlySessionPinned, summed over the Proxy's nodes",
     },
@@ -266,6 +266,8 @@ export type TileModel = {
   /** Said in place of the number when there is none. */
   missing: string | null;
   why: string;
+  /** Every sentence `why` can be, so a row can keep room for the longest one. */
+  whys: readonly string[];
   source: string;
   tone: Tone;
   points: (number | null)[];
@@ -338,6 +340,7 @@ export function tileModel(
           ? "No data yet"
           : null),
     why: stage === "incident" && tile.state === "ok" && copy.during ? copy.during : copy.before,
+    whys: copy.during ? [copy.before, copy.during] : [copy.before],
     source: copy.source,
     tone: toneFor(tile, stage),
     points: tile.points,

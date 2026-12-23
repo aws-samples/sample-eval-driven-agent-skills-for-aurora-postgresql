@@ -227,7 +227,8 @@ so the browser suites see the lab unchanged; `agenteats-guides` set to `on` brin
 suite that tests them.
 `tours.test.ts` fails when a stop names a target no component sets. Customer impact opens on
 **Now** beside **Your goal** (`now-goal.tsx`, the map's `observedView` words) and four **Live
-signals** (`signal-tiles.tsx`, `signals.ts`) from `GET /agenteats/workspace/<lab>/signals`
+signals**, one row each on one 15-minute clock (*Four signals on one clock* below;
+`signal-tiles.tsx`, `signals.ts`), from `GET /agenteats/workspace/<lab>/signals`
 (`workspace_signals.py`, `signals-v3`). The endpoint reads the run’s own test orders and makes
 one `GetMetricData` call, cached for 30 seconds per lab and run. Its window starts at the time
 in the run ID, so a new run shows “No data yet” until its first reading arrives. Missing pinned-session observations stay missing. A measured zero has a timestamp
@@ -278,6 +279,22 @@ lifetime has passed. It shows nothing once the page holds a receipt for the run,
 (the polled status can lag by 15 seconds), and nothing on a run whose Start traffic or Start
 incident failed, which can only be reset (`RunClockContext`); the expiry line still shows. Its live region speaks only on those two changes. Operate's live run line
 (`liveRunLine` in `live-run.ts`) names "run `finish` before …" on the same ten-minute rule.
+
+**Four signals on one clock** (23 December 2026, design in
+`docs/superpowers/specs/2026-12-23-customer-impact-one-clock-design.md`). `signal-clock.ts` places
+each row's readings by that row's own `latest_at`, because CloudWatch and the test orders are read
+up to 30 seconds apart and one index can be two minutes. Sunday's dead tuples are recorded counts,
+so their row stays off the clock and says so. The numbered marks (`runMarks`) come from the run
+journal's newest start that worked (an advanced track's included), the first of the run's attempts that shows the symptom and
+`recycled_at`; with no recorded time there is no mark. While a minute is chosen the rows keep the
+answer it was chosen from, so the 30-second reads do not change it; Now goes back to live readings.
+For up to five minutes after the order fails, `arrivingLine` says some readings are still on their
+way while a CloudWatch row has none for that minute (`checkReadingsArriving` in the walk).
+Nothing plays by itself. Operate draws the same rows. Once the participant's own order has shown
+the symptom, Customer impact also shows `StepHelp` (`step-help.tsx`, shared with Evaluate; copy in
+`step-help.ts`, held by `step-help.test.ts` to the What changed cards' rule): **New to this?**, **At
+work** with a read-only command, and **Real or staged**. `checkSignalClock` in `test:e2e:walk`
+holds the rows, marks, slider and help in every lab.
 
 The signals answer (`signals-v3`) also carries `recycled_at`: Midweek's `state.recycled_at`
 (`observe.mechanism_and_recycle`), null for the other labs, until the pools are recycled, and for a stopped or expired run
@@ -1389,7 +1406,8 @@ Until one is pressed `gradesHeld` keeps every grade off Evaluate: the table and 
 headline, the progress bar's result, Run's row, Scorecards (a graded run says Graded), the Trace's checks and marks, and Both
 answers, side by side, which offers no grade form meanwhile. It holds a comparison with two answers,
 or one still running; a pair without two answers shows its results at once, and opening a
-downloaded file counts as skipping. The
+downloaded file that matches the kept comparison counts as skipping. A file that matches nothing
+kept is only read, and **Return to your comparison** closes it. The
 judgement is kept in this browser by comparison (`agenteats-plan-judgement:<lab>`), is
 forgotten by Start over, and is not a lab record: **Save my grades** in Prove recovery is. The
 replay starts by itself once, never under reduced motion. `test:e2e:walk` (`checkInvestigation`)

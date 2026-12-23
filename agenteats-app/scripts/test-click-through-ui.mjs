@@ -1880,12 +1880,12 @@ await openStep(page, "impact");
     reply = relayed(missing, 200);
     await refreshSignals();
     await pinned.getByText("No data yet", { exact: true }).waitFor();
-    assert.equal(await pinned.locator("svg circle").count(), 0);
+    assert.equal(await pinned.locator("[data-signal-dot]").count(), 0);
 
     reply = relayed(observed, 200);
     await refreshSignals();
     await pinned.getByText("0", { exact: true }).waitFor();
-    assert.ok((await pinned.locator("svg circle").count()) > 0, "the measured zero is plotted");
+    assert.ok((await pinned.locator("[data-signal-dot]").count()) > 0, "the measured zero is plotted");
   } finally {
     await page.unroute(match, signalResponse);
   }

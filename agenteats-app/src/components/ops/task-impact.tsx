@@ -18,16 +18,18 @@ import type { JournalRecord } from "@/lib/workshop/lab-actions";
 import { cardById, commandArgv, taskCards } from "@/lib/workshop/lab-cards";
 import { latestRecord } from "@/lib/workshop/lab-records";
 import { personById } from "@/lib/workshop/people";
+import { IMPACT_HELP } from "@/lib/workshop/step-help";
 import { leadCustomerOf, WEEK, type WeekId } from "@/lib/workshop/week";
 import type { LiveReceipt } from "@/lib/workshop/live-receipt";
 import type { LiveRunView } from "@/lib/workshop/live-run";
-import { observedHeadline } from "@/lib/workshop/map-observed";
+import { observedHeadline, symptomSeen } from "@/lib/workshop/map-observed";
 import { ActionCard, CardResult } from "./action-card";
 import { ACTION } from "./control-styles";
 import { CustomerIncidentControls, type CommandRunning } from "./customer-incident";
 import { EngineeringReading } from "./incident-reading";
 import { LiveSay } from "./live-say";
 import { RelayAction } from "./relay-action";
+import { StepHelp } from "./step-help";
 import { StepPanel } from "./step-panel";
 import { WhatChangedCard } from "./what-changed-card";
 
@@ -232,6 +234,13 @@ export function ImpactStep({
         </>
       }
       deeper={<EngineeringReading id={id} />}
+      // It explains the mechanism, so it waits for the participant's own order to show the symptom,
+      // after Predict first. It follows the bar, so appearing moves nothing.
+      after={
+        symptomSeen(id, { live: liveRun, incident: observed, receipt }) ? (
+          <StepHelp topics={IMPACT_HELP[id]} />
+        ) : undefined
+      }
     >
       <WhatChangedCard lab={id} />
       <CustomerIncidentControls

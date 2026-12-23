@@ -30,7 +30,7 @@ export type RunEvidence = {
 export type ReceiptNotice = { earlier?: boolean; unconfirmed?: string | null };
 
 /** The recorded results, only when they belong to the run the live status names now. */
-function currentResults(lab: WeekId, evidence: RunEvidence): CustomerIncident | null {
+export function currentResults(lab: WeekId, evidence: RunEvidence): CustomerIncident | null {
   if (evidence.live.state !== "ok") return null;
   const status = evidence.live.status;
   const data = evidence.incident;
@@ -40,7 +40,7 @@ function currentResults(lab: WeekId, evidence: RunEvidence): CustomerIncident | 
 
 /** Whether a tagged checkout shows the lab's customer symptom: a failed checkout with no
  * committed row, or on Sunday a confirmed order the kitchen never got. */
-function showsSymptom(lab: WeekId, probe: CustomerCheckout): boolean {
+export function showsSymptom(lab: WeekId, probe: CustomerCheckout): boolean {
   if (lab === "superbowl")
     return (
       probe.outcome === "COMMITTED" && probe.database_rows === 1 && probe.kitchen_tickets === 0

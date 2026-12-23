@@ -510,6 +510,15 @@ was refused or failed. The counts beside each row say the same in words. The rep
 hairline through the runs in 8 seconds, once by itself and then on request; under reduced motion it
 rests on the last moment.
 
+### Four signals on one clock
+
+Live signals (`signal-tiles.tsx`) is a list of rows with a hairline between them, never cards: the
+name in `sm` semibold, the line on a track all four share, and the number at `2xl`, right-aligned.
+Database readings are neutral; only failing checkouts take the fail tone. A dashed `ink-3` hairline
+with a numbered ink disc above it marks what the run recorded. The minute chosen is a solid ink
+hairline, with the readings after it at a quarter of their strength. The marks' line is always
+there, so the first mark moves nothing. Replay takes 7 seconds and runs only when asked.
+
 ### Trace call rows
 
 Evaluate's Trace lists each run's tool calls as one row each (`CallRow` in `trace-view.tsx`): a

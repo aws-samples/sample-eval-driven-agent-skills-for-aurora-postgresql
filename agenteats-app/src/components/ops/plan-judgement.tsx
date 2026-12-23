@@ -8,9 +8,11 @@ import {
   type PlanGrade,
 } from "@/lib/workshop/plan-judgement";
 import type { Arm } from "@/lib/workshop/skill-comparison";
+import type { HelpTopic } from "@/lib/workshop/step-help";
 import { goTo } from "@/lib/workshop/go-to";
 import { ACTION, LINK } from "./control-styles";
 import { Segmented } from "./request-waterfall";
+import { StepHelp } from "./step-help";
 
 const ARMS = [
   ["baseline", "Without skill"],
@@ -18,11 +20,11 @@ const ARMS = [
 ] as const;
 const GRADE_OPTIONS = PLAN_GRADES.map((grade) => [grade, gradeWord(grade)] as const);
 
-const HELP = [
-  [
-    "new",
-    "New to this?",
-    [
+const HELP: readonly HelpTopic[] = [
+  {
+    id: "new",
+    name: "New to this?",
+    points: [
       [
         "A dot is one tool call",
         "The agent asked one question of the cluster. A number means several close together.",
@@ -33,11 +35,11 @@ const HELP = [
       ],
       ["A skill adds no evidence", "It guides what the agent does with the evidence it reads."],
     ],
-  ],
-  [
-    "work",
-    "At work",
-    [
+  },
+  {
+    id: "work",
+    name: "At work",
+    points: [
       [
         "Keep every call and its result",
         "Then someone else can check what an answer rests on before they act on it.",
@@ -51,51 +53,16 @@ const HELP = [
         "Without one you cannot say what your change did. One pair is still only one observation.",
       ],
     ],
-  ],
-  [
-    "real",
-    "Real or staged",
-    [
+  },
+  {
+    id: "real",
+    name: "Real or staged",
+    points: [
       ["Real", "The agent, its calls, both answers and the reviewers' grades."],
       ["Staged", "The incident, and running the agent once without your skill so you can compare."],
     ],
-  ],
-] as const;
-type HelpId = (typeof HELP)[number][0];
-
-function StepHelp() {
-  const [shown, setShown] = useState<HelpId>("new");
-  const points = HELP.find(([id]) => id === shown)![2];
-  return (
-    <div data-judge-help className="rounded-card bg-tile p-4">
-      <div className="max-w-full relative overflow-x-auto">
-        <Segmented
-          label="Help with this step"
-          options={HELP.map(
-            ([id, name]) =>
-              [
-                id,
-                <span key={id} className="whitespace-nowrap">
-                  {name}
-                </span>,
-              ] as const,
-          )}
-          value={shown}
-          onChange={setShown}
-          flush
-        />
-      </div>
-      <dl className="mt-3 text-sm">
-        {points.map(([title, text]) => (
-          <div key={title} className="border-t border-line py-2">
-            <dt className="font-semibold">{title}</dt>
-            <dd className="text-ink-2">{text}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
+  },
+];
 
 /** The participant judges both repair plans before the reviewers' grades show. Nothing here is
  * recorded by the lab: Save my grades, in Prove recovery, is the grade it keeps. */
@@ -188,7 +155,7 @@ export function PlanJudgement({
           "Grade both plans first."
         ) : null}
       </div>
-      <StepHelp />
+      <StepHelp topics={HELP} />
     </section>
   );
 }

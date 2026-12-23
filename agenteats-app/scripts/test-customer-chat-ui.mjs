@@ -172,7 +172,13 @@ async function assertLastActionClear(page, where) {
   const button = ((await next.count()) > 0 ? next : last).last();
   // Scrolled to the top of the task column, as a participant does to reach a button under the
   // sheet; with no room under the column it stays under the sheet.
-  await button.evaluate((node) => node.scrollIntoView({ block: "start" }));
+  // The column goes back where it was afterwards, so this check moves nothing for the next one.
+  await button.evaluate((node) => {
+    const scrolled = [];
+    for (let up = node.parentElement; up; up = up.parentElement) scrolled.push([up, up.scrollTop]);
+    window.chatScrollBack = () => scrolled.forEach(([up, top]) => (up.scrollTop = top));
+    node.scrollIntoView({ block: "start" });
+  });
   const box = await button.boundingBox();
   for (const [dx, dy] of [
     [box.width - 24, box.height / 2],
@@ -192,6 +198,7 @@ async function assertLastActionClear(page, where) {
     );
     assert.equal(hit, "ok", `${where}: the task's last action is covered at (${dx}, ${dy}) by`);
   }
+  await page.evaluate(() => window.chatScrollBack());
 }
 const OPENING = JSON.parse(
   readFileSync(

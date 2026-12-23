@@ -113,6 +113,8 @@ const DATA_LABELS = new Set<string>([
   "components/ops/week-support.tsx WeekReference: title",
   // the reference's jump links, each a card's fixed name
   "components/ops/week-support.tsx WeekReference: label",
+  // the documentation page a step's help rests on, by its title
+  "components/ops/step-help.tsx StepHelp: topic.source.name",
   // a diagnostic query's documentation page title
   "components/ops/diagnostic-sql.tsx DiagnosticSql: current.topic.doc.title",
   "components/ops/week-support.tsx WeekReference: DAY[other]",

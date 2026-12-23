@@ -677,7 +677,12 @@ function LabMapPane({
             unconfirmed={receiptState.unconfirmed?.run_id ?? null}
             chat="impact"
           />
-          <SignalTiles lab={id} view={signals} consoleEnabled={consoleEnabled} />
+          <SignalTiles
+            lab={id}
+            view={signals}
+            consoleEnabled={consoleEnabled}
+            run={{ live: liveRun, incident, receipt: confirmed }}
+          />
         </>
       ) : null}
       {snapshot ? (
@@ -723,6 +728,7 @@ function LabMapPane({
                   view={signals}
                   consoleEnabled={consoleEnabled}
                   links={false}
+                  run={{ live: liveRun, incident, receipt: confirmed }}
                 />
               ) : null}
             </>

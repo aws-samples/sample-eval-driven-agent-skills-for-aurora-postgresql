@@ -139,6 +139,18 @@ The accepted takeaway is **practical agent skills, an evaluation harness and a r
 for testing database agents**. The workshop covers these three incidents; replica lag and query plan regression
 are outside its lab scope.
 
+## Customer impact puts four signals on one clock, 23 December 2026
+
+The second screen of the redesign. The four live signals were cards, two of them below the first
+screen, with nothing to say when each one moved. They are now rows on one 15-minute clock, with
+numbered marks for Start incident and the customer's order, and a slider that shows any minute.
+Beside them, once the customer's order has shown the symptom, one panel answers the two attendees:
+**New to this?**, **At work**, with a read-only command for the participant's own systems, and
+**Real or staged**. Two lines of the approved mockup were left out because they gave away Operate's
+Choose the fix, and its CloudWatch command was corrected to the series the lab reads.
+CloudWatch sends the proxy's readings one to three minutes late, so for the first minutes the page
+says that some are still on their way. No event has run it; the guide's Customer impact screenshots change with the next Studio build.
+
 ## Evaluate asks for a judgement first, 22 December 2026
 
 Two re:Invent attendees shaped this: one found the level right but the background thin, the other
