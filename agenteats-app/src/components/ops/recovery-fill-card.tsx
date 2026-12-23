@@ -11,6 +11,7 @@ import {
   rightIndex,
   shownOrder,
   todoPosition,
+  todoCommentHolds,
   todosOpen,
   breaks,
   trapFields,
@@ -344,6 +345,12 @@ export function RecoveryFillCard({
             Write your conditions in evaluator.py, replace their TODO comments, then Save. Explain
             which incomplete repair each condition rejects before testing it.
           </p>
+          {todoCommentHolds(lab, editor.saved) && todosOpen(lab, editor.draft) ? (
+            <p role="status" data-recovery-todo-comment className="text-sm font-semibold">
+              Your code is saved, and a # TODO comment is still in it. Delete each comment once its
+              condition is written, then Save. Check my recovery check opens next.
+            </p>
+          ) : null}
           <details data-recovery-assistance className="rounded-sm border border-line p-3">
             <summary className="cursor-pointer text-sm font-semibold">
               Optional help: choose supplied conditions

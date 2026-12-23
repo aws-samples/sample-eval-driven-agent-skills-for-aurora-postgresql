@@ -12,6 +12,7 @@ import {
   shownOrder,
   todoPosition,
   todosLeftText,
+  todoCommentHolds,
   todosOpen,
   trapFields,
   readKeys,
@@ -177,6 +178,43 @@ describe("Prove recovery's choices", () => {
   it("reads a typed solution as filled", () => {
     const typed = RECOVERY_TODOS.superbowl.rendered.solved.replace(/\n\s+and /g, " and ");
     assert.equal(filledTodos("superbowl", typed)[1], 0);
+  });
+});
+
+describe("a TODO comment left above a finished condition", () => {
+  // The 23 December 2026 walk: this condition was right and saved, and the step waited in silence.
+  const own = `protected = (
+            decision["owner"] == "settlement"
+            and decision["interruption"] == decision["action"] == "checkpoint"
+            and evidence["checkpoint_committed"] is True
+        )`;
+  const starter = RECOVERY_TODOS.friday.starter_block;
+  const answered = starter.replace("protected = False", own);
+
+  it("says the comment holds the step only once the participant has written code", () => {
+    assert.notEqual(answered, starter);
+    assert.equal(todosOpen("friday", answered), true);
+    assert.equal(todoCommentHolds("friday", answered), true);
+    for (const lab of Object.keys(RECOVERY_TODOS) as (keyof typeof RECOVERY_TODOS)[])
+      assert.equal(todoCommentHolds(lab, RECOVERY_TODOS[lab].starter_block), false, lab);
+  });
+
+  it("stays quiet while the choices write the block", () => {
+    const picked = pickOption(
+      "midweek",
+      1,
+      rightIndex(RECOVERY_TODOS.midweek.todos[0]),
+      RECOVERY_TODOS.midweek.starter_block,
+    );
+    assert.equal(picked.kind, "written");
+    assert.equal(todosOpen("midweek", picked.kind === "written" ? picked.block : ""), true);
+    assert.equal(todoCommentHolds("midweek", picked.kind === "written" ? picked.block : ""), false);
+  });
+
+  it("goes quiet when the comment is deleted", () => {
+    const cleared = answered.replace(/^\s*#.*\n/gm, "");
+    assert.equal(todoCommentHolds("friday", cleared), false);
+    assert.equal(todosOpen("friday", cleared), false);
   });
 });
 

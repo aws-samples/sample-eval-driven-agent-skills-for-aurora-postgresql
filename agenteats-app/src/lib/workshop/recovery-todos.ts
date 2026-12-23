@@ -112,6 +112,19 @@ export function todosOpen(lab: WeekId, block: string): boolean {
   );
 }
 
+/** Whether the participant has written code of their own while a TODO comment still holds the step
+ * open. Nothing else on the page says that the comment is what it waits for. The starter, and a
+ * block the choices wrote so far, are not the participant's own code. */
+export function todoCommentHolds(lab: WeekId, block: string): boolean {
+  const code = (text: string) => squash(withoutComments(text));
+  const mine = code(block);
+  return (
+    todosOpen(lab, block) &&
+    mine !== code(RECOVERY_TODOS[lab].starter_block) &&
+    mine !== code(renderBlock(lab, filledTodos(lab, block)))
+  );
+}
+
 /** How the TODO the step card asks now is named ("TODO 2", or "TODO" when the lab has one), or
  * null once none is open. */
 export function openTodoMark(lab: WeekId, block: string | null): string | null {

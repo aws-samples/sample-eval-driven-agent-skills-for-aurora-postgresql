@@ -97,6 +97,7 @@ def test_the_palette_marks_the_prompt_sections_failures_files_and_policy():
         records={"services": {"b": {"committed": 0, "failed": 3, "at_pool": 3}}},
     )
     assert f"{BLUE}events-b.jsonl\x1b[0m" in observe.render(midweek, color=True)
+    assert "  checkout-service, last 60 s: 0 committed, 3 failed" in observe.render(midweek)
 
 
 @pytest.mark.parametrize(
@@ -194,3 +195,13 @@ def test_the_waiting_words_are_only_for_a_comparison_and_never_a_guess():
     text = observe.render(view(sessions=observe.AFTER, signals=observe.AFTER))
     assert text.count("after the comparison") == 2
     assert "Performance Insights" not in text
+
+
+def test_sunday_is_printed_as_a_participant_types_it_and_forwarded_orders_are_no_backlog():
+    records = {
+        "consumer": {"status": "SCHEMA_MISMATCH", "queued": 889.0},
+        "kitchen": {"status": "IDLE"},
+    }
+    text = observe.render(view(lab="superbowl", records=records))
+    assert text.startswith("$ watch sunday · ")
+    assert "  Consumer: SCHEMA_MISMATCH, 889 orders forwarded so far (consumer-state.json)" in text

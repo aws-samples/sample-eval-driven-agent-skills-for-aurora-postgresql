@@ -42,6 +42,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
+from workshop_backend.lab_names import shown_lab
 from workshop_backend.live_comparison import (
     LANE_LAB_FOLDER,
     PARTICIPANT_FILE_FLAGS,
@@ -78,6 +79,8 @@ PROXY_BORROW_TIMEOUT = "Timed-out waiting to acquire database connection"
 MIDWEEK_FIXED_VERSION = 2
 #: Midweek's services, the default path first: the checkout service, where the customer's order fails.
 MIDWEEK_SERVICES = ("b", "a")
+#: Each service as ``pg_stat_activity`` and the app name it.
+SERVICE_LABELS = {"b": "checkout-service", "a": "menu-app-service"}
 #: Each Friday blocker's ``application_name`` (``friday_settlement`` and ``friday_eta``).
 BLOCKERS = {"settlement": "payout-job:weekly", "eta": "eta-recompute"}
 #: ``superbowl_evidence.STUCK``: an owner in one of these delivers nothing.
@@ -1183,11 +1186,12 @@ COUNTERS = {
     "superbowl": ("db.state.idle_in_transaction_max_time.max",),
 }
 #: CloudWatch metrics each lab's INCIDENT section reads: (dimension, name, statistic). The
-#: Proxy's are by ``ProxyName``, as the agent's ``extract_proxy_metric`` reads them; the rest by
-#: the writer's ``DBInstanceIdentifier``.
+#: Proxy's are by ``ProxyName``, the rest by the writer's ``DBInstanceIdentifier``. RDS Proxy
+#: publishes a count once per node, so its pinned sessions are a Sum over the writer target, the
+#: reading the app's tile and the agent's ``extract_proxy_metric`` show; Maximum reads one node.
 METRICS = {
     "midweek": (
-        ("proxy", "DatabaseConnectionsCurrentlySessionPinned", "Maximum"),
+        ("proxy", "DatabaseConnectionsCurrentlySessionPinned", "Sum"),
         ("proxy", "DatabaseConnectionsBorrowLatency", "Average"),
         ("writer", "CPUUtilization", "Average"),
     ),
@@ -1197,6 +1201,10 @@ METRICS = {
         ("writer", "TransactionLogsDiskUsage", "Maximum"),
     ),
 }
+PROXY_WRITER_TARGET = (
+    {"Name": "TargetGroup", "Value": "default"},
+    {"Name": "TargetRole", "Value": "READWRITE"},
+)
 
 
 def insights_time(value: object) -> float | None:
@@ -1787,17 +1795,47 @@ def insights_reads(lab: str, sources: Sources, cache: Cached, now: float) -> dic
 
 
 def metric_query(
-    index: int, name: str, statistic: str, dimension: dict[str, str]
+    query_id: str, name: str, statistic: str, dimensions: list[dict[str, str]]
 ) -> dict[str, Any]:
     return {
-        "Id": f"m{index}",
+        "Id": query_id,
         "MetricStat": {
-            "Metric": {"Namespace": "AWS/RDS", "MetricName": name, "Dimensions": [dimension]},
+            "Metric": {"Namespace": "AWS/RDS", "MetricName": name, "Dimensions": dimensions},
             "Period": 60,
             "Stat": statistic,
         },
         "ReturnData": True,
     }
+
+
+def metric_queries(
+    index: int, name: str, statistic: str, dimension: dict[str, str]
+) -> list[dict[str, Any]]:
+    """The metric as ``m<index>``. A Sum reads the Proxy's writer target and also asks for its
+    ``SampleCount`` as ``c<index>`` (see ``complete_minutes``)."""
+    if statistic != "Sum":
+        return [metric_query(f"m{index}", name, statistic, [dimension])]
+    dimensions = [dimension, *PROXY_WRITER_TARGET]
+    return [
+        metric_query(f"m{index}", name, statistic, dimensions),
+        metric_query(f"c{index}", name, "SampleCount", dimensions),
+    ]
+
+
+def by_minute(result: dict[str, Any]) -> dict[datetime, float]:
+    """Each minute's value. Aurora publishes ``TransactionLogsDiskUsage`` as -1 while it has no
+    reading, and none of these metrics can be negative, so such a minute is no reading."""
+    pairs = zip(result.get("Timestamps", []), result.get("Values", []), strict=False)
+    return {stamp: value for stamp, value in pairs if value >= 0}
+
+
+def complete_minutes(
+    values: dict[datetime, float], counts: dict[datetime, float]
+) -> dict[datetime, float]:
+    """The Sum's minutes that every Proxy node has reported. The nodes' samples for a minute
+    arrive separately, so one holding fewer than the fullest minute is still arriving."""
+    full = max(counts.values(), default=0)
+    return {stamp: value for stamp, value in values.items() if counts.get(stamp, 0) >= full > 0}
 
 
 def read_metrics(sources: Sources, lab: str, now: float) -> dict[str, Any]:
@@ -1809,27 +1847,30 @@ def read_metrics(sources: Sources, lab: str, now: float) -> dict[str, Any]:
         "proxy": ("ProxyName", sources.proxy),
         "writer": ("DBInstanceIdentifier", sources.writer),
     }
-    queries, found = [], {}
+    queries: list[dict[str, Any]] = []
+    read: dict[str, str] = {}
+    found: dict[str, Any] = {}
     for index, (dimension, name, statistic) in enumerate(METRICS[lab]):
         key, value = names[dimension]
         found[name] = None
         if value:
-            queries.append(
-                (name, metric_query(index, name, statistic, {"Name": key, "Value": value}))
-            )
+            read[f"m{index}"] = name
+            queries += metric_queries(index, name, statistic, {"Name": key, "Value": value})
     if not queries:
         return found
     response = sources.cloudwatch.get_metric_data(
-        MetricDataQueries=[query for _, query in queries],
+        MetricDataQueries=queries,
         StartTime=datetime.fromtimestamp(now - WINDOW_SECONDS, UTC),
         EndTime=datetime.fromtimestamp(now, UTC),
     )
+    asked = {query["Id"] for query in queries}
     by_id = {item["Id"]: item for item in response.get("MetricDataResults", [])}
-    for name, query in queries:
-        result = mapping(by_id.get(query["Id"]))
-        pairs = list(zip(result.get("Timestamps", []), result.get("Values", []), strict=False))
-        if pairs:
-            stamp, value = max(pairs, key=lambda pair: pair[0])
+    for query_id, name in read.items():
+        minutes = by_minute(mapping(by_id.get(query_id)))
+        if (count_id := f"c{query_id[1:]}") in asked:
+            minutes = complete_minutes(minutes, by_minute(mapping(by_id.get(count_id))))
+        if minutes:
+            stamp, value = max(minutes.items())
             found[name] = {"value": float(value), "age_s": round(now - stamp.timestamp(), 1)}
     return found
 
@@ -2180,7 +2221,7 @@ def record_lines(view: dict[str, Any], paint: Painter) -> list[str]:
     if reason := unavailable(records):
         return [missing("The run's records", reason, paint)]
     lines = [
-        outcome_line(f"Service {name.upper()}", counts, f"events-{name}.jsonl", paint)
+        outcome_line(SERVICE_LABELS[name], counts, f"events-{name}.jsonl", paint)
         for name, counts in mapping(records.get("services")).items()
     ]
     lines += [
@@ -2190,7 +2231,8 @@ def record_lines(view: dict[str, Any], paint: Painter) -> list[str]:
     for owner in ("consumer", "kitchen"):
         if owner in records:
             found = mapping(records[owner])
-            queued = f", {quantity(found.get('queued'))} orders queued" if "queued" in found else ""
+            total = quantity(found.get("queued"))
+            queued = f", {total} orders forwarded so far" if "queued" in found else ""
             lines.append(
                 f"  {owner.capitalize()}: {found.get('status') or 'no state yet'}{queued} "
                 f"({paint(f'{owner}-state.json', 'file')})"
@@ -2238,7 +2280,7 @@ def render(view: dict[str, Any], color: bool = False) -> str:
     """The four sections, PHASE, AGENT, DATABASE and INCIDENT, in the terminal palette."""
     paint = Painter(color)
     head = (
-        f"{paint('$ watch ' + view['lab'], 'prompt')} · run {view['run_id'] or 'none'} · "
+        f"{paint('$ watch ' + shown_lab(view['lab']), 'prompt')} · run {view['run_id'] or 'none'} · "
         f"{PHASE_LABELS[view['phase']]} · {view['observed_at'][11:19]} UTC"
     )
     sections = [

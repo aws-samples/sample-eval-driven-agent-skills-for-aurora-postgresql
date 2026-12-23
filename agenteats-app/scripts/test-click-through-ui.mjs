@@ -1483,6 +1483,27 @@ await current("write-evaluator").waitFor();
 // check waits until none is left.
 {
   const todos = current("write-evaluator");
+  // 23 December walk: a condition written by hand and saved under its # TODO comment kept the
+  // check closed, and nothing said why. The card names the comment; the starter says nothing.
+  const comment = todos.locator("[data-recovery-todo-comment]");
+  assert.equal(await comment.count(), 0, "the starter is not the participant's code");
+  const file = page.locator('[data-py-file="evaluator.py"]');
+  const code = file.locator('[data-py-editor="evaluator.py"]');
+  const starter = await code.inputValue();
+  const write = async (text) => {
+    await code.fill(text);
+    await file.locator("[data-py-save]").click();
+    await file.locator('[data-py-state="saved"]').waitFor();
+  };
+  await write(starter.replace("return False", 'return evidence["checkout"] is not None'));
+  await comment.waitFor();
+  assert.match(await comment.innerText(), /# TODO comment is still in it/);
+  assert.equal(await current("check-recovery").count(), 0, "the comment holds the check");
+  // Deleted in the editor and not yet saved: the card no longer says a comment is still there.
+  await code.fill((await code.inputValue()).replace(/^\s*#.*\n/gm, ""));
+  await comment.waitFor({ state: "detached" });
+  await write(starter);
+  await comment.waitFor({ state: "detached" });
   await todos.locator("[data-recovery-assistance] summary").click();
   const saved = host.pySaves.length;
   for (let n = 1; n <= 3; n += 1) {
@@ -1499,6 +1520,7 @@ await current("write-evaluator").waitFor();
       null,
       { timeout: 10_000 },
     );
+    assert.equal(await comment.count(), 0, "the choices delete their own comments");
   }
   await page.locator("[data-recovery-todos-left]").waitFor();
   assert.equal(host.pySaves.length, saved + 3, "Add to evaluator.py saved each TODO");

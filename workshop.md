@@ -139,6 +139,30 @@ The accepted takeaway is **practical agent skills, an evaluation harness and a r
 for testing database agents**. The workshop covers these three incidents; replica lag and query plan regression
 are outside its lab scope.
 
+## A walk on a test event finds two silent traps, 23 December 2026
+
+A participant walk of all three labs on the build pinned to `11208c57`, by real clicks. It proved
+that build's fixes: **Save my grades** saves, no valid SQL was refused, and **Try the reserved
+case**, **Record my decision** and the kit's own `harness.py check` work, which no earlier walk had
+tried. Starting Sunday over after its workers were killed also works: the run is archived, and the
+next one reuses the slot. With skill passed 7 of 7 on the first comparison in each lab, against 3, 2
+and 3 of 7 without it, and all three receipts read RECOVERED. Fast track, phone widths and the browser's kit downloads were not tried.
+
+It also found two places where the workshop misled quietly, both fixed here:
+
+- `watch midweek` showed 197 pinned connections while the app and the agent showed 394. RDS Proxy
+  publishes the count once per node; `watch` read the largest node, not their sum. It now makes the
+  app's own query, a test holds the two queries equal, and a minute still missing a node is left out.
+- In Prove recovery, a correct and saved condition with its `# TODO` comment still above it kept
+  the step closed, and nothing said why. The card now says that the comment is what it waits for.
+
+`watch` also names the services as the app does, prints `watch sunday` for the third lab, and says
+"orders forwarded so far" where "orders queued" read as a backlog.
+
+For the first time the minutes after Midweek's incident were recorded. The customer's order failed
+while Pinned sessions still said "No data yet"; it read 394 about 20 seconds later. The line on
+Customer impact that says some readings are still on their way covers exactly that moment.
+
 ## Customer impact puts four signals on one clock, 23 December 2026
 
 The second screen of the redesign. The four live signals were cards, two of them below the first

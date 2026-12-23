@@ -327,8 +327,9 @@ def test_database_insights_shows_load_waits_the_agents_sql_and_its_own_delay(tmp
 
 
 class FakeCloudWatch:
-    def __init__(self):
+    def __init__(self, counts=(2.0, 2.0)):
         self.queries = []
+        self.counts = list(counts)
 
     def get_metric_data(self, **kwargs):
         self.queries.extend(kwargs["MetricDataQueries"])
@@ -336,7 +337,13 @@ class FakeCloudWatch:
         older = stamp - timedelta(minutes=1)
         return {
             "MetricDataResults": [
-                {"Id": query["Id"], "Timestamps": [stamp, older], "Values": [24.0, 3.0]}
+                {
+                    "Id": query["Id"],
+                    "Timestamps": [stamp, older],
+                    "Values": self.counts
+                    if query["MetricStat"]["Stat"] == "SampleCount"
+                    else [24.0, 3.0],
+                }
                 for query in kwargs["MetricDataQueries"]
             ]
         }
@@ -358,6 +365,41 @@ def test_cloudwatch_metrics_use_the_proxy_and_writer_dimensions_and_say_their_ag
         {"Name": "ProxyName", "Value": "eval-skills-e1-midweek"}
     ]
     assert dimensions["CPUUtilization"] == [{"Name": "DBInstanceIdentifier", "Value": "writer-1"}]
+
+
+def test_pinned_sessions_add_up_the_proxys_nodes_as_the_app_and_the_agent_do(tmp_path):
+    """On the 23 December 2026 test event Maximum read one node's 197 while the app said 394."""
+    from workshop_backend import workspace_signals
+
+    cloudwatch = FakeCloudWatch()
+    watched = sources(cloudwatch=cloudwatch, proxy="eval-skills-e1-midweek")
+    observe.watch_view(tmp_path, "midweek", watched, observe.Cached(), MOMENT)
+    name = "DatabaseConnectionsCurrentlySessionPinned"
+    asked = [
+        query["MetricStat"]
+        for query in cloudwatch.queries
+        if query["MetricStat"]["Metric"]["MetricName"] == name
+    ]
+    tiles = [tile for tile in workspace_signals.TILES["midweek"] if tile.id == "pinned"]
+    app, _ = workspace_signals.metric_queries(tiles, {"proxy": "eval-skills-e1-midweek"})
+    assert asked == [query["MetricStat"] for query in app]
+
+
+def test_a_minute_only_one_proxy_node_has_reported_is_not_shown_yet(tmp_path):
+    cloudwatch = FakeCloudWatch(counts=(1.0, 2.0))
+    watched = sources(cloudwatch=cloudwatch, proxy="eval-skills-e1-midweek")
+    answer = observe.watch_view(tmp_path, "midweek", watched, observe.Cached(), MOMENT)
+    assert answer["metrics"]["DatabaseConnectionsCurrentlySessionPinned"] == {
+        "value": 3.0,
+        "age_s": 150.0,
+    }
+
+
+def test_a_negative_value_is_no_reading():
+    stamp = datetime.fromtimestamp(MOMENT, UTC)
+    older = stamp - timedelta(minutes=1)
+    result = {"Timestamps": [stamp, older], "Values": [-1.0, 469762048.0]}
+    assert observe.by_minute(result) == {older: 469762048.0}
 
 
 def test_a_metric_whose_dimension_the_host_does_not_name_reads_as_not_configured(tmp_path):
