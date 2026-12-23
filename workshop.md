@@ -151,6 +151,15 @@ Choose the fix, and its CloudWatch command was corrected to the series the lab r
 CloudWatch sends the proxy's readings one to three minutes late, so for the first minutes the page
 says that some are still on their way. No event has run it; the guide's Customer impact screenshots change with the next Studio build.
 
+## sqlparse moves past an advisory, 23 December 2026
+
+`sqlparse` goes from 0.6.0 to 0.6.1 in every pin and both agent locks, for five moderate alerts about
+its PHP output, which nothing here uses. The release also changes how the parser groups tokens, and
+the SQL allow list reads those, so its two checks were run under both versions on 2,856 statements
+from the tests, evidence and labs, malformed ones included: no decision and no reason changed. It
+reaches the agent and the diagnostics function, so it is proven on the next event of a build that
+carries it.
+
 ## Evaluate asks for a judgement first, 22 December 2026
 
 Two re:Invent attendees shaped this: one found the level right but the background thin, the other

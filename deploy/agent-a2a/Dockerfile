@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir --root-user-action=ignore \
         "strands-agents>=1.47,<2" \
         "boto3>=1.35" \
         "pgparse>=1.0.3,<2.0" \
-        "sqlparse>=0.6.0"
+        "sqlparse>=0.6.1"
 
 # The layout mirrors the repository, because the agent's system prompt is loaded from disk relative
 # to the repo root: agent_service.py resolves it as three parents up, so workshop_backend has to sit
