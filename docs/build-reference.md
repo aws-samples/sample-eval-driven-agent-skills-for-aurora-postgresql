@@ -2557,7 +2557,6 @@ Delete an item when a change closes it.
     on `InvalidInstanceID.NotFound` (Low; the launcher is shared with two other workshops).
   - Midweek's test order can commit unrecorded if its read-back query fails (Low; a window of
     milliseconds).
-  - CI does not run `cfn-lint` on `deploy/templates/`; only the Studio gates do.
 
 - **The `minimatch` override can go (Low).** typescript-eslint 8.74.0 requires `minimatch
   ^11.0.1`, the exit `scripts/dependency-advisories.test.mjs` records for the override scoped to

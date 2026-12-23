@@ -527,6 +527,9 @@ jobs:
         run: python -m pip install --constraint constraints-reinvent-2026.txt "cfn-lint==1.59.0"
       - name: Lint CloudFormation
         run: cfn-lint templates/*.yaml experiments/scenarios/controller-host/*.yaml experiments/managed-evaluation/*.yaml
+      # The seven workshop templates an event deploys, in both event Regions, as Studio's gate does.
+      - name: Lint the workshop templates
+        run: cfn-lint -r us-east-1,us-west-2 -t deploy/templates/*.yml
       - name: Lint the managed evaluation discovery template
         run: |
           python -c 'import sys; sys.path.insert(0, "experiments/managed-evaluation"); import json, discovery_stack as d; print(json.dumps(d.template(archive_bucket="dat432-mee-archive-bucket", archive_key_arn="arn:aws:kms:us-east-1:123456789012:key/archive", logs_key_arn="arn:aws:kms:us-east-1:123456789012:key/logs")))' > "$RUNNER_TEMP/mee-discovery.json"
