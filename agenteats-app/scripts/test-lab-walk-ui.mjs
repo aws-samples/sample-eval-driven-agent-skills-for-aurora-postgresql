@@ -2919,10 +2919,17 @@ async function checkReadingsArriving() {
   }
   await page.locator('[data-signal-mark="order"]').waitFor({ timeout: STEP_MS });
   const line = page.locator("[data-signals-line]");
-  await line.getByText(/^Some readings are still on their way\./).waitFor({ timeout: STEP_MS });
+  await line.getByText(/^The striped minutes are still on their way\./).waitFor({ timeout: STEP_MS });
   const box = await line.boundingBox();
   assert.ok(box.y + box.height < 900, "the words are in the first screen");
   await page.locator('[data-signal-tile="pinned"]').getByText("No data yet").waitFor();
+  const striped = page.locator("[data-signal-arriving]");
+  assert.equal(await striped.count(), 3, "each CloudWatch row stripes what can still arrive");
+  assert.equal(
+    await page.locator('[data-signal-tile="checkouts_failing"] [data-signal-arriving]').count(),
+    0,
+    "the run's own orders are never late",
+  );
   sent = true;
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await line.getByText(/^Compare pinned sessions/).waitFor({ timeout: STEP_MS });

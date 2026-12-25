@@ -163,6 +163,19 @@ For the first time the minutes after Midweek's incident were recorded. The custo
 while Pinned sessions still said "No data yet"; it read 394 about 20 seconds later. The line on
 Customer impact that says some readings are still on their way covers exactly that moment.
 
+## Live signals covers the run and keeps its healthy start, 25 December 2026
+
+Test event `e9e04fe4` was the first to run the four signals on one clock, and the owner said they
+looked weird: a 5-minute-old run drew three-minute scraps in the middle of a 15-minute track, one
+reading alone was a dot, and the rows ended at different places. The clock now covers the run, each
+reading is a step as wide as its minute, minutes that can still arrive are striped, and each mark
+runs through every row that is by the minute. The owner approved it from a mockup made with that run's readings.
+
+The same look found a fault: **Checkouts failing** began at 100%. The backend read the last 256 KB of
+the checkout log, less than a minute of orders on that event, so the healthy minutes before the
+incident were never drawn. It now counts each file by minute as it grows, and Friday counts every
+launch of a restaurant's checkout worker.
+
 ## Customer impact puts four signals on one clock, 23 December 2026
 
 The second screen of the redesign. The four live signals were cards, two of them below the first

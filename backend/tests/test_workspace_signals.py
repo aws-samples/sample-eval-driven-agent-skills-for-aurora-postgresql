@@ -16,7 +16,7 @@ from test_workspace_mechanism import (
     write_incidents,
     write_other_phases,
 )
-from workshop_backend import workspace_signals
+from workshop_backend import order_minutes, workspace_signals
 from workshop_backend.workspace_signals import POINTS, first_slot, signals_body
 
 FIXTURE = Path(__file__).with_name("signals-views.json")
@@ -79,8 +79,10 @@ def fresh(monkeypatch):
     for name, value in ENVIRONMENT.items():
         monkeypatch.setenv(name, value)
     workspace_signals.signals_cache.cache_clear()
+    order_minutes.COUNTS.clear()
     yield
     workspace_signals.signals_cache.cache_clear()
+    order_minutes.COUNTS.clear()
 
 
 def use(monkeypatch, fake):
@@ -419,6 +421,111 @@ def test_midweek_failing_percent_is_the_checkout_services_share_of_errors(monkey
     view = tiles_of(signals_body(tmp_path, "midweek", NOW.timestamp()))
     assert view["checkouts_failing"]["latest"] == 75.0
     assert view["checkouts_failing"]["unit"] == "percent"
+
+
+def checkout_lines(outcome, minutes, each, padding=0):
+    """``each`` checkouts a minute, ended in the given minutes of 12 o'clock."""
+    row = {"type": "checkout", "outcome": outcome, "message": "x" * padding}
+    return "".join(
+        json.dumps(row | {"finished_at": f"2026-10-07T12:{minute:02d}:{n % 60:02d}Z"}) + "\n"
+        for minute in minutes
+        for n in range(each)
+    )
+
+
+def midweek_events(root, text):
+    pinned_run(root, "midweek", {"incident_established": True}, {"events-b.jsonl": text})
+    folder = root / "01-midweek-munch" / "live" / "midweek-20261007T120000Z-1a2b3c4d"
+    return folder / "events-b.jsonl"
+
+
+def failing(root):
+    return tiles_of(signals_body(root, "midweek", NOW.timestamp()))["checkouts_failing"]["points"]
+
+
+def test_the_healthy_minutes_before_the_incident_stay_on_a_busy_file(monkeypatch, tmp_path):
+    """On the 25 December 2026 event the row began at 100%: only the file's last 256 KB, less than
+    a minute of orders, was read, so the healthy start was missing."""
+    use(monkeypatch, FakeCloudWatch())
+    text = checkout_lines("COMMITTED", range(2, 6), 300, 200)
+    text += checkout_lines("ERROR", range(6, 10), 300, 200)
+    assert len(text) > 2 * 262_144
+    midweek_events(tmp_path, text)
+    assert failing(tmp_path)[-9:] == [0.0] * 4 + [100.0] * 4 + [None]
+
+
+def test_a_growing_file_is_counted_once_and_a_torn_line_waits(monkeypatch, tmp_path):
+    use(monkeypatch, FakeCloudWatch())
+    path = midweek_events(tmp_path, checkout_lines("COMMITTED", [8], 3))
+    assert failing(tmp_path)[-3:] == [0.0, None, None]
+    line = checkout_lines("ERROR", [8], 1)
+    with path.open("a") as events:
+        events.write(line[:40])
+    assert failing(tmp_path)[-3:] == [0.0, None, None], "half a line is no order"
+    with path.open("a") as events:
+        events.write(line[40:])
+    assert failing(tmp_path)[-3:] == [25.0, None, None], "and is counted once when whole"
+    path.write_text(checkout_lines("ERROR", [9], 5))
+    assert failing(tmp_path)[-3:] == [None, 100.0, None], "a replaced file starts over"
+    path.write_text(checkout_lines("COMMITTED", [8], 1))
+    assert failing(tmp_path)[-3:] == [0.0, None, None], "and so does a shorter one"
+
+
+def test_a_poll_that_waited_does_not_count_the_file_again(monkeypatch, tmp_path):
+    use(monkeypatch, FakeCloudWatch())
+    path = midweek_events(tmp_path, checkout_lines("COMMITTED", [8], 3))
+    first_reads = []
+    first_count = order_minutes.first_count
+    monkeypatch.setattr(
+        order_minutes,
+        "first_count",
+        lambda handle, size: first_reads.append(size) or first_count(handle, size),
+    )
+
+    class Waited:
+        """The lock, taken only after the file has grown and another poll has counted it."""
+
+        entered = False
+
+        def __enter__(self):
+            if not self.entered:
+                self.entered = True
+                with path.open("a") as events:
+                    events.write(checkout_lines("ERROR", [8], 1))
+                assert failing(tmp_path)[-3:] == [25.0, None, None]
+
+        def __exit__(self, *_):
+            return False
+
+    monkeypatch.setattr(order_minutes, "LOCK", Waited())
+    assert failing(tmp_path)[-3:] == [25.0, None, None]
+    assert len(first_reads) == 1
+
+
+def test_a_long_file_leaves_out_the_minute_its_first_read_cuts(monkeypatch, tmp_path):
+    use(monkeypatch, FakeCloudWatch())
+    cut = checkout_lines("COMMITTED", [6], 5) + checkout_lines("ERROR", [6], 5)
+    whole = checkout_lines("COMMITTED", [7, 8], 5)
+    monkeypatch.setattr(order_minutes, "FIRST_BYTES", len(whole) + 200)
+    midweek_events(tmp_path, cut + whole)
+    shown = [None, 0.0, 0.0, None, None]
+    assert failing(tmp_path)[-5:] == shown, "12:06 would have read 100, from half its orders"
+    assert failing(tmp_path)[-5:] == shown, "nor on the next read"
+
+
+def test_friday_keeps_the_orders_of_a_worker_launched_again(monkeypatch, tmp_path):
+    use(monkeypatch, FakeCloudWatch())
+    pinned_run(
+        tmp_path,
+        "friday",
+        {"checkout_events": {"r42": ["events-r42-1.jsonl", "events-r42-2.jsonl"]}},
+        {
+            "events-r42-1.jsonl": checkout_lines("ERROR", [7, 8], 2),
+            "events-r42-2.jsonl": checkout_lines("COMMITTED", [8, 9], 2),
+        },
+    )
+    points = tiles_of(signals_body(tmp_path, "friday", NOW.timestamp()))["red_hook_failing"]
+    assert points["points"][-4:] == [100.0, 50.0, 0.0, None]
 
 
 def test_sunday_dead_tuples_are_the_counts_the_lane_recorded(monkeypatch, tmp_path):

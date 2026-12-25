@@ -19,7 +19,6 @@ import functools
 import re
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -29,6 +28,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from workshop_backend.auth import require_api_key
+from workshop_backend.order_minutes import Minutes, add_minutes, order_minutes
 from workshop_backend.workspace_console import PROXY_LAB, _identifier
 from workshop_backend.workspace_files import LABS, Missing, Refused, answer, verified_participant
 from workshop_backend.workspace_mechanism import observe_module, spans_region
@@ -293,8 +293,9 @@ def read_metrics(
     return answer_
 
 
-def order_rows(root: Path, lab: str) -> dict[str, list[dict[str, Any]]]:
-    """The current run's checkout records for each ``orders`` tile source; empty without a run."""
+def order_counts(root: Path, lab: str, now: float) -> dict[str, Minutes]:
+    """The current run's checkouts by minute for each ``orders`` tile source; empty without a
+    run."""
     observe = observe_module()
     try:
         with observe.directory(root, observe.LANE_LAB_FOLDER[lab]) as folder:
@@ -302,46 +303,46 @@ def order_rows(root: Path, lab: str) -> dict[str, list[dict[str, Any]]]:
             state = observe.run_state(folder, run) if run else None
             if run is None or state is None:
                 return {}
+            files = order_files(observe, state, lab)
+            oldest = first_slot(now) // PERIOD_SECONDS
             with observe.directory("live", run, at=folder) as run_folder:
-                return read_order_files(observe, run_folder, state, lab)
+                return {
+                    key: add_minutes(
+                        [
+                            order_minutes(run_folder, name, oldest, observe.aware_instant)
+                            for name in names
+                        ]
+                    )
+                    for key, names in files.items()
+                }
     except Missing:
         return {}
 
 
-def read_order_files(
-    observe: Any, folder: int, state: dict[str, Any], lab: str
-) -> dict[str, list[dict[str, Any]]]:
+def order_files(observe: Any, state: dict[str, Any], lab: str) -> dict[str, list[str]]:
+    """Each ``orders`` source's events files. Friday lists one for every launch of a
+    restaurant's checkout worker, and all of them hold this run's orders."""
     if lab == PROXY_LAB:
-        return {key: observe.tail_records(folder, name) for key, name in MIDWEEK_FILES.items()}
+        return {key: [name] for key, name in MIDWEEK_FILES.items()}
     if lab != "friday":
         return {}
     launches = observe.mapping(state.get("checkout_events"))
-    rows: dict[str, list[dict[str, Any]]] = {}
+    files: dict[str, list[str]] = {}
     for key in observe.RESTAURANTS:
-        files = launches.get(key)
-        newest = files[-1] if isinstance(files, list) and files else None
-        if isinstance(newest, str) and observe.EVENTS_FILE.fullmatch(newest):
-            rows[key] = observe.tail_records(folder, newest)
-    return rows
+        listed = launches.get(key)
+        names = listed if isinstance(listed, list) else []
+        files[key] = [
+            name for name in names if isinstance(name, str) and observe.EVENTS_FILE.fullmatch(name)
+        ]
+    return files
 
 
-def failing_points(
-    rows: list[dict[str, Any]], aware_instant: Callable[[object], datetime | None], now: float
-) -> list[float | None]:
+def failing_points(minutes: Minutes, now: float) -> list[float | None]:
     """The percent of recorded checkouts that failed in each minute; ``None`` for a minute with
     no checkout."""
-    failed = [0] * POINTS
-    total = [0] * POINTS
-    for row in rows:
-        if row.get("type") != "checkout" or row.get("outcome") not in ("COMMITTED", "ERROR"):
-            continue
-        ended = aware_instant(row.get("finished_at") or row.get("started_at"))
-        index = slot_of(ended.timestamp(), now) if ended else None
-        if index is None:
-            continue
-        total[index] += 1
-        failed[index] += row["outcome"] == "ERROR"
-    return [round(100 * f / t, 1) if t else None for f, t in zip(failed, total, strict=True)]
+    oldest = first_slot(now) // PERIOD_SECONDS
+    counts = [minutes.get(oldest + index, (0, 0)) for index in range(POINTS)]
+    return [round(100 * failed / ended, 1) if ended else None for failed, ended in counts]
 
 
 def minute_of(points: list[float | None], placed_at: float) -> str | None:
@@ -404,7 +405,7 @@ def signals_body(root: Path, lab: str, now: float | None = None) -> dict[str, An
         lab, [t for t in tiles if t.kind == "metric"], moment, mechanism["run_id"]
     )
     unavailable = "unavailable" in metrics
-    orders = order_rows(root, lab)
+    orders = order_counts(root, lab, moment)
     views = []
     for tile in tiles:
         if tile.kind == "metric":
@@ -412,8 +413,7 @@ def signals_body(root: Path, lab: str, now: float | None = None) -> dict[str, An
             placed = moment if unavailable else metrics["read_at"]
             views.append(tile_view(tile, points, minute_of(points or [], placed)))
         elif tile.kind == "orders":
-            rows = orders.get(tile.source or "", [])
-            failing = failing_points(rows, observe.aware_instant, moment)
+            failing = failing_points(orders.get(tile.source or "", {}), moment)
             views.append(tile_view(tile, failing, minute_of(failing, moment)))
         else:
             views.append(sample_view(tile, mechanism))

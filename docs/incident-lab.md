@@ -140,7 +140,7 @@ Sunday also reports kitchen tickets. The [customer induction contract](live-cust
 defines authentication, duplicate prevention and the evidence limits. Keep this active run
 for Evaluate. The map remains authored illustration, and the optional commerce order is separate.
 
-Beside the steps, **Live signals** draws four readings on the same 15 minutes, with numbered marks
+Beside the steps, **Live signals** draws four readings on the same minutes of your run, with numbered marks
 for Start incident and the customer's order, and a slider that shows any minute's readings. Once
 the customer's order has shown the symptom, a panel under the steps offers **New to this?**, **At
 work** (a read-only command for your own database or proxy) and **Real or staged**. It names no

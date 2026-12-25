@@ -513,9 +513,14 @@ rests on the last moment.
 ### Four signals on one clock
 
 Live signals (`signal-tiles.tsx`) is a list of rows with a hairline between them, never cards: the
-name in `sm` semibold, the line on a track all four share, and the number at `2xl`, right-aligned.
+name in `sm` semibold over its `xs` sentence, the readings on a track all four share, and the number
+at `2xl`, right-aligned. A reading is a flat step as wide as its minute, over a 10% fill, so one
+reading alone is still a shape; a minute with none is blank, and one whose reading can still arrive
+is striped in `line-strong`, as the key beside the title says. Counts that are not by the minute are
+separate bars. The track covers the run, 5 to 15 minutes, with its first and last time under it.
 Database readings are neutral; only failing checkouts take the fail tone. A dashed `ink-3` hairline
-with a numbered ink disc above it marks what the run recorded. The minute chosen is a solid ink
+through every row that is by the minute, with a numbered ink disc above it, marks what the run
+recorded. The minute chosen is a solid ink
 hairline, with the readings after it at a quarter of their strength. The marks' line is always
 there, so the first mark moves nothing. Replay takes 7 seconds and runs only when asked.
 

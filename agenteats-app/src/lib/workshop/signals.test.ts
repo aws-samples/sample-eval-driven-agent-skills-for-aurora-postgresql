@@ -207,7 +207,7 @@ describe("what the tiles say", () => {
     const missing = tileModel("midweek", absent, "incident", AT);
     assert.equal(missing.reading, null);
     assert.equal(missing.missing, "No data yet");
-    assert.match(missing.why, /no complete reading for that minute/);
+    assert.match(missing.why, /A gap has no reading/);
   });
 
   it("says unavailable on this host instead of a number", () => {
@@ -227,7 +227,7 @@ describe("what the tiles say", () => {
       tileModel("midweek", tile, "baseline", AT),
     );
     assert.match(midweek[0].source, /DatabaseConnectionsCurrentlySessionPinned/);
-    assert.equal(midweek[1].label, "Open proxy database connections");
+    assert.equal(midweek[1].label, "Open proxy connections");
     assert.match(midweek[1].why, /including idle connections/);
     assert.match(midweek[3].source, /test orders/);
   });

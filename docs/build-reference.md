@@ -227,13 +227,13 @@ so the browser suites see the lab unchanged; `agenteats-guides` set to `on` brin
 suite that tests them.
 `tours.test.ts` fails when a stop names a target no component sets. Customer impact opens on
 **Now** beside **Your goal** (`now-goal.tsx`, the map's `observedView` words) and four **Live
-signals**, one row each on one 15-minute clock (*Four signals on one clock* below;
+signals**, one row each on one clock that covers the run (*Four signals on one clock* below;
 `signal-tiles.tsx`, `signals.ts`), from `GET /agenteats/workspace/<lab>/signals`
 (`workspace_signals.py`, `signals-v3`). The endpoint reads the run’s own test orders and makes
 one `GetMetricData` call, cached for 30 seconds per lab and run. Its window starts at the time
 in the run ID, so a new run shows “No data yet” until its first reading arrives. Missing pinned-session observations stay missing. A measured zero has a timestamp
 and remains visible. Live signals reports loading or unavailable when it has no readings.
-The open proxy database connections tile reports `DatabaseConnections`. RDS Proxy publishes one sample per node, so the Proxy's
+The open proxy connections tile reports `DatabaseConnections`. RDS Proxy publishes one sample per node, so the Proxy's
 tiles are Sums for the writer target (`TargetGroup` `default`, `TargetRole` `READWRITE`, the
 series the agent's `extract_proxy_metric` reads, held equal by
 `test_proxy_tiles_and_agent_read_one_series`) and also read each minute's `SampleCount`, and a
@@ -288,8 +288,14 @@ so their row stays off the clock and says so. The numbered marks (`runMarks`) co
 journal's newest start that worked (an advanced track's included), the first of the run's attempts that shows the symptom and
 `recycled_at`; with no recorded time there is no mark. While a minute is chosen the rows keep the
 answer it was chosen from, so the 30-second reads do not change it; Now goes back to live readings.
-For up to five minutes after the order fails, `arrivingLine` says some readings are still on their
-way while a CloudWatch row has none for that minute (`checkReadingsArriving` in the walk).
+While the order's own minute is among the newest four, `arrivingLine` says the striped minutes are still on
+their way while a CloudWatch row has none for that minute (`checkReadingsArriving` in the walk).
+The clock starts at the minute the run began (`runBegan`, from its ID), is 5 to 15 minutes long, and
+draws each reading as a step as wide as its minute (25 December 2026: on event `e9e04fe4` a
+5-minute-old run drew scraps in the middle of a fixed 15-minute track, and the owner called them
+weird). `stillArriving` stripes the newest four minutes of a CloudWatch row that have no reading; an
+older gap is blank, and `awaitsReadings` leaves out a pinned row while nothing is pinned. The test-order rows count each events file by minute as it grows
+(`order_minutes.py`). They used to read the file's last 256 KB, less than a minute of that event's orders, so Checkouts failing began at 100% with no healthy minute before it.
 Nothing plays by itself. Operate draws the same rows. Once the participant's own order has shown
 the symptom, Customer impact also shows `StepHelp` (`step-help.tsx`, shared with Evaluate; copy in
 `step-help.ts`, held by `step-help.test.ts` to the What changed cards' rule): **New to this?**, **At

@@ -1863,7 +1863,7 @@ await openStep(page, "impact");
   const pinned = signals.locator('[data-signal-tile="pinned"]');
   // The run recycled its connections, so its pinned samples stop there.
   await pinned.getByText("No reading since the recycle", { exact: true }).waitFor();
-  await signals.getByText("Open proxy database connections", { exact: true }).waitFor();
+  await signals.getByText("Open proxy connections", { exact: true }).waitFor();
 
   const path = "/agenteats/workspace/midweek/signals";
   const match = `**/api/workshop${path}`;
@@ -1902,12 +1902,12 @@ await openStep(page, "impact");
     reply = relayed(missing, 200);
     await refreshSignals();
     await pinned.getByText("No data yet", { exact: true }).waitFor();
-    assert.equal(await pinned.locator("[data-signal-dot]").count(), 0);
+    assert.equal(await pinned.locator("[data-signal-step]").count(), 0);
 
     reply = relayed(observed, 200);
     await refreshSignals();
     await pinned.getByText("0", { exact: true }).waitFor();
-    assert.ok((await pinned.locator("[data-signal-dot]").count()) > 0, "the measured zero is plotted");
+    assert.ok((await pinned.locator("[data-signal-step]").count()) > 0, "the measured zero is plotted");
   } finally {
     await page.unroute(match, signalResponse);
   }

@@ -47,6 +47,24 @@ Operate shows the same rows under How it breaks.
 - The rows hold still when the first mark arrives, and the help follows the step's last control, so
   neither moves what the participant is using.
 
+## Redrawn on 25 December 2026
+
+The first event that ran it showed what the fake host could not: a young run's few readings sat as
+scraps in a 15-minute track, one reading alone was a dot, and late rows ended at different places
+with nothing to say why. The owner approved a redraw from a mockup made with that run's readings:
+
+- The clock covers the run, 5 to 15 minutes, with its first and last time under the rows.
+- A reading is a step as wide as its minute. Minutes that can still arrive are striped, and the
+  page says so ("The striped minutes are still on their way").
+- Each mark is one line through every row that is by the minute. Sunday's counts are separate bars,
+  with no marks.
+- Each row's sentence sits under its name, so the readings are taller.
+
+- The page stops saying readings are on their way once the order's minute is no longer striped, four
+  minutes on. A pinned row is not striped while nothing is pinned, because nothing is on its way.
+
+The points above that name 15 or five minutes describe the first version.
+
 ## Changed from the mockup
 
 - Its headline "You found the cause: pinned sessions" is not true in the first task, and its advice

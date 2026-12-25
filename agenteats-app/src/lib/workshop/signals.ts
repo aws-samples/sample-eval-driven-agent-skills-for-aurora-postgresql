@@ -156,29 +156,26 @@ const COPY: Record<WeekId, Record<string, TileCopy>> = {
   midweek: {
     pinned: {
       label: "Pinned sessions",
-      before:
-        "Each pinned session holds one Aurora connection. A gap means there's no complete reading for that minute.",
-      during:
-        "Each pinned session keeps one Aurora connection to itself, so no one else can use it. A gap has no reading.",
+      before: "Each holds one Aurora connection. A gap has no reading.",
+      during: "Each keeps one Aurora connection to itself. A gap has no reading.",
       source:
         "CloudWatch, RDS Proxy, DatabaseConnectionsCurrentlySessionPinned, summed over the Proxy's nodes",
     },
     proxy_connections: {
-      label: "Open proxy database connections",
-      before:
-        "All connections the proxy holds open to the Aurora writer, including idle connections.",
-      during: "Compare the open pool with pinned sessions. The pool includes idle connections.",
+      label: "Open proxy connections",
+      before: "All the proxy holds to the writer, including idle connections.",
+      during: "Compare with pinned sessions. Includes idle connections.",
       source: "CloudWatch, RDS Proxy, DatabaseConnections, summed over the Proxy's nodes",
     },
     writer_cpu: {
       label: "Aurora writer CPU",
       before: "How hard Aurora itself is working.",
-      during: "Compare writer CPU with checkout failures over the same minutes.",
+      during: "Compare writer CPU with checkout failures.",
       source: "CloudWatch, Aurora writer, CPUUtilization",
     },
     checkouts_failing: {
       label: "Checkouts failing",
-      before: "What Maya feels, counted from this run's own test orders.",
+      before: "What Maya feels, from this run's test orders.",
       source: `AgentEats ${ORDERS}, checkout service`,
     },
   },
@@ -186,25 +183,25 @@ const COPY: Record<WeekId, Record<string, TileCopy>> = {
     writer_cpu: {
       label: "Aurora writer CPU",
       before: "How hard Aurora itself is working.",
-      during: "Compare writer CPU with failures at the two restaurants.",
+      during: "Compare writer CPU with both restaurants.",
       source: "CloudWatch, Aurora writer, CPUUtilization",
     },
     writer_connections: {
       label: "Writer connections",
       before: "Sessions connected to the Aurora writer.",
-      during: "A session waiting for a lock still counts as a connection.",
+      during: "A session waiting for a lock still counts.",
       source: "CloudWatch, Aurora writer, DatabaseConnections",
     },
     red_hook_failing: {
       label: "Red Hook Wings checkouts failing",
-      before: "Omar's restaurant, counted from this run's own test orders.",
-      during: "Compare Omar’s failed checkouts with Canal Dumpling’s in the same minute.",
+      before: "Omar's restaurant, from this run's test orders.",
+      during: "Compare with Canal Dumpling in the same minute.",
       source: `AgentEats ${ORDERS}, Red Hook Wings`,
     },
     canal_failing: {
       label: "Canal Dumpling checkouts failing",
-      before: "Another restaurant, a control counted from this run's own test orders.",
-      during: "Use this restaurant as a control when you check Omar’s failures.",
+      before: "A control, from this run's test orders.",
+      during: "Your control when you check Omar’s failures.",
       source: `AgentEats ${ORDERS}, Canal Dumpling`,
     },
   },
@@ -212,19 +209,19 @@ const COPY: Record<WeekId, Record<string, TileCopy>> = {
     slot_lag: {
       label: "Replication slot lag",
       before: "How far behind the order feed's reader is.",
-      during: "Check whether the oldest slot falls further behind as orders commit.",
+      during: "Does the oldest slot fall further behind?",
       source: "CloudWatch, OldestReplicationSlotLag (not verified for the logical slot)",
     },
     wal_disk: {
       label: "Write-ahead log kept",
-      before: "Log Aurora keeps on disk. It moves in 64 MB steps.",
-      during: "Moves in 64 MB steps, so a short stall may leave this reading unchanged.",
+      before: "Log Aurora keeps on disk, in 64 MB steps.",
+      during: "Moves in 64 MB steps, so a short stall may not show.",
       source: "CloudWatch, TransactionLogsDiskUsage, in 64 MB steps on Aurora 18.6",
     },
     dead_tuples: {
       label: "Dead tuples in user_sessions",
       before: "Old row versions that VACUUM has to clear.",
-      during: "Compare the recorded counts before and after VACUUM.",
+      during: "Compare the counts before and after VACUUM.",
       source: "this run's recorded VACUUM counts",
     },
     writer_cpu: {
@@ -275,10 +272,13 @@ export type TileModel = {
   asOf: string | null;
   /** The latest pinned reading and where its one-minute period falls relative to the recycle. */
   beforeRecycle: string | null;
-  /** The top of the sparkline's scale: 100 for a percent, else above the highest point so a flat
-   * line rests mid-tile. */
+  /** The top of the sparkline's scale: 100 for a percent, else a little above the highest
+   * point, and never under `FEW` for a count. */
   ceiling: number;
 };
+
+/** The least a count's scale reaches, so the few connections of a healthy run draw low. */
+const FEW = 50;
 
 function toneFor(tile: SignalTile, stage: SignalStage): Tone {
   if (tile.kind !== "orders" || tile.state !== "ok" || !tile.latest) return "neutral";
@@ -327,7 +327,8 @@ export function tileModel(
   const pinned = pinnedAfterRecycle(lab, tile, recycledAt);
   const copy = COPY[lab][tile.id];
   const known = tile.points.filter((value): value is number => value !== null);
-  const ceiling = tile.unit === "percent" ? 100 : Math.max(1, ...known) * 1.6;
+  const least = tile.unit === "count" ? FEW : 1;
+  const ceiling = tile.unit === "percent" ? 100 : Math.max(least, Math.max(0, ...known) * 1.15);
   return {
     id: tile.id,
     label: copy.label,
