@@ -281,15 +281,15 @@ const MIDWEEK: Record<string, Detail> = {
     if (hop.state === "warn")
       return "This service's sessions carry the session-level SET, so the Proxy pins them: each keeps its own database connection (backend) and cannot share it.";
     if (hop.state === "ok") return "The Proxy lends a backend for this transaction.";
+    // Not the count: the run's sample can hold one of the Proxy's two nodes (197 beside 394 in
+    // Live signals, 25 December 2026). Live signals waits for both.
     const pinned = text(hop.facts.pinned);
     // A recorded time here is the Proxy's own borrow timeout: the pool had a connection.
     const lead =
       hop.ms !== null
         ? "The Proxy lends no backend before its borrow timeout and refuses the order"
         : "The Proxy has no backend to lend";
-    return pinned
-      ? `${lead}; the run's CloudWatch sample counted ${pinned} pinned connections.`
-      : `${lead}.`;
+    return pinned ? `${lead}. CloudWatch shows its connections pinned.` : `${lead}.`;
   },
   commit: (hop) => {
     if (hop.state === "skipped") return "Not reached: Aurora never sees this order.";

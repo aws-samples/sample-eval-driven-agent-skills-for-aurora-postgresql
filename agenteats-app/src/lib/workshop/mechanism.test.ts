@@ -256,7 +256,8 @@ describe("the waterfall rows", () => {
     );
     assert.deepEqual([rows[1].bar, rows[1].time], [88.4, "2,001 ms"]);
     assert.equal(rows[2].bar, null, "no borrow time is recorded, so no bar");
-    assert.match(rows[2].detail, /counted 24 pinned connections/);
+    assert.match(rows[2].detail, /CloudWatch shows its connections pinned/);
+    assert.doesNotMatch(rows[2].detail, /\d/, "a sample can hold half the Proxy's nodes");
   });
   it("puts a Proxy borrow timeout on the Proxy hop, with Aurora never reached", () => {
     const view = structuredClone(pinned("midweek"));

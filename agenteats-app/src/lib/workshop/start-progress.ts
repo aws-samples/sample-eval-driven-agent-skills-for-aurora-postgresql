@@ -79,7 +79,7 @@ export const START_WORDS: Record<
           label: "CloudWatch counts pinned RDS Proxy connections (held by one session, not shared)",
           detail: (seen) =>
             typeof seen.pinned === "number" && seen.pinned > 0
-              ? `${count(seen.pinned)} pinned in a sample.`
+              ? "Pinned connections in a sample."
               : `${count(seen.samples)} ${seen.samples === 1 ? "sample" : "samples"}, none pinned yet.`,
           unchecked: "No CloudWatch sample yet; one arrives about every minute.",
         },

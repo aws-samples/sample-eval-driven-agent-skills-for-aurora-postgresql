@@ -180,6 +180,10 @@ The redraw then ran on the same event in all three labs. Sunday showed one more 
 lag that reads 0 MB filled its row, because a row's scale followed its own small readings. No scale
 is now shorter than 50 connections or 2 MB.
 
+How it breaks also disagreed with Live signals: 197 pinned connections beside 394. Start incident had
+recorded a minute in which one of the Proxy's two nodes had reported. That proves pinning, but it is
+not the count, so the page no longer quotes it. How the incident is verified did not change.
+
 ## Customer impact puts four signals on one clock, 23 December 2026
 
 The second screen of the redesign. The four live signals were cards, two of them below the first

@@ -6,7 +6,7 @@ import type { WeekId } from "@/lib/workshop/week";
 import { LINK } from "./control-styles";
 
 /** The clue above Your guess first, folded until the participant asks: it names the cause's
- * numbers ("394 pinned in a sample"), which would hand over the answer before they guess. A real
+ * words ("Pinned connections in a sample"), which would hand over the answer before they guess. A real
  * disclosure: the button stays where it is, says whether the clue is open and names it, so focus
  * is never lost; pressing it again hides the clue. */
 export function GuessClue({ lab, live }: { lab: WeekId; live: LiveRunView }) {
