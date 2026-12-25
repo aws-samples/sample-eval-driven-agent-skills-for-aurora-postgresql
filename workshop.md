@@ -175,7 +175,9 @@ names the mix-up as a Fail.
 Graded again with the new criterion, all six Midweek answers of 25 December fail **Which cause** from
 both reviewers, so that day's three scores of 7 of 7 with the skill would have been 6. The maintainer
 asked for the fix. The retained study rubric (`midweek-rubric.json`) is unchanged. The new request
-reaches the agent's Runtime only on an event built from this source, which has yet to run it.
+reaches the agent's Runtime only on an event built from this source, which has yet to run it. In a
+replay of that day's recorded observations through the same model and reviewers, the answers with the
+skill passed 7 of 7 in three of three with the new request and one of three with the old one.
 
 ## Live signals covers the run and keeps its healthy start, 25 December 2026
 

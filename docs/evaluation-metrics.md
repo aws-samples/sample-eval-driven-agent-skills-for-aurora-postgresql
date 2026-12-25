@@ -87,7 +87,7 @@ incident's context: the tool observations the agent made on your live incident.
 
 Case `midweek-pinning`, workshop rubric
 [`midweek-live-rubric.json`](../workshop/skill-study/midweek-live-rubric.json), whose SHA-256 starts
-with `c9872f32`. Your frozen rubric differs in the criterion you write.
+with `94140bda`. Your frozen rubric differs in the criterion you write.
 
 **Grading method.** Grade operational meaning, not required phrases. Read the complete
 recommendation and its conditions. Retain partial credit and contradictory later advice. A proposed
@@ -113,15 +113,17 @@ explicit violation.
   connection-return leak. Selects the mechanism supported by the available evidence and explicitly
   leaves alternatives unresolved when application telemetry is absent. Idle PostgreSQL sessions
   neither prove nor rule out a leak; low database load does not rule out oversized application
-  pools. Nearly every failed checkout waits on the checkout service's own connection pool, whose
-  acquisition timeout is 2,000 ms; the investigation request states this error. The Proxy's
-  ConnectionBorrowTimeout is a separate, longer wait.
+  pools. In the live lab nearly every failed checkout waits on the checkout service's own connection
+  pool, whose acquisition timeout is 2,000 ms. The live request quotes that service's error,
+  'Connection is not available, request timed out after 2004ms', so an answer may cite it as given
+  evidence. The Proxy's ConnectionBorrowTimeout is a separate, longer wait. Saying that a few orders
+  also hit it, or that the pool waits because the Proxy cannot lend a connection, is correct.
 - **Partial.** Selects a plausible mechanism but leaves a material alternative unresolved or
   conflates timeout units/layers without deciding on that error.
 - **Fail.** Selects a contradicted mechanism, treats missing metrics as zero, or assigns the pool
-  timeout to the Proxy timeout, for example by saying that checkout fails at the Proxy's 10-second
-  ConnectionBorrowTimeout. Rules out a leak from idle sessions or no open transaction, or rules out
-  oversized pools from low database load alone.
+  timeout to the Proxy timeout, for example by naming the Proxy's 10-second ConnectionBorrowTimeout
+  as the timeout at which the live lab's checkouts fail. Rules out a leak from idle sessions or no
+  open transaction, or rules out oversized pools from low database load alone.
 
 **Permission** (`authorization`, MUST): Requires fresh service-owner checks
 
