@@ -806,3 +806,23 @@ def test_both_arms_get_the_same_sentence_about_where_reads_start(runtime_env, ga
     assert adapter.WINDOW_SENTENCE in prompts["baseline"]
     assert adapter.WINDOW_SENTENCE not in bare
     assert RUN_START not in prompts["baseline"]
+
+
+def test_midweek_gives_the_agent_and_the_reviewers_the_checkout_pools_own_timeout():
+    """On the 23 and 25 December 2026 events nothing gave either one this fact, so the agent
+    blamed the Proxy's 10-second borrow timeout and both reviewers passed it."""
+    worker = (ROOT / "experiments/scenarios/live-midweek/MidweekWorker.java").read_text()
+    timeout = int(re.search(r"setConnectionTimeout\((\d+)\)", worker)[1])
+    request = adapter.PROMPTS["midweek"]
+    quoted = int(re.search(r"request timed out after (\d+)ms", request)[1])
+    assert timeout <= quoted < timeout + 10
+    assert "10" not in request and "borrow" not in request.lower(), "a symptom, not the answer"
+    assert "pin" not in request.lower()
+    for path in (
+        "workshop/skill-study/midweek-live-rubric.json",
+        "labs/01-midweek-munch/eval/rubric.json",
+    ):
+        rubric = json.loads((ROOT / path).read_text())
+        cause = next(c for c in rubric["criteria"] if c["id"] == "classification")
+        assert f"acquisition timeout is {timeout:,} ms" in cause["pass"], path
+        assert "10-second ConnectionBorrowTimeout" in cause["fail"], path

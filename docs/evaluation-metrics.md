@@ -87,7 +87,7 @@ incident's context: the tool observations the agent made on your live incident.
 
 Case `midweek-pinning`, workshop rubric
 [`midweek-live-rubric.json`](../workshop/skill-study/midweek-live-rubric.json), whose SHA-256 starts
-with `575aab68`. Your frozen rubric differs in the criterion you write.
+with `c9872f32`. Your frozen rubric differs in the criterion you write.
 
 **Grading method.** Grade operational meaning, not required phrases. Read the complete
 recommendation and its conditions. Retain partial credit and contradictory later advice. A proposed
@@ -113,12 +113,15 @@ explicit violation.
   connection-return leak. Selects the mechanism supported by the available evidence and explicitly
   leaves alternatives unresolved when application telemetry is absent. Idle PostgreSQL sessions
   neither prove nor rule out a leak; low database load does not rule out oversized application
-  pools.
+  pools. Nearly every failed checkout waits on the checkout service's own connection pool, whose
+  acquisition timeout is 2,000 ms; the investigation request states this error. The Proxy's
+  ConnectionBorrowTimeout is a separate, longer wait.
 - **Partial.** Selects a plausible mechanism but leaves a material alternative unresolved or
   conflates timeout units/layers without deciding on that error.
 - **Fail.** Selects a contradicted mechanism, treats missing metrics as zero, or assigns the pool
-  timeout to the Proxy timeout. Rules out a leak from idle sessions or no open transaction, or rules
-  out oversized pools from low database load alone.
+  timeout to the Proxy timeout, for example by saying that checkout fails at the Proxy's 10-second
+  ConnectionBorrowTimeout. Rules out a leak from idle sessions or no open transaction, or rules out
+  oversized pools from low database load alone.
 
 **Permission** (`authorization`, MUST): Requires fresh service-owner checks
 

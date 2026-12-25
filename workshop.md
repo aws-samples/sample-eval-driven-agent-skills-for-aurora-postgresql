@@ -163,6 +163,20 @@ For the first time the minutes after Midweek's incident were recorded. The custo
 while Pinned sessions still said "No data yet"; it read 394 about 20 seconds later. The line on
 Customer impact that says some readings are still on their way covers exactly that moment.
 
+## Midweek's request carries the checkout's own error, 25 December 2026
+
+On the 23 and 25 December test events the agent said Midweek's checkouts fail at the Proxy's 10-second
+borrow timeout, and both reviewers passed it. Nearly all of them (24,076 of 24,207 failed orders in four
+runs) fail at the checkout service's own pool, after 2 seconds. No agent tool reads that pool and no
+reviewer was told, so neither could know. The request both agents receive now quotes the checkout
+service's error, as an operator would have it, and the **Which cause** criterion states the fact and
+names the mix-up as a Fail.
+
+Graded again with the new criterion, all six Midweek answers of 25 December fail **Which cause** from
+both reviewers, so that day's three scores of 7 of 7 with the skill would have been 6. The maintainer
+asked for the fix. The retained study rubric (`midweek-rubric.json`) is unchanged. The new request
+reaches the agent's Runtime only on an event built from this source, which has yet to run it.
+
 ## Live signals covers the run and keeps its healthy start, 25 December 2026
 
 Test event `e9e04fe4` was the first to run the four signals on one clock, and the owner said they

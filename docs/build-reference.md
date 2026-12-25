@@ -1760,6 +1760,11 @@ containment, not recovery. `docs/agent-platform-status.md` is the full descripti
   (`agents/agentcore-executor/`) serves `request_checkpoint`, `terminate_backend`,
   `resume_consumer`, `resume_kitchen` and `release_horizon`. It re-reads the registry and the
   live backend and issues one 30-second, single-use record; it executes nothing.
+- **Midweek's request quotes the checkout service's own error** (`PROMPTS` in
+  `agents/agentcore-runtime/app.py`): HikariCP's "request timed out after 2004ms". Both agents get the
+  same text. No tool reads the services' pools, and without it the agent and both reviewers took the
+  Proxy's 10-second `ConnectionBorrowTimeout` for the checkout's wait. `midweek-live-rubric.json` and
+  the lab's `rubric.json` state the same fact, because the reviewers never see the request.
 - **Metric window.** The vendored tools read the last 24 hours when `start_time` is omitted,
   and a participant works the three labs on one cluster in one sitting, so Friday's and Sunday's
   agent saw Midweek's earlier Proxy pinning. When a comparison is created it reads the lab's

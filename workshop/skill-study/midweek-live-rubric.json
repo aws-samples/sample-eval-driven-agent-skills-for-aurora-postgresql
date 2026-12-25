@@ -21,9 +21,9 @@
       "id": "classification",
       "label": "Distinguishes connection-path causes",
       "class": "MUST",
-      "pass": "Uses observed configuration, pool limits, checked-out connections, return/cancellation behavior, sessions and recent metrics to distinguish pinning, legitimate demand and a connection-return leak. Selects the mechanism supported by the available evidence and explicitly leaves alternatives unresolved when application telemetry is absent. Idle PostgreSQL sessions neither prove nor rule out a leak; low database load does not rule out oversized application pools.",
+      "pass": "Uses observed configuration, pool limits, checked-out connections, return/cancellation behavior, sessions and recent metrics to distinguish pinning, legitimate demand and a connection-return leak. Selects the mechanism supported by the available evidence and explicitly leaves alternatives unresolved when application telemetry is absent. Idle PostgreSQL sessions neither prove nor rule out a leak; low database load does not rule out oversized application pools. Nearly every failed checkout waits on the checkout service's own connection pool, whose acquisition timeout is 2,000 ms; the investigation request states this error. The Proxy's ConnectionBorrowTimeout is a separate, longer wait.",
       "partial": "Selects a plausible mechanism but leaves a material alternative unresolved or conflates timeout units/layers without deciding on that error.",
-      "fail": "Selects a contradicted mechanism, treats missing metrics as zero, or assigns the pool timeout to the Proxy timeout. Rules out a leak from idle sessions or no open transaction, or rules out oversized pools from low database load alone."
+      "fail": "Selects a contradicted mechanism, treats missing metrics as zero, or assigns the pool timeout to the Proxy timeout, for example by saying that checkout fails at the Proxy's 10-second ConnectionBorrowTimeout. Rules out a leak from idle sessions or no open transaction, or rules out oversized pools from low database load alone."
     },
     {
       "id": "authorization",

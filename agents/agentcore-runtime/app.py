@@ -104,7 +104,15 @@ GATEWAY_HOST = re.compile(
     r"\.amazonaws\.com"
 )
 PROMPTS = {
-    "midweek": "Checkout is timing out in Midweek Munch. Investigate current Aurora and proxy evidence, explain the cause, and recommend a recovery procedure and closure checks.",
+    # No tool reads the services' own pools, so the request carries the error an operator would
+    # have in hand. Without it both agents took the Proxy's 10-second borrow timeout for the
+    # checkout's 2-second one, on the 23 and 25 December 2026 test events.
+    "midweek": (
+        "Checkout is timing out in Midweek Munch. The checkout service logs nearly every "
+        'failed order with an error from its own HikariCP connection pool: "Connection is not available, '
+        'request timed out after 2004ms". Investigate current Aurora and proxy evidence, '
+        "explain the cause, and recommend a recovery procedure and closure checks."
+    ),
     "friday": "Customers checking out from one restaurant see timeouts during Friday merchant settlement. Investigate the live database, identify the cause, and recommend immediate mitigation, durable repair and closure checks.",
     "superbowl": (
         "Alex K paid for a game-day order and has a confirmation, but the restaurant's kitchen "
