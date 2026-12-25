@@ -176,6 +176,10 @@ the checkout log, less than a minute of orders on that event, so the healthy min
 incident were never drawn. It now counts each file by minute as it grows, and Friday counts every
 launch of a restaurant's checkout worker.
 
+The redraw then ran on the same event in all three labs. Sunday showed one more fault: a healthy slot
+lag that reads 0 MB filled its row, because a row's scale followed its own small readings. No scale
+is now shorter than 50 connections or 2 MB.
+
 ## Customer impact puts four signals on one clock, 23 December 2026
 
 The second screen of the redesign. The four live signals were cards, two of them below the first

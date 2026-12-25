@@ -249,6 +249,20 @@ describe("what the tiles say", () => {
     assert.equal(tileModel("midweek", cpu, "baseline", AT).ceiling, 100);
   });
 
+  it("draws a healthy run's small readings low, not as a full row", () => {
+    const share = (lab: WeekId, name: string, id: string, value: number) => {
+      const tile = structuredClone(pinned(name).tiles.find((one) => one.id === id)!);
+      Object.assign(tile, { points: [value], latest: value });
+      return value / tileModel(lab, tile, "baseline", AT).ceiling;
+    };
+    // Sunday's healthy slot lag, which reads 0 MB, and Midweek's first proxy connections.
+    assert.ok(share("superbowl", "superbowl", "slot_lag", 40_000) < 0.05);
+    assert.ok(share("midweek", "midweek", "proxy_connections", 9) < 0.2);
+    // The incident's own readings still fill most of it.
+    assert.ok(share("superbowl", "superbowl", "slot_lag", 24_000_000) > 0.8);
+    assert.ok(share("midweek", "midweek", "proxy_connections", 394) > 0.8);
+  });
+
   it("never lets a before line speak for the lab's Predict first answer", () => {
     const answers: Record<WeekId, RegExp> = {
       midweek: /fails while|healthy database|looks healthy/i,

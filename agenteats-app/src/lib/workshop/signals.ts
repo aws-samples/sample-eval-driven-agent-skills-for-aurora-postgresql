@@ -273,12 +273,13 @@ export type TileModel = {
   /** The latest pinned reading and where its one-minute period falls relative to the recycle. */
   beforeRecycle: string | null;
   /** The top of the sparkline's scale: 100 for a percent, else a little above the highest
-   * point, and never under `FEW` for a count. */
+   * point, and never under `LEAST`. */
   ceiling: number;
 };
 
-/** The least a count's scale reaches, so the few connections of a healthy run draw low. */
-const FEW = 50;
+/** The least each scale reaches, so a healthy run's few connections, or the kilobytes of slot lag
+ * that read as 0 MB, draw low and not as a full row. */
+const LEAST = { count: 50, bytes: 2_000_000, percent: 100 };
 
 function toneFor(tile: SignalTile, stage: SignalStage): Tone {
   if (tile.kind !== "orders" || tile.state !== "ok" || !tile.latest) return "neutral";
@@ -327,8 +328,8 @@ export function tileModel(
   const pinned = pinnedAfterRecycle(lab, tile, recycledAt);
   const copy = COPY[lab][tile.id];
   const known = tile.points.filter((value): value is number => value !== null);
-  const least = tile.unit === "count" ? FEW : 1;
-  const ceiling = tile.unit === "percent" ? 100 : Math.max(least, Math.max(0, ...known) * 1.15);
+  const ceiling =
+    tile.unit === "percent" ? 100 : Math.max(LEAST[tile.unit], Math.max(0, ...known) * 1.15);
   return {
     id: tile.id,
     label: copy.label,
