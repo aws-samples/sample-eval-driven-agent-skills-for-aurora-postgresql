@@ -149,6 +149,17 @@ def twelve_digit_id(text):
     return None
 
 
+#: A SHA-256, a commit ID and a whole ``uuid4().hex``, such as an order's ``probe-1-incident-<32>``.
+#: Any of them can hold twelve digits in a row; one in about 130 runs of the kit test did, and
+#: failed CI on 25 December 2026 with nothing leaked.
+LONG_ID = re.compile(r"[0-9a-f]{64}|(?<![0-9a-f])(?:[0-9a-f]{40}|[0-9a-f]{32})(?![0-9a-f])")
+
+
+def without_long_ids(text):
+    """The text without its whole hexadecimal IDs. An all-digit run is kept: it is no such ID."""
+    return LONG_ID.sub(lambda found: found.group() if found.group().isdigit() else "", text)
+
+
 def shape_hit(text):
     """The first private-looking string in ``text``, or None."""
     found = OTHER_SHAPES.search(text)
@@ -351,7 +362,7 @@ def test_no_exported_file_holds_a_private_string(loop, tmp_path, monkeypatch):
             assert secret not in text, f"{name} holds {secret}"
         for fake in FAKE_LITERALS:
             text = text.replace(fake, "")
-        text = re.sub(r"[0-9a-f]{64}", "", text)  # a SHA-256 can hold twelve digits in a row
+        text = without_long_ids(text)
         if name == "kit_scrub.py":
             continue  # the patterns themselves, which the exact-string check above still covers
         assert shape_hit(text) is None, f"{name}: {shape_hit(text)}"
@@ -981,3 +992,14 @@ def test_a_comparison_file_that_vanished_is_not_an_error(loop, tmp_path, monkeyp
     retained_comparison(loop, tmp_path, monkeypatch)
     manifest, exported = exported_file(loop)
     assert exported and manifest["comparison_skipped"] == []
+
+
+def test_an_account_id_is_found_beside_a_random_id_but_not_inside_one():
+    order = "probe-1-incident-ab601185610563cd" + "0f" * 8
+    commit = "57510dfe6db0000bfbbd022674290047bd6f4076"
+    for random_id in (order, commit, "a" * 26 + "080184349120" + "b" * 26):
+        assert shape_hit(random_id) is not None, "twelve digits in a row"
+        assert shape_hit(without_long_ids(random_id)) is None
+        assert shape_hit(without_long_ids(f"{random_id} {ACCOUNT}")) == ACCOUNT
+    for hidden in (f"bucket-{ACCOUNT}-ab", f"ab{ACCOUNT}cd", "1" * 10 + "x" + ACCOUNT):
+        assert shape_hit(without_long_ids(hidden)) == ACCOUNT, hidden
